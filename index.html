@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#09080f" />
-  <title>25:61 POCKET — 境界の携帯機</title>
+  <title>夜更けの忘れもの — YORU-FUKE POCKET</title>
   <style>
     :root {
       --bg: #08070d;
@@ -12,13 +12,17 @@
       --shell-edge: #353046;
       --bezel: #0f0e15;
       --ink: #ece4d8;
-      --ink-dim: rgba(236, 228, 216, 0.56);
+      --ink-dim: rgba(236, 228, 216, 0.58);
       --amber: #e6b87d;
-      --btn-a: #7e2e43;
-      --btn-b: #63283b;
     }
 
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
 
     html, body {
       margin: 0;
@@ -32,16 +36,17 @@
       align-items: center;
       justify-content: center;
       overflow: hidden;
+      touch-action: manipulation;
     }
 
-    /* Portrait-locked large handheld shell */
     .handheld {
-      width: min(96vw, 470px);
-      height: min(95dvh, 840px);
+      width: 98vw;
+      max-width: 520px;
+      height: 97dvh;
       background: linear-gradient(165deg, #2b2738 0%, #1d1a27 55%, #16141f 100%);
       border: 2px solid var(--shell-edge);
-      border-radius: 30px 30px 46px 30px;
-      padding: 16px 16px 20px;
+      border-radius: 24px 24px 36px 24px;
+      padding: 9px 10px 11px;
       box-shadow:
         0 28px 70px rgba(0, 0, 0, 0.8),
         inset 0 2px 3px rgba(255, 255, 255, 0.08),
@@ -49,14 +54,13 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 10px;
+      gap: 6px;
     }
 
-    /* Screen bezel */
     .bezel {
       background: var(--bezel);
-      border-radius: 16px 16px 26px 16px;
-      padding: 10px 12px 10px;
+      border-radius: 14px 14px 22px 14px;
+      padding: 8px 9px;
       border: 1px solid rgba(255, 255, 255, 0.07);
       box-shadow: inset 0 4px 16px rgba(0, 0, 0, 0.85);
       display: flex;
@@ -71,7 +75,7 @@
       justify-content: space-between;
       margin-bottom: 6px;
       font-size: 10px;
-      letter-spacing: 0.14em;
+      letter-spacing: 0.12em;
       color: var(--ink-dim);
       flex-shrink: 0;
     }
@@ -104,9 +108,6 @@
       overflow: hidden;
       background: #07060b;
       border: 1px solid rgba(255, 255, 255, 0.08);
-      display: flex;
-      align-items: center;
-      justify-content: center;
     }
 
     canvas#lcd {
@@ -118,21 +119,20 @@
       display: block;
     }
 
-    /* RPG Story Window inside LCD */
     .dialog-box {
       position: absolute;
       left: 8px;
       right: 8px;
       bottom: 8px;
-      background: rgba(8, 7, 15, 0.90);
-      border: 2px solid rgba(236, 228, 216, 0.72);
+      background: rgba(8, 7, 15, 0.92);
+      border: 2px solid rgba(236, 228, 216, 0.74);
       border-radius: 6px;
       padding: 10px 12px;
       font-size: 12.5px;
-      line-height: 1.6;
+      line-height: 1.65;
       color: #f4ece0;
       display: none;
-      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.7);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.75);
     }
 
     .dialog-box.visible { display: block; }
@@ -151,7 +151,6 @@
       text-align: right;
     }
 
-    /* Power on overlay */
     .power-overlay {
       position: absolute;
       inset: 0;
@@ -179,7 +178,7 @@
     .power-sub {
       font-size: 11.5px;
       color: var(--ink-dim);
-      line-height: 1.6;
+      line-height: 1.65;
     }
 
     .bezel-bottom {
@@ -188,25 +187,24 @@
       justify-content: space-between;
       margin-top: 7px;
       font-size: 9.5px;
-      letter-spacing: 0.14em;
+      letter-spacing: 0.12em;
       color: var(--ink-dim);
       flex-shrink: 0;
     }
 
-    /* BGM Strip */
     .bgm-strip {
       background: rgba(10, 9, 16, 0.55);
       border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 12px;
-      padding: 8px 12px;
+      border-radius: 10px;
+      padding: 5px 10px;
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      gap: 1px;
       flex-shrink: 0;
     }
 
     .bgm-title {
-      font-size: 12px;
+      font-size: 11.5px;
       color: var(--ink);
       font-weight: 600;
       white-space: nowrap;
@@ -215,26 +213,24 @@
     }
 
     .bgm-meta {
-      font-size: 10px;
+      font-size: 9.5px;
       color: var(--ink-dim);
       display: flex;
       justify-content: space-between;
     }
 
-    /* Controls */
     .controls-area {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 4px 8px;
+      padding: 2px 6px;
       flex-shrink: 0;
     }
 
-    /* D-Pad */
     .dpad {
       display: grid;
-      grid-template-columns: 44px 44px 44px;
-      grid-template-rows: 44px 44px 44px;
+      grid-template-columns: 38px 38px 38px;
+      grid-template-rows: 38px 38px 38px;
       gap: 2px;
     }
 
@@ -256,7 +252,6 @@
     .d-right { grid-column: 3; grid-row: 2; border-radius: 0 8px 8px 0; }
     .d-down { grid-column: 2; grid-row: 3; border-radius: 0 0 8px 8px; }
 
-    /* A / B Buttons */
     .ab-cluster {
       display: flex;
       gap: 16px;
@@ -275,13 +270,13 @@
     .ab-wrap.b-wrap { margin-top: 16px; }
 
     .ab-btn {
-      width: 54px;
-      height: 54px;
+      width: 46px;
+      height: 46px;
       border-radius: 50%;
       border: 2px solid rgba(255, 255, 255, 0.14);
       background: radial-gradient(circle at 35% 30%, #9b3a54 0%, #5c2233 85%);
       color: #f6ebe0;
-      font-size: 15px;
+      font-size: 14px;
       font-weight: 700;
       cursor: pointer;
       box-shadow: 0 6px 14px rgba(0, 0, 0, 0.55);
@@ -291,11 +286,10 @@
 
     .ab-label {
       font-size: 9px;
-      letter-spacing: 0.14em;
+      letter-spacing: 0.12em;
       color: var(--ink-dim);
     }
 
-    /* Bottom row */
     .bottom-row {
       display: flex;
       align-items: center;
@@ -305,10 +299,7 @@
       flex-shrink: 0;
     }
 
-    .pill-btns {
-      display: flex;
-      gap: 8px;
-    }
+    .pill-btns { display: flex; gap: 8px; }
 
     .sys-btn {
       background: #14121c;
@@ -357,7 +348,7 @@
     <div class="bezel">
       <div class="bezel-top">
         <div class="power-led"><span class="led-dot" id="ledDot"></span><span>POWER</span></div>
-        <span id="worldTag">CH.01 / 03 · 夕焼けの河川敷</span>
+        <span id="worldTag">CH.01 / 06 · 夕焼けの河川敷</span>
       </div>
 
       <div class="lcd-wrap">
@@ -366,53 +357,53 @@
         <div class="dialog-box" id="dialogBox">
           <div class="dialog-speaker" id="dialogSpeaker">白い狐</div>
           <div id="dialogText"></div>
-          <div class="dialog-hint" id="dialogHint">Aボタンで次へ (1/4)</div>
+          <div class="dialog-hint" id="dialogHint">Aボタンで次へ</div>
         </div>
 
         <div class="power-overlay" id="powerOverlay">
-          <div class="power-title">25:61 POCKET</div>
-          <div class="power-sub">タップして電源を入れる<br>8bit 境界探索ストーリー＆BGM</div>
+          <div class="power-title">夜更けの忘れもの</div>
+          <div class="power-sub">YORU-FUKE POCKET<br>タップして電源を入れる · 全6章・分岐エンド付き</div>
         </div>
       </div>
 
       <div class="bezel-bottom">
-        <span>BOUNDARY POCKET</span>
+        <span>YORU-FUKE POCKET</span>
         <span>◀▶ WALK · ▲▼ BGM · A TALK</span>
       </div>
     </div>
 
     <div class="bgm-strip">
-      <div class="bgm-title" id="bgmTitle">01. 境界のローファイ (作業用 8bit)</div>
+      <div class="bgm-title" id="bgmTitle">01. 夕暮れの境界・迷い込み (Story 1)</div>
       <div class="bgm-meta">
-        <span>A: 物語を進める・扉 / B: 再生・停止</span>
+        <span>A: 物語を進める / B: 再生・停止（分岐時は選択）</span>
         <span id="timerLabel">∞</span>
       </div>
     </div>
 
     <div class="controls-area">
       <div class="dpad">
-        <button class="d-btn d-up" id="btnUp" type="button" aria-label="Prev BGM">▲</button>
-        <button class="d-btn d-left" id="btnLeft" type="button" aria-label="Walk Left">◀</button>
+        <button class="d-btn d-up" id="btnUp" type="button">▲</button>
+        <button class="d-btn d-left" id="btnLeft" type="button">◀</button>
         <div class="d-center"></div>
-        <button class="d-btn d-right" id="btnRight" type="button" aria-label="Walk Right">▶</button>
-        <button class="d-btn d-down" id="btnDown" type="button" aria-label="Next BGM">▼</button>
+        <button class="d-btn d-right" id="btnRight" type="button">▶</button>
+        <button class="d-btn d-down" id="btnDown" type="button">▼</button>
       </div>
 
       <div class="ab-cluster">
         <div class="ab-wrap b-wrap">
           <button class="ab-btn" id="btnB" type="button">B</button>
-          <span class="ab-label">PLAY/STOP</span>
+          <span class="ab-label" id="labelB">PLAY/STOP</span>
         </div>
         <div class="ab-wrap">
           <button class="ab-btn" id="btnA" type="button">A</button>
-          <span class="ab-label">STORY/DOOR</span>
+          <span class="ab-label" id="labelA">STORY/NEXT</span>
         </div>
       </div>
     </div>
 
     <div class="bottom-row">
       <div class="pill-btns">
-        <button class="sys-btn" id="btnSelect" type="button">SELECT: 場面</button>
+        <button class="sys-btn" id="btnSelect" type="button">SELECT: 章切替</button>
         <button class="sys-btn" id="btnStart" type="button">START: タイマー</button>
       </div>
       <div class="vol-wrap">
@@ -439,33 +430,92 @@
 
       const WORLDS = [
         {
-          tag: "CH.01 / 03 · 夕焼けの河川敷",
+          tag: "CH.01 / 06 · 夕焼けの河川敷",
           bgmIndex: 0,
+          scene: 0,
           story: [
-            { s: "モノローグ", t: "帰り道のはずだった河川敷で、時計の針が「25:61」で止まった。" },
+            { s: "私", t: "帰り道のはずだった河川敷で、スマートフォンの時計が「25:61」を指したまま動かなくなった。" },
+            { s: "私", t: "空はいつまでも夕焼けのままなのに、風だけが真夜中みたいに冷たい。振り返ると、さっきまで歩いていた橋が霧に消えていた。" },
             { s: "白い狐", t: "「……おや。まだ自分の名前を覚えている人間が迷い込むとは珍しいね」" },
-            { s: "白い狐", t: "「ここは、昨日と明日のあいだに零れ落ちた時間。君が落とした『忘れ物』を探しに来たんだろう？」" },
-            { s: "モノローグ", t: "鳥居の奥から冷たい水音が聞こえる。扉の向こうは、見覚えのある夜の海だった。" }
+            { s: "私", t: "赤い鳥居の陰からひょっこり顔を出したのは、小さな白い狐だった。声はすぐ耳元で響いているのに、口元は動いていない。" },
+            { s: "白い狐", t: "「ここは、昨日と明日のあいだに零れ落ちた『25時61分』の世界。君が現実で落としてきた『大切な忘れ物』が、この先のどこかに沈んでいるよ」" },
+            { s: "白い狐", t: "「ただし気をつけて。この世界で三つの鐘が鳴る前に戻らないと、向こうの世界から君の存在が綺麗に消えてしまうから」" },
+            { s: "私", t: "鳥居の向こうから、見たこともないほど青い水の匂いが流れてくる。私は狐に導かれるまま、最初の境界をくぐった。" }
           ]
         },
         {
-          tag: "CH.02 / 03 · 深夜の水族館",
+          tag: "CH.02 / 06 · 深夜の水族館",
           bgmIndex: 3,
+          scene: 1,
           story: [
-            { s: "モノローグ", t: "誰もいない閉館後の水族館。青い大水槽の前だけ、呼吸ができるほど静かだ。" },
-            { s: "白い狐", t: "「この魚たちはね、人間が『もう大丈夫』と強がって飲み込んだ涙から生まれたんだよ」" },
-            { s: "白い狐", t: "「ほら、あの大きな魚の背に映っているのは、君がずっと誰にも言えなかった本音だ」" },
-            { s: "モノローグ", t: "ガラス越しに見た自分の顔は、泣いているのにどこか穏やかに微笑んでいた。奥に古びた駅が見える。" }
+            { s: "私", t: "鳥居を抜けると、そこは誰もいない閉館後の水族館だった。巨大な青い水槽だけが、星のない夜空みたいにぼんやりと光っている。" },
+            { s: "白い狐", t: "「ここに泳いでいる魚たちはね、人間が『もう大丈夫』と強がって飲み込んだ涙から生まれたんだよ」" },
+            { s: "私", t: "頭上を通り過ぎていく大きな魚の影を見つめていると、胸の奥がきゅうっと痛んだ。そういえば私、ここ数年ずっと誰にも弱音を吐いていなかった気がする。" },
+            { s: "白い狐", t: "「ほら、ガラスに映る自分の顔を見てごらん。今の君、ずっと我慢していた顔をしているよ」" },
+            { s: "私", t: "青い水槽に映った私は、少しだけ泣きそうな目でこちらを見ていた。そのとき、遠くで一度目の鐘が「ゴォン……」と低く鳴った。" },
+            { s: "白い狐", t: "「おっと、一つ目の鐘だ。……急ごう。次の扉の向こうに、君が置いてきた『本当の時間』がある」" }
           ]
         },
         {
-          tag: "CH.03 / 03 · 異世界の門・終点",
-          bgmIndex: 7,
+          tag: "CH.03 / 06 · 霧の時計通り",
+          bgmIndex: 1,
+          scene: 2,
           story: [
-            { s: "白い狐", t: "「……ここが終点。この門をくぐれば、君は朝五時の見慣れた部屋へ戻れる」" },
-            { s: "白い狐", t: "「でもね、向こうへ帰れば、25時61分のことも、私のことも、夢みたいに薄れていくよ」" },
-            { s: "白い狐", t: "「……それでもいい。君がまた歩き出せるなら、私は何度でもこの境界で見送るから」" },
-            { s: "モノローグ", t: "白い狐がそっと頭を下げた。朝日が差し込み、遠くで始発の音が鳴った。（Aで最初へ）" }
+            { s: "私", t: "次に辿り着いたのは、シャッターが閉まったままの古い商店街だった。どの店の看板も文字が裏返っていて、街灯だけがオレンジ色に瞬いている。" },
+            { s: "私", t: "通りの突き当たりにある小さな時計屋のショーウィンドウに、壊れた懐中時計がひとつだけ飾られていた。見覚えがある——昔、大切にしていたのに失くした時計だ。" },
+            { s: "白い狐", t: "「見つけたね。それが君の忘れ物。大人になる途中で、『こんな夢を見ていても仕方ない』って引き出しの奥に仕舞い込んだ時間だよ」" },
+            { s: "私", t: "ガラス越しに懐中時計へ指を触れた瞬間、指先に温かな記憶が流れ込んできた。無邪気に笑っていた日も、本当に好きだったもののことも。" },
+            { s: "白い狐", t: "「……でもね、それを取り戻したら、現実の『退屈で正しい毎日』が少しだけ息苦しくなるかもしれないよ？」" },
+            { s: "私", t: "二度目の鐘が鳴る。懐中時計を胸に抱えたまま、私は霧の奥に続く石段を登った。" }
+          ]
+        },
+        {
+          tag: "CH.04 / 06 · 鏡面の竹林神社",
+          bgmIndex: 5,
+          scene: 3,
+          story: [
+            { s: "私", t: "石段の上には、黒い鏡のような水面に囲まれた古い社があった。水面に映る夜空には、現実よりもずっと近い距離で無数の星が瞬いている。" },
+            { s: "私", t: "「……ねえ。どうしてあなたは、迷い込んだ人間をいつも案内しているの？」" },
+            { s: "白い狐", t: "「僕はね、昔ここで『帰り道』を選べなかった誰かの未練から生まれたんだ」" },
+            { s: "白い狐", t: "「だからこそ、迷い込んできた人が最後にもう一度自分の心と向き合って、納得して扉を選べるように見届けている。……君はどうしたい？」" },
+            { s: "私", t: "白い狐は水辺にちょこんと座り、赤い瞳でまっすぐに私を見つめた。その瞳には、孤独と優しさが同じくらい深く宿っていた。" }
+          ]
+        },
+        {
+          tag: "CH.05 / 06 · 25時61分の無人駅",
+          bgmIndex: 6,
+          scene: 4,
+          story: [
+            { s: "私", t: "最後の舞台は、誰もいない深夜の無人駅だった。ホームの向こうから、朝五時の現実へ戻る始発電車のような淡い光が近づいてくる。" },
+            { s: "白い狐", t: "「三度目の鐘が鳴るまで、あと少し。あの光に乗れば、君は懐中時計の記憶を抱えたまま、朝の見慣れた部屋へ戻れる」" },
+            { s: "白い狐", t: "「でもね……もし君が『もう現実の時間に疲れた』と言うなら、このまま25時61分に留まって、僕と永遠にこの境界を歩き続けることもできるよ」" },
+            {
+              s: "選択の刻",
+              t: "どうする？【Aボタン：現実の朝へ帰る】／【Bボタン：25時61分に留まる】",
+              choice: true
+            }
+          ]
+        },
+        {
+          tag: "CH.06 / 06 · 境界の彼方 (End A)",
+          bgmIndex: 7,
+          scene: 5,
+          story: [
+            { s: "私", t: "「……ありがとう。でも私は、向こうの世界へ帰るよ。あなたが返してくれたこの時計と一緒に、もう一度だけ歩いてみたい」" },
+            { s: "白い狐", t: "「そっか。……うん、君ならそう言うと思ったよ」" },
+            { s: "私", t: "白い狐は少しだけ寂しそうに、けれど誇らしげに尻尾を揺らした。始発の光がホームを包み込み、視界が白く染まっていく。" },
+            { s: "私", t: "目を開けると、私は見慣れた駅のベンチに座っていた。時計の針は朝五時を指している。ポケットの中には、あの懐かしい懐中時計が静かに時を刻んでいた。（Aで最初へ）" }
+          ]
+        },
+        {
+          tag: "CH.06 / 06 · 永遠の25時61分 (End B)",
+          bgmIndex: 7,
+          scene: 5,
+          story: [
+            { s: "私", t: "「……帰らない。三度目の鐘が鳴ってもいい。私は、あなたの隣でこの25時61分に留まるよ」" },
+            { s: "白い狐", t: "「……本当にいいのかい？ 向こうの世界から、君の名前は消えてしまうんだよ」" },
+            { s: "私", t: "「いいの。私を覚えていてくれるのがあなただけなら、それで十分だから」" },
+            { s: "私", t: "三度目の鐘が静かに鳴り響き、始発の光は私たちを通り過ぎて消えた。永遠に明けない美しい夕暮れと深夜の境界で、私は白い狐と並んで歩き出した。（Aで最初へ）" }
           ]
         }
       ];
@@ -482,13 +532,16 @@
       const dialogText = document.getElementById("dialogText");
       const dialogHint = document.getElementById("dialogHint");
       const timerLabel = document.getElementById("timerLabel");
+      const labelA = document.getElementById("labelA");
+      const labelB = document.getElementById("labelB");
 
       let powered = false;
       let playing = false;
       let trackIdx = 0;
       let worldIdx = 0;
-      let storyStep = -1; // -1 = closed
-      let charX = 76;
+      let storyStep = -1;
+      let waitingChoice = false;
+      let charX = 82;
       let charDir = 1;
       let walkTick = 0;
       let lookAtPlayer = 0;
@@ -512,23 +565,51 @@
         worldIdx = (idx + WORLDS.length) % WORLDS.length;
         worldTag.textContent = WORLDS[worldIdx].tag;
         storyStep = -1;
+        waitingChoice = false;
+        labelA.textContent = "STORY/NEXT";
+        labelB.textContent = "PLAY/STOP";
         dialogBox.classList.remove("visible");
         if (syncBgm && powered) loadTrack(WORLDS[worldIdx].bgmIndex, true);
       }
 
+      function showLine() {
+        const lines = WORLDS[worldIdx].story;
+        const line = lines[storyStep];
+        dialogSpeaker.textContent = line.s;
+        dialogText.textContent = line.t;
+        waitingChoice = !!line.choice;
+        if (waitingChoice) {
+          dialogHint.textContent = "A: 現実へ帰る / B: ここに残る";
+          labelA.textContent = "帰る (END A)";
+          labelB.textContent = "残る (END B)";
+        } else {
+          dialogHint.textContent = storyStep < lines.length - 1
+            ? `Aボタンで次へ (${storyStep + 1}/${lines.length})`
+            : `Aボタンで次の章へ (${storyStep + 1}/${lines.length})`;
+          labelA.textContent = "STORY/NEXT";
+          labelB.textContent = "PLAY/STOP";
+        }
+        dialogBox.classList.add("visible");
+      }
+
       function advanceStory() {
+        if (waitingChoice) {
+          // A chooses End A (index 5)
+          setWorld(5, true);
+          storyStep = 0;
+          showLine();
+          return;
+        }
         const lines = WORLDS[worldIdx].story;
         storyStep++;
         if (storyStep < lines.length) {
-          const line = lines[storyStep];
-          dialogSpeaker.textContent = line.s;
-          dialogText.textContent = line.t;
-          dialogHint.textContent = storyStep < lines.length - 1
-            ? `Aボタンで次へ (${storyStep + 1}/${lines.length})`
-            : `Aボタンで次の場面へ (${storyStep + 1}/${lines.length})`;
-          dialogBox.classList.add("visible");
+          showLine();
         } else {
-          setWorld(worldIdx + 1, true);
+          if (worldIdx === 5 || worldIdx === 6) {
+            setWorld(0, true);
+          } else {
+            setWorld(worldIdx + 1, true);
+          }
         }
       }
 
@@ -544,7 +625,11 @@
 
       document.getElementById("btnUp").addEventListener("click", () => { powerOn(); loadTrack(trackIdx - 1, true); });
       document.getElementById("btnDown").addEventListener("click", () => { powerOn(); loadTrack(trackIdx + 1, true); });
-      document.getElementById("btnSelect").addEventListener("click", () => { powerOn(); setWorld(worldIdx + 1, true); });
+      document.getElementById("btnSelect").addEventListener("click", () => {
+        powerOn();
+        const next = worldIdx >= 4 ? 0 : worldIdx + 1;
+        setWorld(next, true);
+      });
 
       document.getElementById("btnA").addEventListener("click", () => {
         powerOn();
@@ -553,6 +638,13 @@
 
       document.getElementById("btnB").addEventListener("click", () => {
         powerOn();
+        if (waitingChoice) {
+          // B chooses End B (index 6)
+          setWorld(6, true);
+          storyStep = 0;
+          showLine();
+          return;
+        }
         if (playing) { bgm.pause(); playing = false; }
         else { bgm.play().catch(() => {}); playing = true; }
       });
@@ -568,7 +660,11 @@
         bgm.volume = parseFloat(e.target.value);
       });
 
-      // Walking controls
+      // Prevent iOS long-press menu on controls
+      document.addEventListener("contextmenu", (e) => {
+        if (e.target.closest(".dpad, .ab-cluster, .sys-btn")) e.preventDefault();
+      });
+
       let moveHold = 0;
       const startMove = (dir) => { powerOn(); moveHold = dir; charDir = dir; lookAtPlayer = 0; };
       const stopMove = () => { moveHold = 0; };
@@ -606,12 +702,10 @@
 
       function drawCharacter(x, y) {
         const bob = (walkTick % 12 < 6 && moveHold !== 0) ? -1 : 0;
-        // Hood & fox ears
         ctx.fillStyle = "#ebe3d8";
         ctx.fillRect(x - 4, y - 10 + bob, 8, 7);
         ctx.fillRect(x - 4, y - 13 + bob, 2, 3);
         ctx.fillRect(x + 2, y - 13 + bob, 2, 3);
-        // Face
         ctx.fillStyle = "#221a28";
         if (lookAtPlayer > 0) {
           ctx.fillRect(x - 2, y - 7 + bob, 1, 2);
@@ -620,10 +714,8 @@
           const ex = charDir > 0 ? 1 : -2;
           ctx.fillRect(x + ex, y - 7 + bob, 2, 2);
         }
-        // Coat
         ctx.fillStyle = "#8a2f43";
         ctx.fillRect(x - 4, y - 3 + bob, 8, 6);
-        // Legs
         ctx.fillStyle = "#191522";
         const step = (moveHold !== 0 && walkTick % 12 < 6) ? 1 : 0;
         ctx.fillRect(x - 3, y + 3, 2, 4 - step);
@@ -641,84 +733,111 @@
         if (lookAtPlayer > 0) lookAtPlayer--;
 
         ctx.clearRect(0, 0, 240, 220);
+        const scene = WORLDS[worldIdx].scene;
 
-        if (worldIdx === 0) {
+        if (scene === 0) {
           // Sunset river
           const sky = ["#181226", "#2c1b36", "#582c42", "#9e494f", "#d78159"];
           sky.forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(0, i * 24, 240, 25); });
-          // Stars
-          ctx.fillStyle = "#fff4dc";
-          [[24,14],[78,22],[144,10],[195,28]].forEach(([sx,sy]) => ctx.fillRect(sx, sy, 1, 1));
-          // River bank
           ctx.fillStyle = "#120f1c";
           ctx.fillRect(0, 120, 240, 100);
-          // River ripples
           ctx.fillStyle = "#b85c58";
-          for (let i = 0; i < 18; i++) {
+          for (let i = 0; i < 16; i++) {
             const rx = ((i * 29 + tick * 0.4) % 250) - 10;
             const ry = 132 + (i % 5) * 10;
             ctx.fillRect(rx, ry, 10, 1);
           }
-          // Torii gate
           ctx.fillStyle = "#7a232e";
-          ctx.fillRect(160, 82, 42, 4);
-          ctx.fillRect(164, 88, 34, 2);
-          ctx.fillRect(168, 86, 4, 34);
-          ctx.fillRect(190, 86, 4, 34);
-          drawFox(154, 111, true);
+          ctx.fillRect(142, 82, 40, 4);
+          ctx.fillRect(146, 88, 32, 2);
+          ctx.fillRect(150, 86, 4, 34);
+          ctx.fillRect(170, 86, 4, 34);
+          drawFox(138, 111, true);
           drawCharacter(Math.round(charX), 116);
-        } else if (worldIdx === 1) {
-          // Midnight aquarium
+        } else if (scene === 1) {
+          // Aquarium
           ctx.fillStyle = "#081224";
           ctx.fillRect(0, 0, 240, 220);
           ctx.fillStyle = "#0d2645";
-          ctx.fillRect(14, 18, 212, 130);
-          // Big mysterious fish
-          const fx = ((tick * 0.35) % 260) - 40;
+          ctx.fillRect(36, 18, 168, 130);
+          const fx = ((tick * 0.35) % 240) - 30;
           ctx.fillStyle = "#295880";
           ctx.fillRect(fx, 62, 34, 12);
           ctx.fillRect(fx - 8, 64, 8, 8);
-          ctx.fillRect(fx + 10, 56, 8, 6);
-          // Jellyfish
-          [56, 136, 188].forEach((jx, idx) => {
+          [72, 128, 168].forEach((jx, idx) => {
             const jy = 42 + Math.sin(tick * 0.04 + idx) * 6;
             ctx.fillStyle = "#88d4f2";
             ctx.fillRect(jx, jy, 10, 6);
             ctx.fillRect(jx + 2, jy + 6, 1, 8);
-            ctx.fillRect(jx + 7, jy + 6, 1, 8);
           });
-          // Floor & pillars
           ctx.fillStyle = "#060812";
           ctx.fillRect(0, 148, 240, 72);
-          ctx.fillRect(0, 0, 14, 220);
-          ctx.fillRect(226, 0, 14, 220);
-          drawFox(214, 139, true);
+          drawFox(176, 139, true);
           drawCharacter(Math.round(charX), 144);
+        } else if (scene === 2) {
+          // Misty shopping street & clock shop
+          ctx.fillStyle = "#110f1d";
+          ctx.fillRect(0, 0, 240, 220);
+          ctx.fillStyle = "#1d182d";
+          ctx.fillRect(52, 44, 136, 94);
+          ctx.fillStyle = tick % 80 < 72 ? "#d89c5e" : "#5a4236";
+          ctx.fillRect(96, 76, 48, 44);
+          // Clock face
+          ctx.fillStyle = "#f2e7d5";
+          ctx.fillRect(114, 54, 12, 12);
+          ctx.fillStyle = "#110f1d";
+          ctx.fillRect(0, 138, 240, 82);
+          drawFox(152, 129, false);
+          drawCharacter(Math.round(charX), 134);
+        } else if (scene === 3) {
+          // Mirror bamboo shrine
+          ctx.fillStyle = "#091018";
+          ctx.fillRect(0, 0, 240, 220);
+          ctx.fillStyle = "#162d30";
+          [54, 68, 172, 184].forEach(bx => ctx.fillRect(bx, 0, 4, 140));
+          ctx.fillStyle = "#efe0c4";
+          ctx.fillRect(110, 28, 20, 20);
+          ctx.fillStyle = "#070c14";
+          ctx.fillRect(0, 140, 240, 80);
+          ctx.fillStyle = "#223b44";
+          ctx.fillRect(110, 166, 20, 16);
+          drawFox(142, 131, false);
+          drawCharacter(Math.round(charX), 136);
+        } else if (scene === 4) {
+          // Unmanned station
+          ctx.fillStyle = "#0c0a16";
+          ctx.fillRect(0, 0, 240, 220);
+          ctx.fillStyle = "#211c32";
+          ctx.fillRect(46, 52, 148, 14);
+          ctx.fillRect(72, 66, 4, 74);
+          ctx.fillRect(164, 66, 4, 74);
+          ctx.fillStyle = "#e6b87d";
+          ctx.fillRect(110, 86, 20, 10);
+          ctx.fillStyle = "#110d1b";
+          ctx.fillRect(0, 140, 240, 80);
+          drawFox(140, 131, false);
+          drawCharacter(Math.round(charX), 136);
         } else {
-          // Spirit gate &無人駅
+          // Spirit gate ending
           ctx.fillStyle = "#0d0a18";
           ctx.fillRect(0, 0, 240, 220);
-          // Moon
           ctx.fillStyle = "#efe0c4";
-          ctx.fillRect(172, 24, 24, 24);
-          // Station arch & glowing door
+          ctx.fillRect(156, 24, 24, 24);
           ctx.fillStyle = "#1b1629";
           ctx.fillRect(92, 62, 56, 84);
-          ctx.fillStyle = tick % 90 < 84 ? "#d9a268" : "#62483c";
+          ctx.fillStyle = "#d9a268";
           ctx.fillRect(104, 74, 32, 72);
-          // Ground
           ctx.fillStyle = "#110d1b";
           ctx.fillRect(0, 146, 240, 74);
           drawFox(142, 137, false);
           drawCharacter(Math.round(charX), 142);
         }
 
-        // Top left glitch clock
         ctx.fillStyle = "rgba(8,7,14,0.68)";
-        ctx.fillRect(8, 8, 42, 14);
+        ctx.fillRect(62, 8, 42, 14);
         ctx.fillStyle = "#e6b87d";
         ctx.font = "bold 9px monospace";
-        ctx.fillText(tick % 160 < 152 ? "25:61" : "25:??", 14, 18);
+        ctx.fillText(tick % 160 < 152 ? "25:61" : "25:??", 68, 18);
 
         requestAnimationFrame(render);
       }
