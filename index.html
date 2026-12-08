@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0914" />
+  <title>25:61 — Boundary Radio</title>
+  <style>
+    :root {
+      --ink: #efe9f7;
+      --ink-dim: rgba(239, 233, 247, 0.58);
+      --panel: rgba(12, 10, 22, 0.72);
+      --border: rgba(239, 233, 247, 0.16);
+      --accent: #e5a982;
+      --accent-soft: rgba(229, 169, 130, 0.20);
+      --ghost: #a9d6e5;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #07060d;
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", monospace;
+      user-select: none;
+    }
+
+    #pixelCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      z-index: 1;
+      transition: filter 1.2s ease, opacity 0.8s ease;
+    }
+
+    /* Subtle CRT / dreamcore scanline & vignette */
+    .vignette {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      background:
+        repeating-linear-gradient(
+          to bottom,
+          rgba(255, 255, 255, 0.015) 0px,
+          rgba(255, 255, 255, 0.015) 1px,
+          transparent 1px,
+          transparent 3px
+        ),
+        radial-gradient(circle at 50% 48%, transparent 52%, rgba(5, 4, 10, 0.68) 100%);
+    }
+
+    /* Top HUD */
+    .top-hud {
+      position: fixed;
+      top: max(16px, env(safe-area-inset-top));
+      left: max(18px, env(safe-area-inset-left));
+      right: max(18px, env(safe-area-inset-right));
+      z-index: 6;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+      transition: opacity 0.6s ease;
+    }
+
+    .clock-panel {
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.85);
+    }
+
+    .clock-num {
+      font-size: clamp(26px, 4.5vw, 38px);
+      font-weight: 300;
+      letter-spacing: 0.1em;
+      color: rgba(244, 238, 252, 0.9);
+      line-height: 1;
+    }
+
+    .clock-num.glitch {
+      color: #f3c6a5;
+      text-shadow: 2px 0 rgba(169, 214, 229, 0.65), -2px 0 rgba(229, 130, 169, 0.55);
+    }
+
+    .scene-sub {
+      margin-top: 6px;
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--ink-dim);
+    }
+
+    .top-pills {
+      display: flex;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .pill-group {
+      display: inline-flex;
+      padding: 3px;
+      border-radius: 999px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    .pill-btn {
+      border: none;
+      background: transparent;
+      color: var(--ink-dim);
+      font-size: 11px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .pill-btn.active {
+      background: rgba(239, 233, 247, 0.18);
+      color: var(--ink);
+    }
+
+    /* Whisper toast when interacting with the boundary */
+    #whisper {
+      position: fixed;
+      top: 18%;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 7;
+      padding: 8px 18px;
+      border-radius: 999px;
+      background: rgba(10, 8, 18, 0.72);
+      border: 1px solid rgba(239, 233, 247, 0.18);
+      font-size: 12px;
+      letter-spacing: 0.12em;
+      color: #f3e9dc;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.8s ease;
+      white-space: nowrap;
+    }
+
+    #whisper.show {
+      opacity: 1;
+    }
+
+    /* Bottom Dock */
+    .dock-wrap {
+      position: fixed;
+      left: max(14px, env(safe-area-inset-left));
+      right: max(14px, env(safe-area-inset-right));
+      bottom: max(14px, env(safe-area-inset-bottom));
+      z-index: 8;
+      display: flex;
+      justify-content: center;
+      pointer-events: none;
+      transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+
+    .dock {
+      pointer-events: auto;
+      width: 100%;
+      max-width: 780px;
+      border-radius: 20px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.65);
+    }
+
+    .dock-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .play-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1px solid rgba(239, 233, 247, 0.28);
+      background: rgba(239, 233, 247, 0.08);
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .play-btn svg {
+      width: 16px;
+      height: 16px;
+      fill: currentColor;
+    }
+
+    .track-meta {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .track-title {
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .track-sub {
+      font-size: 11px;
+      color: var(--ink-dim);
+      margin-top: 2px;
+    }
+
+    .door-btn {
+      height: 34px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(229, 169, 130, 0.42);
+      background: rgba(229, 169, 130, 0.14);
+      color: #f7dfc9;
+      font-size: 11.5px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .row-label {
+      width: 48px;
+      flex-shrink: 0;
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-dim);
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .chip {
+      min-height: 34px;
+      padding: 7px 13px;
+      border-radius: 999px;
+      border: 1px solid rgba(239, 233, 247, 0.16);
+      background: rgba(239, 233, 247, 0.05);
+      color: rgba(239, 233, 247, 0.85);
+      font-size: 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .chip.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: #fff3e6;
+    }
+
+    .vol-row {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 12px;
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      color: var(--ink-dim);
+      border-top: 1px solid rgba(239, 233, 247, 0.08);
+      padding-top: 4px;
+    }
+
+    input[type="range"] {
+      width: 96px;
+      accent-color: var(--accent);
+    }
+
+    body.immersed .top-hud,
+    body.immersed .dock-wrap {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* Enter overlay */
+    #enterOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      background: radial-gradient(circle at 50% 45%, #161124 0%, #07060d 78%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      cursor: pointer;
+      transition: opacity 0.9s ease, visibility 0.9s ease;
+    }
+
+    #enterOverlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .enter-code {
+      font-family: ui-monospace, monospace;
+      font-size: 36px;
+      letter-spacing: 0.22em;
+      color: #f3c6a5;
+      margin-bottom: 10px;
+    }
+
+    .enter-desc {
+      font-size: 12px;
+      letter-spacing: 0.16em;
+      color: var(--ink-dim);
+      margin-bottom: 28px;
+    }
+
+    .enter-btn {
+      padding: 10px 26px;
+      border-radius: 999px;
+      border: 1px solid rgba(239, 233, 247, 0.3);
+      background: rgba(239, 233, 247, 0.06);
+      font-size: 12px;
+      letter-spacing: 0.18em;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="pixelCanvas" width="320" height="180"></canvas>
+  <div class="vignette"></div>
+
+  <div class="top-hud">
+    <div class="clock-panel">
+      <div class="clock-num" id="clockNum">25:61</div>
+      <div class="scene-sub" id="sceneSub">01 // SUNSET STREAM & TORII</div>
+    </div>
+    <div class="top-pills">
+      <div class="pill-group" id="timerGroup">
+        <button class="pill-btn active" data-min="0" type="button">∞</button>
+        <button class="pill-btn" data-min="15" type="button">15m</button>
+        <button class="pill-btn" data-min="30" type="button">30m</button>
+        <button class="pill-btn" data-min="60" type="button">60m</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="whisper">……むこうから、だれかがこちらを見ている</div>
+
+  <div class="dock-wrap">
+    <div class="dock">
+      <div class="dock-head">
+        <button class="play-btn" id="playBtn" type="button" aria-label="Play or Pause">
+          <svg id="playIcon" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+        </button>
+        <div class="track-meta">
+          <div class="track-title" id="trackTitle">25:61 — Boundary 8bit Lo-fi (Work)</div>
+          <div class="track-sub" id="trackSub">Tap the door or peeking shadow in the pixel world</div>
+        </div>
+        <button class="door-btn" id="doorBtn" type="button">🚪 扉をくぐる</button>
+      </div>
+
+      <div class="row">
+        <div class="row-label">World</div>
+        <div class="chips" id="worldChips">
+          <button class="chip active" data-world="0" type="button">🌇 夕焼けの小川</button>
+          <button class="chip" data-world="1" type="button">🐠 深夜の水族館</button>
+          <button class="chip" data-world="2" type="button">⛩️ 異世界の門</button>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="row-label">Sound</div>
+        <div class="chips" id="soundChips">
+          <button class="chip active" data-track="0" type="button">🎧 作業用 8bit Lo-fi</button>
+          <button class="chip" data-track="1" type="button">🌙 睡眠用 8bit オルゴール</button>
+          <button class="chip" data-track="-1" type="button">無音</button>
+        </div>
+      </div>
+
+      <div class="vol-row">
+        <span>VOLUME</span>
+        <input id="volSlider" type="range" min="0" max="100" value="72" />
+      </div>
+    </div>
+  </div>
+
+  <div id="enterOverlay">
+    <div class="enter-code">25:61</div>
+    <div class="enter-desc">BOUNDARY RADIO — どこかおかしい、でも落ち着く場所</div>
+    <div class="enter-btn">TAP TO STEP INSIDE</div>
+  </div>
+
+  <audio id="bgmPlayer" loop playsinline preload="auto"></audio>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById("pixelCanvas");
+      const ctx = canvas.getContext("2d");
+      const W = 320, H = 180;
+
+      const clockNum = document.getElementById("clockNum");
+      const sceneSub = document.getElementById("sceneSub");
+      const whisper = document.getElementById("whisper");
+      const enterOverlay = document.getElementById("enterOverlay");
+      const playBtn = document.getElementById("playBtn");
+      const playIcon = document.getElementById("playIcon");
+      const trackTitle = document.getElementById("trackTitle");
+      const doorBtn = document.getElementById("doorBtn");
+      const volSlider = document.getElementById("volSlider");
+      const bgmPlayer = document.getElementById("bgmPlayer");
+
+      const WORLDS = [
+        { name: "01 // SUNSET STREAM & TORII", whisper: "……小川のむこう、鳥居の奥から誰かが覗いている" },
+        { name: "02 // 25:61 CLOSED AQUARIUM", whisper: "……水槽のガラス越しに、白い狐と目が合った" },
+        { name: "03 // BEYOND THE SPIRIT GATE", whisper: "……扉の向こうは、帰れないはずの懐かしい夜" }
+      ];
+
+      const TRACKS = [
+        { title: "25:61 — Boundary 8bit Lo-fi (作業用)", src: "audio/bgm_boundary.mp3" },
+        { title: "Aquarium — 8bit Sleep Music Box (睡眠用)", src: "audio/bgm_aquarium.mp3" }
+      ];
+
+      let currentWorld = 0;
+      let currentTrack = 0;
+      let isPlaying = false;
+      let entered = false;
+      let peekAlert = 0; // increases when user interacts with peeking shadow / door
+      let frame = 0;
+      let timerEnd = 0;
+      let idleTimer = null;
+      let whisperTimer = null;
+
+      // Tiny Web Audio 8-bit chime when stepping through a door or noticing the peeking entity
+      let audioCtx = null;
+      function play8bitChime(freq = 660) {
+        try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          if (audioCtx.state === "suspended") audioCtx.resume();
+          const now = audioCtx.currentTime;
+          [freq, freq * 1.5, freq * 1.25].forEach((f, idx) => {
+            const osc = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(f, now + idx * 0.09);
+            g.gain.setValueAtTime(0.08, now + idx * 0.09);
+            g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.09 + 0.45);
+            osc.connect(g).connect(audioCtx.destination);
+            osc.start(now + idx * 0.09);
+            osc.stop(now + idx * 0.09 + 0.46);
+          });
+        } catch (_) {}
+      }
+
+      function showWhisper(text) {
+        whisper.textContent = text;
+        whisper.classList.add("show");
+        clearTimeout(whisperTimer);
+        whisperTimer = setTimeout(() => whisper.classList.remove("show"), 3600);
+      }
+
+      function resetIdle() {
+        document.body.classList.remove("immersed");
+        clearTimeout(idleTimer);
+        if (entered) {
+          idleTimer = setTimeout(() => document.body.classList.add("immersed"), 9000);
+        }
+      }
+
+      // Draw pixel helper
+      function px(x, y, w, h, c) {
+        ctx.fillStyle = c;
+        ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+      }
+
+      function drawPeekingFox(x, y, blink, glow) {
+        // White fox peeking slightly from behind cover
+        px(x, y + 3, 9, 10, "#ece7f2");
+        px(x + 1, y, 2, 3, "#ece7f2");
+        px(x + 6, y, 2, 3, "#ece7f2");
+        px(x + 1, y + 1, 1, 1, "#d9899b");
+        px(x + 6, y + 1, 1, 1, "#d9899b");
+        if (!blink) {
+          const eyeColor = glow ? "#ffb385" : "#22182c";
+          px(x + 2, y + 6, 1, 2, eyeColor);
+          px(x + 6, y + 6, 1, 2, eyeColor);
+        } else {
+          px(x + 2, y + 7, 1, 1, "#6a5c7a");
+          px(x + 6, y + 7, 1, 1, "#6a5c7a");
+        }
+      }
+
+      function drawWorld0(t) {
+        // Sunset sky gradient bands (dusk -> strange violet)
+        const sky = ["#180f29", "#2a173b", "#49204a", "#782b4b", "#a8444b", "#cf6e53", "#e6a167"];
+        const bandH = Math.ceil(98 / sky.length);
+        sky.forEach((c, i) => px(0, i * bandH, W, bandH, c));
+
+        // Subtle stars appearing in top violet sky
+        for (let i = 0; i < 18; i++) {
+          const sx = (i * 53 + 17) % W;
+          const sy = (i * 19 + 5) % 42;
+          if ((t + i * 7) % 50 < 40) px(sx, sy, 1, 1, "#f2e8ff");
+        }
+
+        // Distant mountains
+        px(0, 74, W, 30, "#1c1328");
+        px(30, 66, 90, 20, "#241733");
+        px(190, 62, 110, 24, "#1a1126");
+
+        // Opposite bank with forest & Torii gate (door to another world)
+        px(0, 94, W, 18, "#100c1a");
+        // Torii gate on far right bank
+        px(240, 68, 4, 28, "#8c2633");
+        px(266, 68, 4, 28, "#8c2633");
+        px(233, 66, 44, 3, "#a82c3a");
+        px(237, 73, 36, 2, "#751e29");
+        // Mysterious doorway glow inside Torii
+        const glowAlpha = 0.25 + 0.15 * Math.sin(t * 0.04) + (peekAlert > 0 ? 0.35 : 0);
+        px(246, 76, 18, 20, `rgba(255, 198, 138, ${glowAlpha.toFixed(2)})`);
+
+        // Peeking Fox beside Torii pillar!
+        const blink = (t % 110) > 103;
+        drawPeekingFox(231, 83, blink, peekAlert > 0 || (t % 200 > 140));
+
+        // Gently flowing sunset stream
+        for (let y = 112; y < 156; y++) {
+          const ratio = (y - 112) / 44;
+          const base = y % 2 === 0 ? "#241d38" : "#2f2442";
+          px(0, y, W, 1, base);
+          // Sparkling sunset reflections drifting horizontally
+          for (let s = 0; s < 6; s++) {
+            const rx = ((s * 61 + t * (0.4 + ratio * 0.5) + y * 13) % (W + 40)) - 20;
+            const rw = 6 + (s % 3) * 4;
+            px(rx, y, rw, 1, y < 132 ? "#d97a5b" : "#9c5973");
+          }
+        }
+
+        // Foreground silhouette bank & swaying reeds
+        px(0, 156, W, 24, "#08060e");
+        for (let x = 8; x < W; x += 14) {
+          const sway = Math.round(Math.sin(t * 0.04 + x) * 1);
+          px(x, 148, 1, 10, "#120d1c");
+          px(x + sway, 144, 1, 5, "#120d1c");
+        }
+
+        // Floating fireflies / spirit sparks
+        for (let i = 0; i < 8; i++) {
+          const fx = (i * 47 + Math.sin(t * 0.02 + i) * 14 + t * 0.15) % W;
+          const fy = 95 + Math.cos(t * 0.03 + i * 2) * 18;
+          px(fx, fy, 1, 1, (t + i * 9) % 30 < 20 ? "#ffe3a3" : "#a9d6e5");
+        }
+      }
+
+      function drawWorld1(t) {
+        // Dark closed aquarium interior
+        px(0, 0, W, H, "#05070e");
+        // Huge glowing tank
+        px(24, 18, 272, 118, "#081a30");
+        px(26, 20, 268, 114, "#0b2645");
+        // Light shafts
+        for (let i = 0; i < 4; i++) {
+          px(55 + i * 62, 20, 14, 114, "rgba(130, 195, 235, 0.05)");
+        }
+
+        // Jellyfish (3 drifting)
+        [ [84, 52, 0], [168, 44, 2], [234, 66, 4] ].forEach(([jx, jy, ph]) => {
+          const dy = Math.round(Math.sin(t * 0.04 + ph) * 4);
+          px(jx, jy + dy, 8, 5, "#8ecae6");
+          px(jx + 1, jy + dy - 1, 6, 1, "#caf0f8");
+          px(jx + 2, jy + dy + 5, 1, 5, "#5fa8d3");
+          px(jx + 5, jy + dy + 5, 1, 6, "#5fa8d3");
+        });
+
+        // A slightly large mysterious fish gliding across
+        const fishX = ((t * 0.45) % (W + 80)) - 60;
+        const fishY = 82 + Math.round(Math.sin(t * 0.03) * 3);
+        if (fishX > 26 && fishX < 280) {
+          px(fishX, fishY, 20, 7, "#16426e");
+          px(fishX + 3, fishY - 2, 12, 2, "#1c5287");
+          px(fishX - 5, fishY + 1, 5, 5, "#16426e");
+          // Strange glowing eye on the fish occasionally
+          if (t % 240 > 180 || peekAlert > 0) px(fishX + 16, fishY + 2, 1, 1, "#ffd1a9");
+        }
+
+        // Rising bubbles
+        for (let b = 0; b < 12; b++) {
+          const bx = 40 + (b * 23) % 240;
+          const by = 132 - ((t * (0.4 + (b % 3) * 0.2) + b * 17) % 110);
+          px(bx, by, 1, 1, "#90e0ef");
+        }
+
+        // Dark pillar on the right
+        px(268, 12, 24, 144, "#060810");
+        // White fox peeking from behind the pillar!
+        const blink = (t % 120) > 114;
+        drawPeekingFox(260, 118, blink, peekAlert > 0 || (t % 180 > 130));
+
+        // Aquarium floor & person sitting on bench
+        px(0, 136, W, 44, "#060810");
+        px(110, 142, 46, 4, "#191c2b");
+        px(128, 132, 8, 10, "#121420"); // quiet silhouette
+      }
+
+      function drawWorld2(t) {
+        // Otherworldly night forest & stone gate (Spirited Away tunnel vibe)
+        px(0, 0, W, H, "#070914");
+        // Swirling pale stars
+        for (let i = 0; i < 24; i++) {
+          const sx = (i * 41 + 9) % W;
+          const sy = (i * 23 + 7) % 90;
+          px(sx, sy, 1, 1, (t + i * 5) % 45 < 34 ? "#cde4f5" : "#7088a8");
+        }
+
+        // Ancient mossy stone archway in center
+        px(116, 42, 88, 92, "#131726");
+        px(128, 54, 64, 80, "#05070e");
+        // Inside the gate: another world's warm glowing lanterns & mist!
+        const pulse = 0.35 + 0.15 * Math.sin(t * 0.05) + (peekAlert > 0 ? 0.3 : 0);
+        px(130, 56, 60, 78, `rgba(110, 58, 86, ${pulse.toFixed(2)})`);
+        px(142, 82, 4, 6, "#ffcf87");
+        px(174, 82, 4, 6, "#ffcf87");
+        px(154, 102, 12, 32, "#24162b");
+
+        // Peeking fox inside the stone gate
+        const blink = (t % 95) > 89;
+        drawPeekingFox(155, 118, blink, true);
+
+        // Glowing mushrooms & forest ground
+        px(0, 134, W, 46, "#090c17");
+        [[46, 138], [62, 144], [242, 140], [268, 146]].forEach(([mx, my], idx) => {
+          px(mx, my + 2, 2, 4, "#24304a");
+          px(mx - 1, my, 4, 2, (t + idx * 15) % 40 < 28 ? "#7de2d1" : "#4ea8de");
+        });
+
+        // Drifting spirit orbs
+        for (let i = 0; i < 10; i++) {
+          const ox = (i * 37 + Math.sin(t * 0.02 + i) * 18) % W;
+          const oy = 40 + ((i * 29 + t * 0.18) % 100);
+          px(ox, oy, 1, 1, "#b8f2e6");
+        }
+      }
+
+      function render() {
+        frame++;
+        if (peekAlert > 0) peekAlert--;
+
+        if (currentWorld === 0) drawWorld0(frame);
+        else if (currentWorld === 1) drawWorld1(frame);
+        else drawWorld2(frame);
+
+        // Occasional uncanny clock glitch
+        if (frame % 260 > 246) {
+          clockNum.textContent = frame % 2 === 0 ? "25:61" : "25:??";
+          clockNum.classList.add("glitch");
+        } else {
+          clockNum.textContent = "25:61";
+          clockNum.classList.remove("glitch");
+        }
+
+        // Sleep timer check
+        if (timerEnd > 0 && Date.now() >= timerEnd) {
+          timerEnd = 0;
+          isPlaying = false;
+          bgmPlayer.pause();
+          updatePlayIcon();
+          document.querySelectorAll("#timerGroup .pill-btn").forEach(b => b.classList.toggle("active", b.dataset.min === "0"));
+        }
+
+        requestAnimationFrame(render);
+      }
+
+      function updatePlayIcon() {
+        playIcon.innerHTML = isPlaying
+          ? '<rect x="6" y="5" width="4" height="14"/><rect x="14" y="5" width="4" height="14"/>'
+          : '<path d="M8 5v14l11-7z"/>';
+      }
+
+      function loadTrack(idx) {
+        currentTrack = idx;
+        document.querySelectorAll("#soundChips .chip").forEach(c => c.classList.toggle("active", Number(c.dataset.track) === idx));
+        if (idx === -1) {
+          trackTitle.textContent = "Silent — Visual Only";
+          bgmPlayer.pause();
+          return;
+        }
+        const t = TRACKS[idx];
+        trackTitle.textContent = t.title;
+        if (!bgmPlayer.src.endsWith(t.src)) bgmPlayer.src = t.src;
+        bgmPlayer.volume = Number(volSlider.value) / 100;
+        if (isPlaying && entered) bgmPlayer.play().catch(() => {});
+      }
+
+      function setWorld(idx) {
+        currentWorld = idx;
+        sceneSub.textContent = WORLDS[idx].name;
+        document.querySelectorAll("#worldChips .chip").forEach(c => c.classList.toggle("active", Number(c.dataset.world) === idx));
+        peekAlert = 90;
+        showWhisper(WORLDS[idx].whisper);
+      }
+
+      // Events
+      enterOverlay.addEventListener("click", () => {
+        entered = true;
+        isPlaying = true;
+        enterOverlay.classList.add("hidden");
+        loadTrack(currentTrack);
+        updatePlayIcon();
+        play8bitChime(523.25);
+        showWhisper(WORLDS[0].whisper);
+        resetIdle();
+      });
+
+      playBtn.addEventListener("click", () => {
+        isPlaying = !isPlaying;
+        if (isPlaying && currentTrack !== -1) bgmPlayer.play().catch(() => {});
+        else bgmPlayer.pause();
+        updatePlayIcon();
+        resetIdle();
+      });
+
+      doorBtn.addEventListener("click", () => {
+        play8bitChime(587.33);
+        const next = (currentWorld + 1) % WORLDS.length;
+        setWorld(next);
+        resetIdle();
+      });
+
+      canvas.addEventListener("click", () => {
+        if (!entered) return;
+        if (document.body.classList.contains("immersed")) {
+          resetIdle();
+          return;
+        }
+        peekAlert = 120;
+        play8bitChime(659.25);
+        showWhisper(WORLDS[currentWorld].whisper);
+        resetIdle();
+      });
+
+      document.getElementById("worldChips").addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-world]");
+        if (!btn) return;
+        play8bitChime(587.33);
+        setWorld(Number(btn.dataset.world));
+        resetIdle();
+      });
+
+      document.getElementById("soundChips").addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-track]");
+        if (!btn) return;
+        const idx = Number(btn.dataset.track);
+        if (idx !== -1) isPlaying = true;
+        loadTrack(idx);
+        updatePlayIcon();
+        resetIdle();
+      });
+
+      volSlider.addEventListener("input", () => {
+        bgmPlayer.volume = Number(volSlider.value) / 100;
+        resetIdle();
+      });
+
+      document.getElementById("timerGroup").addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-min]");
+        if (!btn) return;
+        const m = Number(btn.dataset.min);
+        timerEnd = m > 0 ? Date.now() + m * 60000 : 0;
+        document.querySelectorAll("#timerGroup .pill-btn").forEach(b => b.classList.toggle("active", b === btn));
+        resetIdle();
+      });
+
+      ["pointermove", "touchstart", "keydown"].forEach(ev => window.addEventListener(ev, resetIdle, { passive: true }));
+
+      render();
+    })();
+  </script>
+</body>
+</html>
