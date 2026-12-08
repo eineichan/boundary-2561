@@ -22,6 +22,7 @@
       user-select: none;
       -webkit-user-select: none;
       -webkit-touch-callout: none;
+      touch-action: manipulation;
     }
 
     html, body {
@@ -232,6 +233,13 @@
       grid-template-columns: 38px 38px 38px;
       grid-template-rows: 38px 38px 38px;
       gap: 2px;
+    }
+
+    button {
+      touch-action: manipulation;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      user-select: none;
     }
 
     .d-btn {
@@ -660,9 +668,15 @@
         bgm.volume = parseFloat(e.target.value);
       });
 
-      // Prevent iOS long-press menu on controls
+      // Prevent iOS long-press / double-tap selection menu on controls
       document.addEventListener("contextmenu", (e) => {
         if (e.target.closest(".dpad, .ab-cluster, .sys-btn")) e.preventDefault();
+      });
+      document.querySelectorAll(".d-btn, .ab-btn, .sys-btn").forEach((btn) => {
+        btn.addEventListener("touchstart", (e) => {
+          if (e.touches.length <= 1) e.preventDefault();
+          btn.click();
+        }, { passive: false });
       });
 
       let moveHold = 0;
