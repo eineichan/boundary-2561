@@ -1257,6 +1257,7 @@
       let worldIdx = 0;
       let detourActive = false;
       let detourStep = -1;
+      let detourJustFinished = false;
       let visitedDetours = {};
       let pendingSave = null;
 
@@ -1303,6 +1304,7 @@
         worldTag.textContent = `CH.${cur} / ${tot} · ${placeName}`;
         detourActive = false;
         detourStep = -1;
+        detourJustFinished = false;
         if (!keepStep) {
           storyStep = -1;
           dialogBox.classList.remove("visible");
@@ -1353,11 +1355,12 @@
           } else {
             detourActive = false;
             detourStep = -1;
+            detourJustFinished = true;
             dialogBox.classList.remove("visible");
           }
           return;
         }
-        if (storyStep < 0 && d && Math.abs(charX - d.x) < 18) {
+        if (storyStep < 0 && d && !detourJustFinished && Math.abs(charX - d.x) < 18) {
           detourActive = true;
           detourStep = 0;
           visitedDetours[worldIdx] = true;
@@ -1805,6 +1808,7 @@
         const curDetour = WORLDS[worldIdx].detour;
         if (curDetour) {
           const near = Math.abs(charX - curDetour.x) < 18;
+          if (!near) detourJustFinished = false;
           const bob = Math.round(Math.sin(tick * 0.1) * 2);
           const dxx = curDetour.x, dyy = 96 + bob;
           ctx.fillStyle = near ? "#ffe066" : "rgba(230, 184, 125, 0.75)";
@@ -1818,7 +1822,7 @@
             ctx.font = "bold 6px monospace";
             ctx.fillText("◆ 寄り道", dxx - 9, dyy - 5);
           }
-          if (near && storyStep < 0 && !detourActive) {
+          if (near && storyStep < 0 && !detourActive && !detourJustFinished) {
             labelA.textContent = "寄り道する";
           } else if (!waitingChoice && storyStep < 0 && !detourActive) {
             labelA.textContent = "STORY/NEXT";
