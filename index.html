@@ -355,7 +355,7 @@
     <div class="bezel">
       <div class="bezel-top">
         <div class="power-led"><span class="led-dot" id="ledDot"></span><span>POWER</span></div>
-        <span id="worldTag">CH.01 / 17 · 放課後の教室</span>
+        <span id="worldTag">CH.01 / 22 · 放課後の教室</span>
       </div>
 
       <div class="lcd-wrap">
@@ -1937,6 +1937,14 @@
             ctx.fillStyle = col;
             for (let a = 0; a < 8; a++) { const ang = (a * Math.PI) / 4; ctx.fillRect(Math.round(134 + Math.cos(ang) * r), Math.round(44 + Math.sin(ang) * r), 3, 3); }
           }
+          const p2 = ((tick + 55) % 120) / 120;
+          if (p2 < 0.8) {
+            ctx.fillStyle = "#8ad2f0";
+            const r2 = Math.round(2 + p2 * 12);
+            for (let a = 0; a < 6; a++) { const ang = (a * Math.PI) / 3; ctx.fillRect(Math.round(178 + Math.cos(ang) * r2), Math.round(36 + Math.sin(ang) * r2), 2, 2); }
+          }
+          ctx.fillStyle = "#0f1426";
+          for (let i = 0; i < 9; i++) { const hh = 8 + ((i * 7) % 11); ctx.fillRect(6 + i * 26, 128 - hh, 22, hh); }
           ctx.fillStyle = "#10162b"; ctx.fillRect(0, 128, 240, 92);
           ctx.fillStyle = phase < 0.85 ? col : "#1c2440"; ctx.fillRect(126, 146, 16, 2); ctx.fillRect(130, 154, 10, 2);
           drawFox(146, 119, false); drawCharacter(Math.round(charX), 124);
@@ -2026,7 +2034,13 @@
           // Sunset ferris wheel
           ["#1e152c", "#4b2844", "#8e404e", "#d47957"].forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(0, i * 32, 240, 33); });
           ctx.fillStyle = "#2b2038";
+          ctx.fillRect(104, 92, 2, 36); ctx.fillRect(134, 92, 2, 36);
           ctx.fillRect(118, 66, 4, 62);
+          ctx.fillStyle = "#3a2c46";
+          for (let a = 0; a < 28; a++) {
+            const ang = (a * Math.PI) / 14 + tick * 0.008;
+            ctx.fillRect(Math.round(120 + Math.cos(ang) * 32), Math.round(66 + Math.sin(ang) * 32), 1, 1);
+          }
           for (let a = 0; a < 8; a++) {
             const ang = (a * Math.PI) / 4 + tick * 0.008;
             const gx = Math.round(120 + Math.cos(ang) * 32);
