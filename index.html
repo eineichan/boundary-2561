@@ -578,7 +578,7 @@
         el.addEventListener("pointerdown", () => startMove(dir));
         el.addEventListener("pointerup", stopMove);
         el.addEventListener("pointerleave", stopMove);
-        el.addEventListener("click", () => { powerOn(); charX = Math.max(20, Math.min(212, charX + dir * 10)); charDir = dir; walkTick += 6; });
+        el.addEventListener("click", () => { powerOn(); charX = Math.max(46, Math.min(194, charX + dir * 10)); charDir = dir; walkTick += 6; });
       });
 
       setInterval(() => {
@@ -633,7 +633,7 @@
       function render() {
         tick++;
         if (moveHold !== 0) {
-          charX = Math.max(20, Math.min(212, charX + moveHold * 1.1));
+          charX = Math.max(46, Math.min(194, charX + moveHold * 1.1));
           walkTick++;
         } else if (tick % 240 === 0) {
           lookAtPlayer = 90;
