@@ -41,13 +41,12 @@
     }
 
     .handheld {
-      width: 98vw;
-      max-width: 520px;
-      height: 97dvh;
+      width: min(96vw, 470px);
+      height: min(95dvh, 850px);
       background: linear-gradient(165deg, #2b2738 0%, #1d1a27 55%, #16141f 100%);
       border: 2px solid var(--shell-edge);
-      border-radius: 24px 24px 36px 24px;
-      padding: 9px 10px 11px;
+      border-radius: 30px 30px 46px 30px;
+      padding: 15px 15px 18px;
       box-shadow:
         0 28px 70px rgba(0, 0, 0, 0.8),
         inset 0 2px 3px rgba(255, 255, 255, 0.08),
@@ -55,13 +54,13 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 6px;
+      gap: 9px;
     }
 
     .bezel {
       background: var(--bezel);
-      border-radius: 14px 14px 22px 14px;
-      padding: 8px 9px;
+      border-radius: 16px 16px 26px 16px;
+      padding: 10px 12px;
       border: 1px solid rgba(255, 255, 255, 0.07);
       box-shadow: inset 0 4px 16px rgba(0, 0, 0, 0.85);
       display: flex;
@@ -196,16 +195,16 @@
     .bgm-strip {
       background: rgba(10, 9, 16, 0.55);
       border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 10px;
-      padding: 5px 10px;
+      border-radius: 12px;
+      padding: 8px 12px;
       display: flex;
       flex-direction: column;
-      gap: 1px;
+      gap: 2px;
       flex-shrink: 0;
     }
 
     .bgm-title {
-      font-size: 11.5px;
+      font-size: 12px;
       color: var(--ink);
       font-weight: 600;
       white-space: nowrap;
@@ -214,7 +213,7 @@
     }
 
     .bgm-meta {
-      font-size: 9.5px;
+      font-size: 10px;
       color: var(--ink-dim);
       display: flex;
       justify-content: space-between;
@@ -224,14 +223,14 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 2px 6px;
+      padding: 4px 8px;
       flex-shrink: 0;
     }
 
     .dpad {
       display: grid;
-      grid-template-columns: 38px 38px 38px;
-      grid-template-rows: 38px 38px 38px;
+      grid-template-columns: 44px 44px 44px;
+      grid-template-rows: 44px 44px 44px;
       gap: 2px;
     }
 
@@ -278,13 +277,13 @@
     .ab-wrap.b-wrap { margin-top: 16px; }
 
     .ab-btn {
-      width: 46px;
-      height: 46px;
+      width: 54px;
+      height: 54px;
       border-radius: 50%;
       border: 2px solid rgba(255, 255, 255, 0.14);
       background: radial-gradient(circle at 35% 30%, #9b3a54 0%, #5c2233 85%);
       color: #f6ebe0;
-      font-size: 14px;
+      font-size: 15px;
       font-weight: 700;
       cursor: pointer;
       box-shadow: 0 6px 14px rgba(0, 0, 0, 0.55);
