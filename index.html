@@ -3,256 +3,265 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#0d0b14" />
-  <title>25:61 POCKET — Boundary Radio</title>
+  <meta name="theme-color" content="#09080f" />
+  <title>25:61 POCKET — 境界の携帯機</title>
   <style>
     :root {
-      --bg: #09080f;
-      --shell: #211d2e;
-      --shell-hi: #2d283f;
-      --shell-lo: #161320;
-      --bezel: #100e17;
-      --ink: #eee8f6;
-      --ink-dim: rgba(238, 232, 246, 0.56);
-      --accent: #e5a982;
-      --btn-ab: #6b2d48;
-      --btn-ab-hi: #873b5c;
+      --bg: #08070d;
+      --shell: #211e2b;
+      --shell-edge: #353046;
+      --bezel: #0f0e15;
+      --ink: #ece4d8;
+      --ink-dim: rgba(236, 228, 216, 0.56);
+      --amber: #e6b87d;
+      --btn-a: #7e2e43;
+      --btn-b: #63283b;
     }
 
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
 
     html, body {
       margin: 0;
       padding: 0;
       width: 100%;
       height: 100%;
-      background: radial-gradient(circle at 50% 30%, #191528 0%, #09080f 75%);
+      background: radial-gradient(circle at 50% 25%, #191526 0%, #08070d 80%);
       color: var(--ink);
-      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", monospace;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
       display: flex;
       align-items: center;
       justify-content: center;
       overflow: hidden;
-      user-select: none;
     }
 
-    /* Handheld console shell */
-    .console {
-      width: min(94vw, 410px);
-      max-height: 95dvh;
-      background: linear-gradient(160deg, var(--shell-hi) 0%, var(--shell) 48%, var(--shell-lo) 100%);
-      border-radius: 26px 26px 46px 26px;
-      padding: 18px 18px 22px;
+    /* Portrait-locked large handheld shell */
+    .handheld {
+      width: min(96vw, 470px);
+      height: min(95dvh, 840px);
+      background: linear-gradient(165deg, #2b2738 0%, #1d1a27 55%, #16141f 100%);
+      border: 2px solid var(--shell-edge);
+      border-radius: 30px 30px 46px 30px;
+      padding: 16px 16px 20px;
       box-shadow:
-        0 28px 70px rgba(0, 0, 0, 0.78),
-        inset 0 2px 3px rgba(255, 255, 255, 0.14),
-        inset 0 -4px 10px rgba(0, 0, 0, 0.55);
-      border: 1px solid rgba(255, 255, 255, 0.08);
+        0 28px 70px rgba(0, 0, 0, 0.8),
+        inset 0 2px 3px rgba(255, 255, 255, 0.08),
+        inset 0 -6px 14px rgba(0, 0, 0, 0.5);
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      justify-content: space-between;
+      gap: 10px;
     }
 
     /* Screen bezel */
     .bezel {
       background: var(--bezel);
-      border-radius: 16px 16px 32px 16px;
-      padding: 14px 14px 12px;
-      box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.85);
-      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 16px 16px 26px 16px;
+      padding: 10px 12px 10px;
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      box-shadow: inset 0 4px 16px rgba(0, 0, 0, 0.85);
+      display: flex;
+      flex-direction: column;
+      flex: 1 1 auto;
+      min-height: 0;
     }
 
     .bezel-top {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 8px;
-      font-size: 9.5px;
+      margin-bottom: 6px;
+      font-size: 10px;
       letter-spacing: 0.14em;
       color: var(--ink-dim);
+      flex-shrink: 0;
     }
 
-    .power-ind {
-      display: inline-flex;
+    .power-led {
+      display: flex;
       align-items: center;
       gap: 6px;
     }
 
-    .led {
+    .led-dot {
       width: 7px;
       height: 7px;
       border-radius: 50%;
-      background: #ff6b6b;
-      box-shadow: 0 0 8px #ff6b6b;
-      animation: ledPulse 3.2s ease-in-out infinite;
+      background: #443138;
+      transition: background 0.3s, box-shadow 0.3s;
     }
 
-    @keyframes ledPulse {
-      0%, 100% { opacity: 0.95; }
-      50% { opacity: 0.55; }
+    .led-dot.on {
+      background: #e55b5b;
+      box-shadow: 0 0 8px #e55b5b;
     }
 
-    .screen-frame {
+    .lcd-wrap {
       position: relative;
       width: 100%;
-      aspect-ratio: 3 / 2;
-      background: #06050b;
-      border-radius: 6px;
+      flex: 1 1 auto;
+      min-height: 0;
+      border-radius: 8px;
       overflow: hidden;
-      border: 2px solid #050408;
+      background: #07060b;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
 
-    #pixelCanvas {
+    canvas#lcd {
       width: 100%;
       height: 100%;
-      display: block;
+      object-fit: cover;
       image-rendering: pixelated;
       image-rendering: crisp-edges;
+      display: block;
     }
 
-    /* Subtle LCD grid overlay */
-    .lcd-grid {
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      background:
-        repeating-linear-gradient(to bottom, rgba(0,0,0,0.12) 0px, rgba(0,0,0,0.12) 1px, transparent 1px, transparent 3px),
-        radial-gradient(circle at 50% 50%, transparent 62%, rgba(0,0,0,0.42) 100%);
-    }
-
-    .hud-in-screen {
-      position: absolute;
-      top: 6px;
-      left: 8px;
-      right: 8px;
-      display: flex;
-      justify-content: space-between;
-      font-family: ui-monospace, Menlo, monospace;
-      font-size: 10px;
-      color: rgba(244, 238, 252, 0.88);
-      text-shadow: 0 1px 3px rgba(0,0,0,0.95);
-      pointer-events: none;
-    }
-
-    .hud-clock.glitch {
-      color: #f3c6a5;
-    }
-
-    .dialogue-box {
+    /* RPG Story Window inside LCD */
+    .dialog-box {
       position: absolute;
       left: 8px;
       right: 8px;
       bottom: 8px;
-      background: rgba(9, 7, 16, 0.86);
-      border: 1px solid rgba(238, 232, 246, 0.35);
+      background: rgba(8, 7, 15, 0.90);
+      border: 2px solid rgba(236, 228, 216, 0.72);
       border-radius: 6px;
-      padding: 6px 9px;
-      font-size: 11px;
-      line-height: 1.45;
-      color: #f4ece2;
-      opacity: 0;
-      transition: opacity 0.35s ease;
-      pointer-events: none;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      line-height: 1.6;
+      color: #f4ece0;
+      display: none;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.7);
     }
 
-    .dialogue-box.show {
-      opacity: 1;
+    .dialog-box.visible { display: block; }
+
+    .dialog-speaker {
+      font-size: 10.5px;
+      color: var(--amber);
+      letter-spacing: 0.08em;
+      margin-bottom: 3px;
     }
 
-    .bezel-brand {
-      margin-top: 8px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
+    .dialog-hint {
+      margin-top: 5px;
       font-size: 10px;
-      letter-spacing: 0.16em;
-      color: rgba(238, 232, 246, 0.45);
-      font-style: italic;
+      color: var(--ink-dim);
+      text-align: right;
     }
 
-    /* Track info bar on console */
-    .now-bar {
-      background: rgba(10, 8, 16, 0.55);
+    /* Power on overlay */
+    .power-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(7, 6, 11, 0.90);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      z-index: 5;
+      text-align: center;
+      padding: 16px;
+    }
+
+    .power-overlay.hidden { display: none; }
+
+    .power-title {
+      font-size: 17px;
+      letter-spacing: 0.2em;
+      color: var(--amber);
+      font-weight: 600;
+    }
+
+    .power-sub {
+      font-size: 11.5px;
+      color: var(--ink-dim);
+      line-height: 1.6;
+    }
+
+    .bezel-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 7px;
+      font-size: 9.5px;
+      letter-spacing: 0.14em;
+      color: var(--ink-dim);
+      flex-shrink: 0;
+    }
+
+    /* BGM Strip */
+    .bgm-strip {
+      background: rgba(10, 9, 16, 0.55);
       border: 1px solid rgba(255, 255, 255, 0.08);
       border-radius: 12px;
       padding: 8px 12px;
       display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
+      flex-direction: column;
+      gap: 2px;
+      flex-shrink: 0;
     }
 
-    .now-text {
-      min-width: 0;
-      flex: 1;
-    }
-
-    .now-title {
+    .bgm-title {
       font-size: 12px;
-      font-weight: 600;
       color: var(--ink);
+      font-weight: 600;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
-    .now-sub {
+    .bgm-meta {
       font-size: 10px;
       color: var(--ink-dim);
-      margin-top: 2px;
+      display: flex;
+      justify-content: space-between;
     }
 
-    /* Controls area */
-    .controls {
+    /* Controls */
+    .controls-area {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 4px 6px;
+      padding: 4px 8px;
+      flex-shrink: 0;
     }
 
     /* D-Pad */
     .dpad {
-      position: relative;
-      width: 104px;
-      height: 104px;
+      display: grid;
+      grid-template-columns: 44px 44px 44px;
+      grid-template-rows: 44px 44px 44px;
+      gap: 2px;
     }
 
-    .dpad-btn {
-      position: absolute;
-      width: 34px;
-      height: 34px;
-      background: #14111d;
-      border: 1px solid rgba(255, 255, 255, 0.09);
-      color: rgba(238, 232, 246, 0.55);
-      font-size: 11px;
+    .d-btn {
+      background: #14121c;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: var(--ink-dim);
+      font-size: 13px;
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      box-shadow: 0 3px 0 #0a0810;
     }
 
-    .dpad-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #0a0810; }
-    .dpad-up    { top: 0; left: 35px; border-radius: 6px 6px 0 0; }
-    .dpad-down  { bottom: 0; left: 35px; border-radius: 0 0 6px 6px; }
-    .dpad-left  { top: 35px; left: 0; border-radius: 6px 0 0 6px; }
-    .dpad-right { top: 35px; right: 0; border-radius: 0 6px 6px 0; }
-    .dpad-center {
-      position: absolute;
-      top: 35px;
-      left: 35px;
-      width: 34px;
-      height: 34px;
-      background: #14111d;
-      pointer-events: none;
-    }
+    .d-btn:active { background: #2d293e; color: var(--amber); }
+    .d-up { grid-column: 2; grid-row: 1; border-radius: 8px 8px 0 0; }
+    .d-left { grid-column: 1; grid-row: 2; border-radius: 8px 0 0 8px; }
+    .d-center { grid-column: 2; grid-row: 2; background: #14121c; border: none; pointer-events: none; }
+    .d-right { grid-column: 3; grid-row: 2; border-radius: 0 8px 8px 0; }
+    .d-down { grid-column: 2; grid-row: 3; border-radius: 0 0 8px 8px; }
 
-    /* A / B buttons */
+    /* A / B Buttons */
     .ab-cluster {
       display: flex;
-      align-items: center;
-      gap: 14px;
-      transform: rotate(-16deg);
+      gap: 16px;
+      align-items: flex-end;
+      transform: rotate(-12deg);
       margin-right: 4px;
     }
 
@@ -263,515 +272,458 @@
       gap: 5px;
     }
 
+    .ab-wrap.b-wrap { margin-top: 16px; }
+
     .ab-btn {
-      width: 48px;
-      height: 48px;
+      width: 54px;
+      height: 54px;
       border-radius: 50%;
-      border: none;
-      background: radial-gradient(circle at 35% 30%, var(--btn-ab-hi), var(--btn-ab));
-      color: #f9e8ef;
-      font-size: 14px;
+      border: 2px solid rgba(255, 255, 255, 0.14);
+      background: radial-gradient(circle at 35% 30%, #9b3a54 0%, #5c2233 85%);
+      color: #f6ebe0;
+      font-size: 15px;
       font-weight: 700;
       cursor: pointer;
-      box-shadow: 0 4px 0 #381323, 0 6px 12px rgba(0, 0, 0, 0.5);
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.55);
     }
 
-    .ab-btn:active {
-      transform: translateY(3px);
-      box-shadow: 0 1px 0 #381323;
-    }
+    .ab-btn:active { transform: translateY(2px); }
 
     .ab-label {
-      font-size: 9.5px;
-      letter-spacing: 0.12em;
+      font-size: 9px;
+      letter-spacing: 0.14em;
       color: var(--ink-dim);
     }
 
-    /* Select / Start + Volume */
-    .bottom-strip {
+    /* Bottom row */
+    .bottom-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      padding-top: 2px;
+      padding: 0 6px;
+      flex-shrink: 0;
     }
 
-    .pill-pair {
+    .pill-btns {
       display: flex;
-      gap: 10px;
+      gap: 8px;
     }
 
     .sys-btn {
-      padding: 6px 11px;
-      border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      background: #161321;
+      background: #14121c;
+      border: 1px solid rgba(255, 255, 255, 0.14);
       color: var(--ink-dim);
       font-size: 9.5px;
-      letter-spacing: 0.1em;
+      letter-spacing: 0.08em;
+      padding: 6px 10px;
+      border-radius: 999px;
       cursor: pointer;
     }
 
-    .sys-btn:active { transform: scale(0.95); }
+    .sys-btn:active { color: var(--amber); border-color: var(--amber); }
 
     .vol-wrap {
       display: flex;
       align-items: center;
-      gap: 7px;
+      gap: 6px;
       font-size: 9.5px;
-      letter-spacing: 0.08em;
       color: var(--ink-dim);
+      letter-spacing: 0.1em;
     }
 
     input[type="range"] {
-      width: 96px;
-      accent-color: var(--accent);
-    }
-
-    /* Enter prompt */
-    #enterOverlay {
-      position: fixed;
-      inset: 0;
-      z-index: 20;
-      background: rgba(8, 6, 14, 0.88);
-      backdrop-filter: blur(8px);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      cursor: pointer;
-      padding: 24px;
-      transition: opacity 0.6s ease, visibility 0.6s ease;
-    }
-
-    #enterOverlay.hidden {
-      opacity: 0;
-      visibility: hidden;
-      pointer-events: none;
-    }
-
-    .enter-title {
-      font-family: ui-monospace, monospace;
-      font-size: 28px;
-      letter-spacing: 0.22em;
-      color: var(--accent);
-      margin-bottom: 10px;
-    }
-
-    .enter-sub {
-      font-size: 12px;
-      color: var(--ink-dim);
-      margin-bottom: 24px;
-    }
-
-    .enter-tap {
-      padding: 10px 24px;
+      -webkit-appearance: none;
+      appearance: none;
+      width: 78px;
+      height: 4px;
+      background: rgba(236, 228, 216, 0.25);
       border-radius: 999px;
-      border: 1px solid rgba(238, 232, 246, 0.3);
-      font-size: 12px;
-      letter-spacing: 0.14em;
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--amber);
+      cursor: pointer;
     }
   </style>
 </head>
 <body>
-  <main class="console">
+  <div class="handheld">
     <div class="bezel">
       <div class="bezel-top">
-        <span class="power-ind"><span class="led"></span> POWER</span>
-        <span id="worldTag">WORLD 01/03</span>
+        <div class="power-led"><span class="led-dot" id="ledDot"></span><span>POWER</span></div>
+        <span id="worldTag">CH.01 / 03 · 夕焼けの河川敷</span>
       </div>
 
-      <div class="screen-frame">
-        <canvas id="pixelCanvas" width="240" height="160"></canvas>
-        <div class="lcd-grid"></div>
-        <div class="hud-in-screen">
-          <span class="hud-clock" id="hudClock">25:61</span>
-          <span id="hudTimer">∞</span>
+      <div class="lcd-wrap">
+        <canvas id="lcd" width="240" height="220"></canvas>
+
+        <div class="dialog-box" id="dialogBox">
+          <div class="dialog-speaker" id="dialogSpeaker">白い狐</div>
+          <div id="dialogText"></div>
+          <div class="dialog-hint" id="dialogHint">Aボタンで次へ (1/4)</div>
         </div>
-        <div class="dialogue-box" id="dialogueBox">……むこうから、だれかがこちらを見ている</div>
+
+        <div class="power-overlay" id="powerOverlay">
+          <div class="power-title">25:61 POCKET</div>
+          <div class="power-sub">タップして電源を入れる<br>8bit 境界探索ストーリー＆BGM</div>
+        </div>
       </div>
 
-      <div class="bezel-brand">
+      <div class="bezel-bottom">
         <span>BOUNDARY POCKET</span>
-        <span>◀▶ WALK · ▲▼ BGM</span>
+        <span>◀▶ WALK · ▲▼ BGM · A TALK</span>
       </div>
     </div>
 
-    <div class="now-bar">
-      <div class="now-text">
-        <div class="now-title" id="trackTitle">01. 境界のローファイ (作業用 8bit)</div>
-        <div class="now-sub" id="trackSub">A: 扉・話す / B: 再生・停止 / ◀▶: 歩く</div>
+    <div class="bgm-strip">
+      <div class="bgm-title" id="bgmTitle">01. 境界のローファイ (作業用 8bit)</div>
+      <div class="bgm-meta">
+        <span>A: 物語を進める・扉 / B: 再生・停止</span>
+        <span id="timerLabel">∞</span>
       </div>
     </div>
 
-    <div class="controls">
+    <div class="controls-area">
       <div class="dpad">
-        <button class="dpad-btn dpad-up" id="btnUp" type="button" aria-label="Prev BGM">▲</button>
-        <button class="dpad-btn dpad-down" id="btnDown" type="button" aria-label="Next BGM">▼</button>
-        <button class="dpad-btn dpad-left" id="btnLeft" type="button" aria-label="Walk Left">◀</button>
-        <button class="dpad-btn dpad-right" id="btnRight" type="button" aria-label="Walk Right">▶</button>
-        <div class="dpad-center"></div>
+        <button class="d-btn d-up" id="btnUp" type="button" aria-label="Prev BGM">▲</button>
+        <button class="d-btn d-left" id="btnLeft" type="button" aria-label="Walk Left">◀</button>
+        <div class="d-center"></div>
+        <button class="d-btn d-right" id="btnRight" type="button" aria-label="Walk Right">▶</button>
+        <button class="d-btn d-down" id="btnDown" type="button" aria-label="Next BGM">▼</button>
       </div>
 
       <div class="ab-cluster">
-        <div class="ab-wrap">
+        <div class="ab-wrap b-wrap">
           <button class="ab-btn" id="btnB" type="button">B</button>
           <span class="ab-label">PLAY/STOP</span>
         </div>
-        <div class="ab-wrap" style="margin-top:-16px;">
+        <div class="ab-wrap">
           <button class="ab-btn" id="btnA" type="button">A</button>
-          <span class="ab-label">DOOR/TALK</span>
+          <span class="ab-label">STORY/DOOR</span>
         </div>
       </div>
     </div>
 
-    <div class="bottom-strip">
-      <div class="pill-pair">
-        <button class="sys-btn" id="btnSelect" type="button">SELECT: WORLD</button>
-        <button class="sys-btn" id="btnStart" type="button">START: TIMER</button>
+    <div class="bottom-row">
+      <div class="pill-btns">
+        <button class="sys-btn" id="btnSelect" type="button">SELECT: 場面</button>
+        <button class="sys-btn" id="btnStart" type="button">START: タイマー</button>
       </div>
       <div class="vol-wrap">
         <span>VOL</span>
-        <input id="volSlider" type="range" min="0" max="100" value="72" />
+        <input type="range" id="volSlider" min="0" max="1" step="0.02" value="0.65" />
       </div>
     </div>
-  </main>
-
-  <div id="enterOverlay">
-    <div class="enter-title">25:61 POCKET</div>
-    <div class="enter-sub">手の中の、どこかおかしい安らぎの世界</div>
-    <div class="enter-tap">TAP TO POWER ON</div>
   </div>
 
-  <audio id="bgmPlayer" loop playsinline preload="auto"></audio>
+  <audio id="bgm" loop playsinline preload="auto"></audio>
 
   <script>
     (() => {
-      const canvas = document.getElementById("pixelCanvas");
-      const ctx = canvas.getContext("2d");
-      const W = 240, H = 160;
-
-      const hudClock = document.getElementById("hudClock");
-      const hudTimer = document.getElementById("hudTimer");
-      const worldTag = document.getElementById("worldTag");
-      const dialogueBox = document.getElementById("dialogueBox");
-      const trackTitle = document.getElementById("trackTitle");
-      const volSlider = document.getElementById("volSlider");
-      const bgmPlayer = document.getElementById("bgmPlayer");
-      const enterOverlay = document.getElementById("enterOverlay");
-
       const TRACKS = [
-        { title: "01. 境界のローファイ (作業用 8bit)", src: "audio/bgm_boundary.mp3" },
-        { title: "02. 夕焼けの小川 (和風 8bit チル)", src: "audio/bgm_sunset.mp3" },
-        { title: "03. 深夜の水族館 (睡眠 8bit オルゴール)", src: "audio/bgm_aquarium.mp3" },
-        { title: "04. 異世界の門 (ファンタジー 8bit)", src: "audio/bgm_gate.mp3" },
-        { title: "05. 25時61分の無人駅 (睡眠アンビエント)", src: "audio/bgm_station.mp3" }
+        { title: "01. 夕暮れの境界・迷い込み (Story 1)", src: "audio/bgm_story_1.mp3" },
+        { title: "02. 境界のローファイ (作業用 8bit)", src: "audio/bgm_boundary.mp3" },
+        { title: "03. 夕焼けの小川 (郷愁 8bit)", src: "audio/bgm_sunset.mp3" },
+        { title: "04. 深夜の水槽・記憶の底 (Story 2)", src: "audio/bgm_story_2.mp3" },
+        { title: "05. 閉館後の水族館 (深海 8bit)", src: "audio/bgm_aquarium.mp3" },
+        { title: "06. 異世界の門 (境界 8bit)", src: "audio/bgm_gate.mp3" },
+        { title: "07. 25時61分の無人駅 (終電後 8bit)", src: "audio/bgm_station.mp3" },
+        { title: "08. 25時61分の別れ (Ending 8bit)", src: "audio/bgm_story_3.mp3" }
       ];
 
       const WORLDS = [
-        { tag: "WORLD 01/03 · SUNSET", line: "「……もうすぐ25時61分だね。むこうの鳥居、少し開いてるよ」" },
-        { tag: "WORLD 02/03 · AQUARIUM", line: "「……ガラスの向こうで、誰かがこちらを覗いてる気がする」" },
-        { tag: "WORLD 03/03 · SPIRIT GATE", line: "「……この門をくぐると、懐かしいのに知らない夜に出るんだ」" }
+        {
+          tag: "CH.01 / 03 · 夕焼けの河川敷",
+          bgmIndex: 0,
+          story: [
+            { s: "モノローグ", t: "帰り道のはずだった河川敷で、時計の針が「25:61」で止まった。" },
+            { s: "白い狐", t: "「……おや。まだ自分の名前を覚えている人間が迷い込むとは珍しいね」" },
+            { s: "白い狐", t: "「ここは、昨日と明日のあいだに零れ落ちた時間。君が落とした『忘れ物』を探しに来たんだろう？」" },
+            { s: "モノローグ", t: "鳥居の奥から冷たい水音が聞こえる。扉の向こうは、見覚えのある夜の海だった。" }
+          ]
+        },
+        {
+          tag: "CH.02 / 03 · 深夜の水族館",
+          bgmIndex: 3,
+          story: [
+            { s: "モノローグ", t: "誰もいない閉館後の水族館。青い大水槽の前だけ、呼吸ができるほど静かだ。" },
+            { s: "白い狐", t: "「この魚たちはね、人間が『もう大丈夫』と強がって飲み込んだ涙から生まれたんだよ」" },
+            { s: "白い狐", t: "「ほら、あの大きな魚の背に映っているのは、君がずっと誰にも言えなかった本音だ」" },
+            { s: "モノローグ", t: "ガラス越しに見た自分の顔は、泣いているのにどこか穏やかに微笑んでいた。奥に古びた駅が見える。" }
+          ]
+        },
+        {
+          tag: "CH.03 / 03 · 異世界の門・終点",
+          bgmIndex: 7,
+          story: [
+            { s: "白い狐", t: "「……ここが終点。この門をくぐれば、君は朝五時の見慣れた部屋へ戻れる」" },
+            { s: "白い狐", t: "「でもね、向こうへ帰れば、25時61分のことも、私のことも、夢みたいに薄れていくよ」" },
+            { s: "白い狐", t: "「……それでもいい。君がまた歩き出せるなら、私は何度でもこの境界で見送るから」" },
+            { s: "モノローグ", t: "白い狐がそっと頭を下げた。朝日が差し込み、遠くで始発の音が鳴った。（Aで最初へ）" }
+          ]
+        }
       ];
 
-      let worldIdx = 0;
+      const canvas = document.getElementById("lcd");
+      const ctx = canvas.getContext("2d");
+      const bgm = document.getElementById("bgm");
+      const bgmTitle = document.getElementById("bgmTitle");
+      const worldTag = document.getElementById("worldTag");
+      const ledDot = document.getElementById("ledDot");
+      const powerOverlay = document.getElementById("powerOverlay");
+      const dialogBox = document.getElementById("dialogBox");
+      const dialogSpeaker = document.getElementById("dialogSpeaker");
+      const dialogText = document.getElementById("dialogText");
+      const dialogHint = document.getElementById("dialogHint");
+      const timerLabel = document.getElementById("timerLabel");
+
+      let powered = false;
+      let playing = false;
       let trackIdx = 0;
-      let isPlaying = false;
-      let entered = false;
-      let frame = 0;
-      let timerMins = [0, 15, 30, 60];
-      let timerPtr = 0;
-      let timerEnd = 0;
-      let dialogTimer = null;
-
-      // Pixel character state
+      let worldIdx = 0;
+      let storyStep = -1; // -1 = closed
       let charX = 76;
-      let charDir = 1; // 1: right, -1: left, 0: looking at viewer!
-      let walkHold = 0; // -1 left, 1 right, 0 idle
-      let walkStep = 0;
-      let autoMoveCooldown = 140;
+      let charDir = 1;
+      let walkTick = 0;
+      let lookAtPlayer = 0;
+      let tick = 0;
+      let timerIdx = 0;
+      let timerLeft = 0;
+      const TIMERS = [0, 15 * 60, 30 * 60, 60 * 60];
 
-      // Subtle 8-bit SFX
-      let audioCtx = null;
-      function sfx(f1 = 587, f2 = 880) {
-        try {
-          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-          if (audioCtx.state === "suspended") audioCtx.resume();
-          const now = audioCtx.currentTime;
-          [f1, f2].forEach((f, i) => {
-            const osc = audioCtx.createOscillator();
-            const g = audioCtx.createGain();
-            osc.type = "triangle";
-            osc.frequency.setValueAtTime(f, now + i * 0.06);
-            g.gain.setValueAtTime(0.06, now + i * 0.06);
-            g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.06 + 0.22);
-            osc.connect(g).connect(audioCtx.destination);
-            osc.start(now + i * 0.06);
-            osc.stop(now + i * 0.06 + 0.24);
-          });
-        } catch (_) {}
-      }
-
-      function showDialogue(text) {
-        dialogueBox.textContent = text;
-        dialogueBox.classList.add("show");
-        clearTimeout(dialogTimer);
-        dialogTimer = setTimeout(() => dialogueBox.classList.remove("show"), 4200);
-      }
-
-      function px(x, y, w, h, c) {
-        ctx.fillStyle = c;
-        ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
-      }
-
-      // Draw pixel character (14x20 sprite): fox-hooded traveler in Japanese kimono-coat
-      function drawCharacter(x, y, dir, step, t) {
-        const bob = (step % 2 === 1) ? -1 : 0;
-        const cy = y + bob;
-        // Shadow
-        px(x + 2, y + 19, 10, 2, "rgba(0,0,0,0.45)");
-        // Fox-ear hood
-        px(x + 3, cy, 3, 3, "#ebe3f5");
-        px(x + 8, cy, 3, 3, "#ebe3f5");
-        px(x + 4, cy + 1, 1, 1, "#d9899b");
-        px(x + 9, cy + 1, 1, 1, "#d9899b");
-        // Head & hair
-        px(x + 2, cy + 2, 10, 7, "#ebe3f5");
-        px(x + 3, cy + 4, 8, 5, "#f5dcc8");
-        // Eyes: if dir === 0, looks directly at the player!
-        const blink = (t % 140) > 134;
-        if (!blink) {
-          if (dir === 0) {
-            px(x + 4, cy + 6, 1, 2, "#2b1e38");
-            px(x + 9, cy + 6, 1, 2, "#2b1e38");
-          } else if (dir > 0) {
-            px(x + 7, cy + 6, 1, 2, "#2b1e38");
-            px(x + 10, cy + 6, 1, 2, "#2b1e38");
-          } else {
-            px(x + 3, cy + 6, 1, 2, "#2b1e38");
-            px(x + 6, cy + 6, 1, 2, "#2b1e38");
-          }
-        }
-        // Haori coat & obi
-        px(x + 2, cy + 9, 10, 7, "#3b2c4e");
-        px(x + 3, cy + 12, 8, 2, "#c95d63");
-        // Legs
-        const legOffset = (step % 2 === 1) ? 1 : 0;
-        px(x + 4 - legOffset, cy + 16, 2, 3, "#1f1829");
-        px(x + 8 + legOffset, cy + 16, 2, 3, "#1f1829");
-      }
-
-      function drawPeekingFox(x, y, t) {
-        px(x, y + 2, 7, 8, "#efe9f7");
-        px(x + 1, y, 2, 2, "#efe9f7");
-        px(x + 4, y, 2, 2, "#efe9f7");
-        const blink = (t % 115) > 109;
-        if (!blink) {
-          const eye = (t % 200 > 150) ? "#ffb385" : "#241930";
-          px(x + 1, y + 4, 1, 2, eye);
-          px(x + 5, y + 4, 1, 2, eye);
-        }
-      }
-
-      function drawWorld0(t) {
-        const sky = ["#180f29", "#341a42", "#69284a", "#a3434c", "#d67754", "#ebb171"];
-        const bh = Math.ceil(88 / sky.length);
-        sky.forEach((c, i) => px(0, i * bh, W, bh, c));
-        for (let i = 0; i < 12; i++) {
-          px((i * 41 + 11) % W, (i * 13 + 4) % 36, 1, 1, "#f6edff");
-        }
-        // Far hill & Torii door
-        px(0, 68, W, 24, "#1b1226");
-        px(176, 48, 3, 24, "#8c2633");
-        px(198, 48, 3, 24, "#8c2633");
-        px(171, 46, 35, 3, "#a82c3a");
-        px(174, 52, 29, 2, "#751e29");
-        const glow = 0.25 + 0.15 * Math.sin(t * 0.05);
-        px(180, 55, 17, 17, `rgba(255, 202, 138, ${glow.toFixed(2)})`);
-        drawPeekingFox(168, 61, t);
-
-        // Stream
-        for (let y = 92; y < 124; y++) {
-          px(0, y, W, 1, y % 2 === 0 ? "#241c38" : "#2f2342");
-          for (let s = 0; s < 5; s++) {
-            const rx = ((s * 53 + t * 0.45 + y * 9) % (W + 30)) - 15;
-            px(rx, y, 7, 1, y < 108 ? "#db7e5c" : "#965470");
-          }
-        }
-        // Walkway where character walks
-        px(0, 124, W, 36, "#110d1b");
-        px(0, 124, W, 2, "#2c223e");
-        drawCharacter(charX, 108, charDir, walkStep, t);
-      }
-
-      function drawWorld1(t) {
-        px(0, 0, W, H, "#05070e");
-        px(16, 14, 208, 100, "#0b2442");
-        for (let i = 0; i < 3; i++) px(42 + i * 56, 14, 12, 100, "rgba(130, 195, 235, 0.06)");
-
-        // Jellyfish
-        [[64, 42, 0], [134, 34, 2], [184, 54, 4]].forEach(([jx, jy, ph]) => {
-          const dy = Math.round(Math.sin(t * 0.04 + ph) * 3);
-          px(jx, jy + dy, 7, 4, "#8ecae6");
-          px(jx + 2, jy + dy + 4, 1, 4, "#5fa8d3");
-          px(jx + 4, jy + dy + 4, 1, 5, "#5fa8d3");
-        });
-
-        // Large quiet fish
-        const fx = ((t * 0.4) % (W + 60)) - 45;
-        px(fx, 74, 16, 6, "#174673");
-        px(fx - 4, 75, 4, 4, "#174673");
-        if (t % 200 > 150) px(fx + 13, 76, 1, 1, "#ffd1a9");
-
-        // Pillar + peeking fox
-        px(202, 10, 18, 114, "#060810");
-        drawPeekingFox(195, 98, t);
-
-        // Floor
-        px(0, 114, W, 46, "#080a12");
-        px(0, 114, W, 2, "#192033");
-        drawCharacter(charX, 106, charDir, walkStep, t);
-      }
-
-      function drawWorld2(t) {
-        px(0, 0, W, H, "#070914");
-        for (let i = 0; i < 18; i++) {
-          px((i * 37 + 7) % W, (i * 19 + 5) % 80, 1, 1, "#cde4f5");
-        }
-        // Stone gate
-        px(88, 34, 64, 78, "#151929");
-        px(98, 44, 44, 68, "#05070e");
-        const pulse = 0.35 + 0.15 * Math.sin(t * 0.05);
-        px(100, 46, 40, 66, `rgba(118, 60, 90, ${pulse.toFixed(2)})`);
-        px(108, 66, 3, 5, "#ffcf87");
-        px(129, 66, 3, 5, "#ffcf87");
-        drawPeekingFox(116, 98, t);
-
-        // Glowing mushrooms & ground
-        px(0, 112, W, 48, "#0a0d18");
-        px(0, 112, W, 2, "#1d243b");
-        [[36, 118], [52, 124], [186, 120], [206, 126]].forEach(([mx, my]) => {
-          px(mx, my + 2, 2, 3, "#25314d");
-          px(mx - 1, my, 4, 2, "#7de2d1");
-        });
-        drawCharacter(charX, 106, charDir, walkStep, t);
-      }
-
-      function loop() {
-        frame++;
-
-        // Character movement
-        if (walkHold !== 0) {
-          charX = Math.max(12, Math.min(W - 26, charX + walkHold * 0.9));
-          charDir = walkHold;
-          if (frame % 8 === 0) walkStep++;
-        } else {
-          autoMoveCooldown--;
-          if (autoMoveCooldown <= 0) {
-            // Occasionally look directly at the player!
-            charDir = (Math.random() < 0.45) ? 0 : (Math.random() < 0.5 ? 1 : -1);
-            autoMoveCooldown = 120 + Math.floor(Math.random() * 140);
-          }
-        }
-
-        if (worldIdx === 0) drawWorld0(frame);
-        else if (worldIdx === 1) drawWorld1(frame);
-        else drawWorld2(frame);
-
-        if (frame % 240 > 228) {
-          hudClock.textContent = frame % 2 === 0 ? "25:61" : "25:??";
-          hudClock.classList.add("glitch");
-        } else {
-          hudClock.textContent = "25:61";
-          hudClock.classList.remove("glitch");
-        }
-
-        if (timerEnd > 0 && Date.now() >= timerEnd) {
-          timerEnd = 0;
-          timerPtr = 0;
-          hudTimer.textContent = "∞";
-          isPlaying = false;
-          bgmPlayer.pause();
-        }
-
-        requestAnimationFrame(loop);
-      }
-
-      function loadTrack(idx) {
+      function loadTrack(idx, autoPlay) {
         trackIdx = (idx + TRACKS.length) % TRACKS.length;
-        const t = TRACKS[trackIdx];
-        trackTitle.textContent = t.title;
-        if (!bgmPlayer.src.endsWith(t.src)) bgmPlayer.src = t.src;
-        bgmPlayer.volume = Number(volSlider.value) / 100;
-        if (isPlaying && entered) bgmPlayer.play().catch(() => {});
+        bgm.src = TRACKS[trackIdx].src;
+        bgm.volume = parseFloat(document.getElementById("volSlider").value);
+        bgmTitle.textContent = TRACKS[trackIdx].title;
+        if (autoPlay) {
+          playing = true;
+          bgm.play().catch(() => {});
+        }
       }
 
-      function setWorld(idx) {
+      function setWorld(idx, syncBgm = true) {
         worldIdx = (idx + WORLDS.length) % WORLDS.length;
         worldTag.textContent = WORLDS[worldIdx].tag;
-        showDialogue(WORLDS[worldIdx].line);
+        storyStep = -1;
+        dialogBox.classList.remove("visible");
+        if (syncBgm && powered) loadTrack(WORLDS[worldIdx].bgmIndex, true);
       }
 
-      // Controls
-      enterOverlay.addEventListener("click", () => {
-        entered = true;
-        isPlaying = true;
-        enterOverlay.classList.add("hidden");
-        loadTrack(0);
-        sfx(523, 784);
-        showDialogue(WORLDS[0].line);
-      });
+      function advanceStory() {
+        const lines = WORLDS[worldIdx].story;
+        storyStep++;
+        if (storyStep < lines.length) {
+          const line = lines[storyStep];
+          dialogSpeaker.textContent = line.s;
+          dialogText.textContent = line.t;
+          dialogHint.textContent = storyStep < lines.length - 1
+            ? `Aボタンで次へ (${storyStep + 1}/${lines.length})`
+            : `Aボタンで次の場面へ (${storyStep + 1}/${lines.length})`;
+          dialogBox.classList.add("visible");
+        } else {
+          setWorld(worldIdx + 1, true);
+        }
+      }
 
-      const bindHold = (el, dir) => {
-        const start = (e) => { e.preventDefault(); walkHold = dir; };
-        const stop = () => { if (walkHold === dir) walkHold = 0; };
-        el.addEventListener("pointerdown", start);
-        window.addEventListener("pointerup", stop);
-        window.addEventListener("pointercancel", stop);
-      };
-      bindHold(document.getElementById("btnLeft"), -1);
-      bindHold(document.getElementById("btnRight"), 1);
+      function powerOn() {
+        if (powered) return;
+        powered = true;
+        ledDot.classList.add("on");
+        powerOverlay.classList.add("hidden");
+        loadTrack(WORLDS[worldIdx].bgmIndex, true);
+      }
 
-      document.getElementById("btnUp").addEventListener("click", () => {
-        sfx(659, 880);
-        isPlaying = true;
-        loadTrack(trackIdx - 1);
-      });
-      document.getElementById("btnDown").addEventListener("click", () => {
-        sfx(587, 784);
-        isPlaying = true;
-        loadTrack(trackIdx + 1);
-      });
+      powerOverlay.addEventListener("click", powerOn);
+
+      document.getElementById("btnUp").addEventListener("click", () => { powerOn(); loadTrack(trackIdx - 1, true); });
+      document.getElementById("btnDown").addEventListener("click", () => { powerOn(); loadTrack(trackIdx + 1, true); });
+      document.getElementById("btnSelect").addEventListener("click", () => { powerOn(); setWorld(worldIdx + 1, true); });
 
       document.getElementById("btnA").addEventListener("click", () => {
-        sfx(659, 987);
-        charDir = 0;
-        setWorld(worldIdx + 1);
+        powerOn();
+        advanceStory();
       });
+
       document.getElementById("btnB").addEventListener("click", () => {
-        sfx(440, 330);
-        isPlaying = !isPlaying;
-        if (isPlaying) bgmPlayer.play().catch(() => {});
-        else bgmPlayer.pause();
+        powerOn();
+        if (playing) { bgm.pause(); playing = false; }
+        else { bgm.play().catch(() => {}); playing = true; }
       });
-      document.getElementById("btnSelect").addEventListener("click", () => {
-        sfx(523, 659);
-        setWorld(worldIdx + 1);
-      });
+
       document.getElementById("btnStart").addEventListener("click", () => {
-        sfx(523, 523);
-        timerPtr = (timerPtr + 1) % timerMins.length;
-        const m = timerMins[timerPtr];
-        timerEnd = m > 0 ? Date.now() + m * 60000 : 0;
-        hudTimer.textContent = m > 0 ? `${m}m` : "∞";
+        powerOn();
+        timerIdx = (timerIdx + 1) % TIMERS.length;
+        timerLeft = TIMERS[timerIdx];
+        timerLabel.textContent = timerLeft === 0 ? "∞" : `${Math.round(timerLeft / 60)}m`;
       });
 
-      volSlider.addEventListener("input", () => {
-        bgmPlayer.volume = Number(volSlider.value) / 100;
+      document.getElementById("volSlider").addEventListener("input", (e) => {
+        bgm.volume = parseFloat(e.target.value);
       });
 
-      loop();
+      // Walking controls
+      let moveHold = 0;
+      const startMove = (dir) => { powerOn(); moveHold = dir; charDir = dir; lookAtPlayer = 0; };
+      const stopMove = () => { moveHold = 0; };
+      ["btnLeft", "btnRight"].forEach((id, i) => {
+        const el = document.getElementById(id);
+        const dir = i === 0 ? -1 : 1;
+        el.addEventListener("pointerdown", () => startMove(dir));
+        el.addEventListener("pointerup", stopMove);
+        el.addEventListener("pointerleave", stopMove);
+        el.addEventListener("click", () => { powerOn(); charX = Math.max(20, Math.min(212, charX + dir * 10)); charDir = dir; walkTick += 6; });
+      });
+
+      setInterval(() => {
+        if (timerLeft > 0 && playing) {
+          timerLeft--;
+          const m = Math.floor(timerLeft / 60), s = timerLeft % 60;
+          timerLabel.textContent = `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+          if (timerLeft <= 0) { bgm.pause(); playing = false; timerLabel.textContent = "END"; }
+        }
+      }, 1000);
+
+      function drawFox(x, y, peek) {
+        ctx.fillStyle = "#f2ece4";
+        ctx.fillRect(x, y, 8, 9);
+        ctx.fillRect(x + 1, y - 3, 2, 3);
+        ctx.fillRect(x + 5, y - 3, 2, 3);
+        ctx.fillStyle = "#c94c5b";
+        ctx.fillRect(x + 2, y + 3, 1, 1);
+        ctx.fillRect(x + 5, y + 3, 1, 1);
+        if (!peek) {
+          ctx.fillStyle = "#f2ece4";
+          ctx.fillRect(x - 3, y + 6, 3, 3);
+        }
+      }
+
+      function drawCharacter(x, y) {
+        const bob = (walkTick % 12 < 6 && moveHold !== 0) ? -1 : 0;
+        // Hood & fox ears
+        ctx.fillStyle = "#ebe3d8";
+        ctx.fillRect(x - 4, y - 10 + bob, 8, 7);
+        ctx.fillRect(x - 4, y - 13 + bob, 2, 3);
+        ctx.fillRect(x + 2, y - 13 + bob, 2, 3);
+        // Face
+        ctx.fillStyle = "#221a28";
+        if (lookAtPlayer > 0) {
+          ctx.fillRect(x - 2, y - 7 + bob, 1, 2);
+          ctx.fillRect(x + 1, y - 7 + bob, 1, 2);
+        } else {
+          const ex = charDir > 0 ? 1 : -2;
+          ctx.fillRect(x + ex, y - 7 + bob, 2, 2);
+        }
+        // Coat
+        ctx.fillStyle = "#8a2f43";
+        ctx.fillRect(x - 4, y - 3 + bob, 8, 6);
+        // Legs
+        ctx.fillStyle = "#191522";
+        const step = (moveHold !== 0 && walkTick % 12 < 6) ? 1 : 0;
+        ctx.fillRect(x - 3, y + 3, 2, 4 - step);
+        ctx.fillRect(x + 1, y + 3, 2, 4 - (1 - step));
+      }
+
+      function render() {
+        tick++;
+        if (moveHold !== 0) {
+          charX = Math.max(20, Math.min(212, charX + moveHold * 1.1));
+          walkTick++;
+        } else if (tick % 240 === 0) {
+          lookAtPlayer = 90;
+        }
+        if (lookAtPlayer > 0) lookAtPlayer--;
+
+        ctx.clearRect(0, 0, 240, 220);
+
+        if (worldIdx === 0) {
+          // Sunset river
+          const sky = ["#181226", "#2c1b36", "#582c42", "#9e494f", "#d78159"];
+          sky.forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(0, i * 24, 240, 25); });
+          // Stars
+          ctx.fillStyle = "#fff4dc";
+          [[24,14],[78,22],[144,10],[195,28]].forEach(([sx,sy]) => ctx.fillRect(sx, sy, 1, 1));
+          // River bank
+          ctx.fillStyle = "#120f1c";
+          ctx.fillRect(0, 120, 240, 100);
+          // River ripples
+          ctx.fillStyle = "#b85c58";
+          for (let i = 0; i < 18; i++) {
+            const rx = ((i * 29 + tick * 0.4) % 250) - 10;
+            const ry = 132 + (i % 5) * 10;
+            ctx.fillRect(rx, ry, 10, 1);
+          }
+          // Torii gate
+          ctx.fillStyle = "#7a232e";
+          ctx.fillRect(160, 82, 42, 4);
+          ctx.fillRect(164, 88, 34, 2);
+          ctx.fillRect(168, 86, 4, 34);
+          ctx.fillRect(190, 86, 4, 34);
+          drawFox(154, 111, true);
+          drawCharacter(Math.round(charX), 116);
+        } else if (worldIdx === 1) {
+          // Midnight aquarium
+          ctx.fillStyle = "#081224";
+          ctx.fillRect(0, 0, 240, 220);
+          ctx.fillStyle = "#0d2645";
+          ctx.fillRect(14, 18, 212, 130);
+          // Big mysterious fish
+          const fx = ((tick * 0.35) % 260) - 40;
+          ctx.fillStyle = "#295880";
+          ctx.fillRect(fx, 62, 34, 12);
+          ctx.fillRect(fx - 8, 64, 8, 8);
+          ctx.fillRect(fx + 10, 56, 8, 6);
+          // Jellyfish
+          [56, 136, 188].forEach((jx, idx) => {
+            const jy = 42 + Math.sin(tick * 0.04 + idx) * 6;
+            ctx.fillStyle = "#88d4f2";
+            ctx.fillRect(jx, jy, 10, 6);
+            ctx.fillRect(jx + 2, jy + 6, 1, 8);
+            ctx.fillRect(jx + 7, jy + 6, 1, 8);
+          });
+          // Floor & pillars
+          ctx.fillStyle = "#060812";
+          ctx.fillRect(0, 148, 240, 72);
+          ctx.fillRect(0, 0, 14, 220);
+          ctx.fillRect(226, 0, 14, 220);
+          drawFox(214, 139, true);
+          drawCharacter(Math.round(charX), 144);
+        } else {
+          // Spirit gate &無人駅
+          ctx.fillStyle = "#0d0a18";
+          ctx.fillRect(0, 0, 240, 220);
+          // Moon
+          ctx.fillStyle = "#efe0c4";
+          ctx.fillRect(172, 24, 24, 24);
+          // Station arch & glowing door
+          ctx.fillStyle = "#1b1629";
+          ctx.fillRect(92, 62, 56, 84);
+          ctx.fillStyle = tick % 90 < 84 ? "#d9a268" : "#62483c";
+          ctx.fillRect(104, 74, 32, 72);
+          // Ground
+          ctx.fillStyle = "#110d1b";
+          ctx.fillRect(0, 146, 240, 74);
+          drawFox(142, 137, false);
+          drawCharacter(Math.round(charX), 142);
+        }
+
+        // Top left glitch clock
+        ctx.fillStyle = "rgba(8,7,14,0.68)";
+        ctx.fillRect(8, 8, 42, 14);
+        ctx.fillStyle = "#e6b87d";
+        ctx.font = "bold 9px monospace";
+        ctx.fillText(tick % 160 < 152 ? "25:61" : "25:??", 14, 18);
+
+        requestAnimationFrame(render);
+      }
+
+      render();
     })();
   </script>
 </body>
