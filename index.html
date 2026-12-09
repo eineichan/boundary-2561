@@ -5997,34 +5997,27 @@
       const VOL_SAVE_KEY = "yorufuke_pocket_vol_v1";
       let volState = { master: 100, bgm: 65, sfx: 50 };
 
-      // Unified single AudioContext for both BGM (AudioBufferSource) and 8-bit SFX
-      let sharedCtx = null;
-      let bgmGain = null;
+      // Reliable native <audio> for BGM (never blocked/dropped by iOS) + clean single Web Audio context for 8-bit SFX
+      let sfxCtx = null;
       let sfxGain = null;
-      let bgmBufferSource = null;
-      let bgmBufferCache = {};
-      let bgmLoadToken = 0;
-      let useFallbackElement = false;
 
       function getSharedCtx() {
-        if (!sharedCtx) {
+        if (!sfxCtx) {
           const AC = window.AudioContext || window.webkitAudioContext;
           if (!AC) return null;
-          sharedCtx = new AC();
-          bgmGain = sharedCtx.createGain();
-          sfxGain = sharedCtx.createGain();
-          bgmGain.connect(sharedCtx.destination);
-          sfxGain.connect(sharedCtx.destination);
-          sharedCtx.addEventListener("statechange", () => {
-            if (sharedCtx && sharedCtx.state === "interrupted") {
-              sharedCtx.resume().catch(() => {});
+          sfxCtx = new AC();
+          sfxGain = sfxCtx.createGain();
+          sfxGain.connect(sfxCtx.destination);
+          sfxCtx.addEventListener("statechange", () => {
+            if (sfxCtx && sfxCtx.state === "interrupted") {
+              sfxCtx.resume().catch(() => {});
             }
           });
         }
-        if (sharedCtx.state === "suspended" || sharedCtx.state === "interrupted") {
-          sharedCtx.resume().catch(() => {});
+        if (sfxCtx.state === "suspended" || sfxCtx.state === "interrupted") {
+          sfxCtx.resume().catch(() => {});
         }
-        return sharedCtx;
+        return sfxCtx;
       }
 
       function loadVolState() {
@@ -6057,22 +6050,14 @@
       function applyAllVolumes() {
         const effBgm = curveGain(volState.master) * curveGain(volState.bgm);
         const effSfx = curveGain(volState.master) * curveGain(volState.sfx);
-        if (sharedCtx && bgmGain) {
+        bgm.volume = Math.max(0, Math.min(1, effBgm));
+        bgm.muted = (effBgm <= 0.0001);
+        if (sfxCtx && sfxGain) {
           try {
-            bgmGain.gain.setTargetAtTime(playing ? effBgm : 0, sharedCtx.currentTime, 0.025);
-          } catch (e) {
-            bgmGain.gain.value = playing ? effBgm : 0;
-          }
-        }
-        if (sharedCtx && sfxGain) {
-          try {
-            sfxGain.gain.setTargetAtTime(effSfx, sharedCtx.currentTime, 0.02);
+            sfxGain.gain.setTargetAtTime(effSfx, sfxCtx.currentTime, 0.02);
           } catch (e) {
             sfxGain.gain.value = effSfx;
           }
-        }
-        if (useFallbackElement) {
-          bgm.volume = effBgm;
         }
         const mEl = document.getElementById("masterSlider");
         const bEl = document.getElementById("bgmDetailSlider");
@@ -6092,69 +6077,15 @@
         if (vp) vp.textContent = `${volState.bgm}%`;
       }
 
-      function stopBgmBuffer() {
-        if (bgmBufferSource) {
-          try { bgmBufferSource.stop(); } catch (e) {}
-          try { bgmBufferSource.disconnect(); } catch (e) {}
-          bgmBufferSource = null;
-        }
-      }
-
-      async function playTrackWebAudio(srcUrl, token) {
-        const ac = getSharedCtx();
-        if (!ac || !bgmGain) {
-          useFallbackElement = true;
-          bgm.src = srcUrl;
-          bgm.volume = curveGain(volState.master) * curveGain(volState.bgm);
-          bgm.play().catch(() => {});
-          return;
-        }
-        try {
-          let buf = bgmBufferCache[srcUrl];
-          if (!buf) {
-            const res = await fetch(srcUrl);
-            if (!res.ok) throw new Error("fetch failed");
-            const arr = await res.arrayBuffer();
-            if (token !== bgmLoadToken || !playing) return;
-            buf = await ac.decodeAudioData(arr);
-            bgmBufferCache[srcUrl] = buf;
-          }
-          if (token !== bgmLoadToken || !playing) return;
-          stopBgmBuffer();
-          bgm.pause();
-          const node = ac.createBufferSource();
-          node.buffer = buf;
-          node.loop = true;
-          node.connect(bgmGain);
-          node.start(0);
-          bgmBufferSource = node;
-          useFallbackElement = false;
-          applyAllVolumes();
-        } catch (e) {
-          if (token !== bgmLoadToken || !playing) return;
-          useFallbackElement = true;
-          bgm.src = srcUrl;
-          bgm.volume = curveGain(volState.master) * curveGain(volState.bgm);
-          bgm.play().catch(() => {});
-        }
-      }
-
       function pauseAllBgm() {
         playing = false;
-        stopBgmBuffer();
         bgm.pause();
-        applyAllVolumes();
       }
 
       function resumeAllBgm() {
         playing = true;
-        getSharedCtx();
-        if (useFallbackElement) {
-          bgm.play().catch(() => {});
-          applyAllVolumes();
-        } else {
-          loadTrack(trackIdx, true);
-        }
+        applyAllVolumes();
+        bgm.play().catch(() => {});
       }
 
       function saveProgress() {
@@ -6247,15 +6178,12 @@
 
       function loadTrack(idx, autoPlay) {
         trackIdx = (idx + TRACKS.length) % TRACKS.length;
-        const targetSrc = TRACKS[trackIdx].src;
+        bgm.src = TRACKS[trackIdx].src;
+        applyAllVolumes();
         bgmTitle.textContent = TRACKS[trackIdx].title;
-        bgmLoadToken++;
-        const tok = bgmLoadToken;
         if (autoPlay) {
           playing = true;
-          playTrackWebAudio(targetSrc, tok);
-        } else {
-          pauseAllBgm();
+          bgm.play().catch(() => {});
         }
       }
 
