@@ -338,15 +338,6 @@
       letter-spacing: 0.05em;
     }
 
-    .vol-pct-pill {
-      min-width: 34px;
-      text-align: right;
-      font-variant-numeric: tabular-nums;
-      color: var(--amber);
-      font-size: 11px;
-      font-weight: 600;
-    }
-
     input[type="range"] {
       -webkit-appearance: none;
       appearance: none;
@@ -684,8 +675,6 @@
       </div>
       <div class="vol-wrap">
         <button class="chip-mini" id="btnOpenVol" type="button" aria-label="音量の詳細設定を開く" style="padding:6px 10px; font-size:11px; min-height:32px;">🎛️ 音量</button>
-        <input class="bgm-vol-ctl" type="range" id="volSlider" min="0" max="100" step="1" value="65" aria-label="BGM音量" />
-        <span class="vol-pct-pill bgm-vol-ctl" id="volPctLabel">65%</span>
       </div>
     </div>
   </div>
@@ -6114,19 +6103,15 @@
         const mEl = document.getElementById("masterSlider");
         const bEl = document.getElementById("bgmDetailSlider");
         const sEl = document.getElementById("sfxSlider");
-        const vEl = document.getElementById("volSlider");
         if (mEl) mEl.value = String(volState.master);
         if (bEl) bEl.value = String(volState.bgm);
         if (sEl) sEl.value = String(volState.sfx);
-        if (vEl) vEl.value = String(volState.bgm);
         const vm = document.getElementById("valMaster");
         const vb = document.getElementById("valBgm");
         const vs = document.getElementById("valSfx");
-        const vp = document.getElementById("volPctLabel");
         if (vm) vm.textContent = `${volState.master}%`;
         if (vb) vb.textContent = `${volState.bgm}%`;
         if (vs) vs.textContent = `${volState.sfx}%`;
-        if (vp) vp.textContent = `${volState.bgm}%`;
       }
 
       function pauseAllBgm() {
@@ -6570,9 +6555,6 @@
         saveProgress();
       }
 
-      document.getElementById("volSlider").addEventListener("input", (e) => {
-        setVolChannel("bgm", parseFloat(e.target.value));
-      });
       document.getElementById("masterSlider").addEventListener("input", (e) => {
         setVolChannel("master", parseFloat(e.target.value));
       });
