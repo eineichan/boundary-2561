@@ -5997,74 +5997,39 @@
       const VOL_SAVE_KEY = "yorufuke_pocket_vol_v1";
       let volState = { master: 100, bgm: 65, sfx: 50 };
 
-      // Reliable native <audio> for BOTH BGM and 8-bit SFX (works even on iPhone Silent Mode & never drops)
-      function make8bitWavDataUri(freq = 620, durSec = 0.032) {
-        const sr = 16000;
-        const len = Math.floor(sr * durSec);
-        const buf = new ArrayBuffer(44 + len);
-        const v = new DataView(buf);
-        const wStr = (off, s) => { for (let i = 0; i < s.length; i++) v.setUint8(off + i, s.charCodeAt(i)); };
-        wStr(0, "RIFF");
-        v.setUint32(4, 36 + len, true);
-        wStr(8, "WAVE");
-        wStr(12, "fmt ");
-        v.setUint32(16, 16, true);
-        v.setUint16(20, 1, true);
-        v.setUint16(22, 1, true);
-        v.setUint32(24, sr, true);
-        v.setUint32(28, sr, true);
-        v.setUint16(32, 1, true);
-        v.setUint16(34, 8, true);
-        wStr(36, "data");
-        v.setUint32(40, len, true);
-        for (let i = 0; i < len; i++) {
-          const t = i / sr;
-          const sq = Math.sin(2 * Math.PI * freq * t) >= 0 ? 1 : -1;
-          const env = Math.max(0, 1 - (i / len) * 0.9);
-          const sample = 128 + Math.round(sq * env * 44);
-          v.setUint8(44 + i, Math.max(0, Math.min(255, sample)));
-        }
-        let bin = "";
-        const bytes = new Uint8Array(buf);
-        for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-        return "data:audio/wav;base64," + btoa(bin);
-      }
-
-      const SFX_URIS = [
-        make8bitWavDataUri(587, 0.028),
-        make8bitWavDataUri(659, 0.028),
-        make8bitWavDataUri(698, 0.028),
-        make8bitWavDataUri(784, 0.034)
-      ];
-      const sfxPool = Array.from({ length: 4 }, (_, i) => {
-        const a = new Audio(SFX_URIS[i % SFX_URIS.length]);
-        a.preload = "auto";
-        a.setAttribute("playsinline", "");
-        return a;
-      });
-      let sfxPoolIdx = 0;
+      // Single native <audio> for BGM ONLY (never create/play extra <audio> elements so iOS never steals BGM focus)
+      // + Single unlocked Web Audio context for 8-bit SFX
+      let sfxCtx = null;
+      let sfxGain = null;
       let sfxUnlocked = false;
 
-      function getSharedCtx(skipZero = false) {
-        if (sfxUnlocked) return null;
-        sfxUnlocked = true;
-        sfxPool.forEach((a, idx) => {
-          if (skipZero && idx === 0) return;
-          try {
-            a.muted = true;
-            const pr = a.play();
-            if (pr && pr.then) {
-              pr.then(() => {
-                a.pause();
-                a.currentTime = 0;
-                a.muted = false;
-              }).catch(() => { a.muted = false; });
-            } else {
-              a.muted = false;
+      function getSharedCtx(unlockNow = false) {
+        if (!sfxCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          sfxCtx = new AC();
+          sfxGain = sfxCtx.createGain();
+          sfxGain.connect(sfxCtx.destination);
+          sfxCtx.addEventListener("statechange", () => {
+            if (sfxCtx && sfxCtx.state === "interrupted") {
+              sfxCtx.resume().catch(() => {});
             }
-          } catch (e) { a.muted = false; }
-        });
-        return null;
+          });
+        }
+        if (sfxCtx.state === "suspended" || sfxCtx.state === "interrupted") {
+          sfxCtx.resume().catch(() => {});
+        }
+        if (unlockNow && !sfxUnlocked && sfxCtx) {
+          sfxUnlocked = true;
+          try {
+            const b = sfxCtx.createBuffer(1, 1, 22050);
+            const src = sfxCtx.createBufferSource();
+            src.buffer = b;
+            src.connect(sfxGain || sfxCtx.destination);
+            src.start(0);
+          } catch (e) {}
+        }
+        return sfxCtx;
       }
 
       function loadVolState() {
@@ -6091,7 +6056,7 @@
       }
 
       function ensureBgmAudioGraph() {
-        getSharedCtx();
+        getSharedCtx(true);
       }
 
       function applyAllVolumes() {
@@ -6099,9 +6064,13 @@
         const effSfx = curveGain(volState.master) * curveGain(volState.sfx);
         bgm.volume = Math.max(0, Math.min(1, effBgm));
         bgm.muted = (effBgm <= 0.0001);
-        sfxPool.forEach((a) => {
-          a.volume = Math.max(0, Math.min(1, effSfx));
-        });
+        if (sfxCtx && sfxGain) {
+          try {
+            sfxGain.gain.setTargetAtTime(effSfx, sfxCtx.currentTime, 0.02);
+          } catch (e) {
+            sfxGain.gain.value = effSfx;
+          }
+        }
         const mEl = document.getElementById("masterSlider");
         const bEl = document.getElementById("bgmDetailSlider");
         const sEl = document.getElementById("sfxSlider");
@@ -6155,12 +6124,42 @@
         const effSfx = curveGain(volState.master) * curveGain(volState.sfx);
         if (effSfx <= 0.0001) return;
         try {
-          const idx = forceTest ? 0 : (1 + (sfxPoolIdx++ % (sfxPool.length - 1)));
-          const a = sfxPool[idx];
-          a.muted = false;
-          a.volume = Math.max(0, Math.min(1, effSfx));
-          a.currentTime = 0;
-          a.play().catch(() => {});
+          const ac = getSharedCtx(true);
+          if (!ac || !sfxGain) return;
+          if (ac.state !== "running") {
+            ac.resume().then(() => {
+              try {
+                const now = ac.currentTime;
+                const osc = ac.createOscillator();
+                const env = ac.createGain();
+                osc.type = "square";
+                osc.frequency.setValueAtTime(freq, now);
+                env.gain.setValueAtTime(baseVol, now);
+                env.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+                osc.connect(env);
+                env.connect(sfxGain);
+                osc.onended = () => { try { osc.disconnect(); env.disconnect(); } catch (e) {} };
+                osc.start(now);
+                osc.stop(now + dur + 0.005);
+              } catch (e) {}
+            }).catch(() => {});
+            return;
+          }
+          const now = ac.currentTime;
+          const osc = ac.createOscillator();
+          const env = ac.createGain();
+          osc.type = "square";
+          osc.frequency.setValueAtTime(freq, now);
+          env.gain.setValueAtTime(baseVol, now);
+          env.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+          osc.connect(env);
+          env.connect(sfxGain);
+          osc.onended = () => {
+            try { osc.disconnect(); } catch (e) {}
+            try { env.disconnect(); } catch (e) {}
+          };
+          osc.start(now);
+          osc.stop(now + dur + 0.005);
         } catch (e) {}
       }
 
