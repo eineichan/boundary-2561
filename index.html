@@ -4,6 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#09080f" />
+  <meta name="description" content="25時61分の世界を白い狐と歩く、8bitチル＆子どもの頃の記憶のノベル音楽ゲーム。" />
+  <meta property="og:title" content="夜更けの忘れもの — YORU-FUKE POCKET" />
+  <meta property="og:description" content="25時61分の世界を白い狐と歩く、全22章・12曲8bit BGMのノベル音楽プレイヤー。" />
+  <meta property="og:type" content="website" />
   <title>夜更けの忘れもの — YORU-FUKE POCKET</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23120d16'/%3E%3Ccircle cx='15' cy='15' r='8' fill='%23e6b87d'/%3E%3Ccircle cx='19' cy='12' r='7' fill='%23120d16'/%3E%3Crect x='10' y='24' width='12' height='2' fill='%238a2f43'/%3E%3C/svg%3E" />
   <style>
@@ -349,6 +353,78 @@
       background: var(--amber);
       cursor: pointer;
     }
+
+    .chip-mini {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(236, 228, 216, 0.22);
+      color: var(--ink-dim);
+      font-size: 9.5px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      cursor: pointer;
+      letter-spacing: 0.04em;
+    }
+    .chip-mini.active {
+      background: rgba(230, 184, 125, 0.22);
+      border-color: rgba(230, 184, 125, 0.72);
+      color: #ffe6c2;
+    }
+    #worldTag {
+      cursor: pointer;
+      text-decoration: underline dotted rgba(230, 184, 125, 0.45);
+      text-underline-offset: 3px;
+    }
+    .chapter-modal {
+      position: absolute;
+      inset: 0;
+      background: rgba(9, 8, 15, 0.94);
+      backdrop-filter: blur(6px);
+      display: none;
+      flex-direction: column;
+      padding: 12px;
+      z-index: 30;
+    }
+    .chapter-modal.open {
+      display: flex;
+    }
+    .chapter-modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: var(--amber);
+      margin-bottom: 8px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid rgba(236, 228, 216, 0.14);
+    }
+    .chapter-list {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding-right: 4px;
+    }
+    .chapter-item {
+      text-align: left;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(236, 228, 216, 0.12);
+      color: var(--ink);
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 11px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+    }
+    .chapter-item.current {
+      border-color: rgba(230, 184, 125, 0.7);
+      background: rgba(230, 184, 125, 0.15);
+      color: #ffe6c2;
+    }
+    #dialogText.size-sm { font-size: 11px; line-height: 1.5; }
+    #dialogText.size-md { font-size: 12.5px; line-height: 1.55; }
+    #dialogText.size-lg { font-size: 14.5px; line-height: 1.55; }
   </style>
 </head>
 <body>
@@ -356,7 +432,7 @@
     <div class="bezel">
       <div class="bezel-top">
         <div class="power-led"><span class="led-dot" id="ledDot"></span><span>POWER</span></div>
-        <span id="worldTag">CH.01 / 22 · 放課後の教室</span>
+        <span id="worldTag" role="button" tabindex="0" aria-label="章一覧を開く">CH.01 / 22 · 放課後の教室 ▾</span>
       </div>
 
       <div class="lcd-wrap">
@@ -364,16 +440,24 @@
 
         <div class="dialog-box" id="dialogBox">
           <div class="dialog-speaker" id="dialogSpeaker">白い狐</div>
-          <div id="dialogText"></div>
+          <div id="dialogText" class="size-md"></div>
           <div class="dialog-hint" id="dialogHint">Aボタンで次へ</div>
+        </div>
+
+        <div class="chapter-modal" id="chapterModal" aria-label="章一覧">
+          <div class="chapter-modal-head">
+            <span>🌙 章を選ぶ（全22章）</span>
+            <button class="chip-mini" id="btnCloseChapters" type="button" aria-label="章一覧を閉じる">閉じる</button>
+          </div>
+          <div class="chapter-list" id="chapterList"></div>
         </div>
 
         <div class="power-overlay" id="powerOverlay">
           <div class="power-title">夜更けの忘れもの</div>
           <div class="power-sub" id="powerSub">YORU-FUKE POCKET<br>タップして電源を入れる · 子どもの頃の記憶を巡る旅</div>
           <div id="resumeChoices" style="display:none; gap:10px; margin-top:10px;">
-            <button id="btnResume" style="background:rgba(230,184,125,0.22); border:1px solid rgba(230,184,125,0.65); color:#ffe6c2; padding:8px 14px; border-radius:8px; font-size:12px; cursor:pointer;">つづきから</button>
-            <button id="btnRestart" style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.25); color:#c8c0d8; padding:8px 14px; border-radius:8px; font-size:12px; cursor:pointer;">はじめから</button>
+            <button id="btnResume" type="button" style="background:rgba(230,184,125,0.22); border:1px solid rgba(230,184,125,0.65); color:#ffe6c2; padding:8px 14px; border-radius:8px; font-size:12px; cursor:pointer;">つづきから</button>
+            <button id="btnRestart" type="button" style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.25); color:#c8c0d8; padding:8px 14px; border-radius:8px; font-size:12px; cursor:pointer;">はじめから</button>
           </div>
         </div>
       </div>
@@ -387,27 +471,30 @@
     <div class="bgm-strip">
       <div class="bgm-title" id="bgmTitle">01. 夕暮れの境界・迷い込み (Story 1)</div>
       <div class="bgm-meta">
-        <span>A: 物語を進める / B: BGM再生・停止</span>
+        <div style="display:flex; gap:5px; align-items:center;">
+          <button class="chip-mini" id="btnAuto" type="button" aria-label="自動送り切替">▶ オート</button>
+          <button class="chip-mini" id="btnFontSize" type="button" aria-label="文字サイズ切替">文字: 中</button>
+        </div>
         <span id="timerLabel">∞</span>
       </div>
     </div>
 
     <div class="controls-area">
       <div class="dpad">
-        <button class="d-btn d-up" id="btnUp" type="button">▲</button>
-        <button class="d-btn d-left" id="btnLeft" type="button">◀</button>
+        <button class="d-btn d-up" id="btnUp" type="button" aria-label="前のBGM">▲</button>
+        <button class="d-btn d-left" id="btnLeft" type="button" aria-label="左へ歩く">◀</button>
         <div class="d-center"></div>
-        <button class="d-btn d-right" id="btnRight" type="button">▶</button>
-        <button class="d-btn d-down" id="btnDown" type="button">▼</button>
+        <button class="d-btn d-right" id="btnRight" type="button" aria-label="右へ歩く">▶</button>
+        <button class="d-btn d-down" id="btnDown" type="button" aria-label="次のBGM">▼</button>
       </div>
 
       <div class="ab-cluster">
         <div class="ab-wrap b-wrap">
-          <button class="ab-btn" id="btnB" type="button">B</button>
+          <button class="ab-btn" id="btnB" type="button" aria-label="BGM再生または停止">B</button>
           <span class="ab-label" id="labelB">PLAY/STOP</span>
         </div>
         <div class="ab-wrap">
-          <button class="ab-btn" id="btnA" type="button">A</button>
+          <button class="ab-btn" id="btnA" type="button" aria-label="物語を進める、または寄り道する">A</button>
           <span class="ab-label" id="labelA">STORY/NEXT</span>
         </div>
       </div>
@@ -415,12 +502,12 @@
 
     <div class="bottom-row">
       <div class="pill-btns">
-        <button class="sys-btn" id="btnSelect" type="button">SELECT: 章切替</button>
-        <button class="sys-btn" id="btnStart" type="button">START: タイマー</button>
+        <button class="sys-btn" id="btnSelect" type="button" aria-label="次の章へ切り替え">SELECT: 章切替</button>
+        <button class="sys-btn" id="btnStart" type="button" aria-label="スリープタイマー切り替え">START: タイマー</button>
       </div>
       <div class="vol-wrap">
         <span>VOL</span>
-        <input type="range" id="volSlider" min="0" max="1" step="0.02" value="0.65" />
+        <input type="range" id="volSlider" min="0" max="1" step="0.02" value="0.65" aria-label="音量" />
       </div>
     </div>
   </div>
@@ -5752,7 +5839,13 @@
         } catch (e) {}
       }
       let storyStep = -1;
-      let waitingChoice = false;
+      let storyPaused = false;
+      let endingShown = false;
+      let autoPlayMode = false;
+      let autoTimer = null;
+      let fontIdx = 1; // 0:sm, 1:md, 2:lg
+      const FONT_CLASSES = ["size-sm", "size-md", "size-lg"];
+      const FONT_LABELS = ["文字: 小", "文字: 中", "文字: 大"];
       let charX = 82;
       let charDir = 1;
       let walkTick = 0;
@@ -5761,6 +5854,18 @@
       let timerIdx = 0;
       let timerLeft = 0;
       const TIMERS = [0, 15 * 60, 30 * 60, 60 * 60];
+
+      function scheduleAuto() {
+        if (autoTimer) clearTimeout(autoTimer);
+        if (!autoPlayMode || !powered) return;
+        if (dialogBox.classList.contains("visible") && !endingShown) {
+          autoTimer = setTimeout(() => {
+            if (autoPlayMode && powered && dialogBox.classList.contains("visible") && !endingShown) {
+              advanceStory();
+            }
+          }, 7500);
+        }
+      }
 
       function loadTrack(idx, autoPlay) {
         trackIdx = (idx + TRACKS.length) % TRACKS.length;
@@ -5779,39 +5884,38 @@
         const placeName = rawTag.replace(/^CH\.\d+\s*\/\s*\d+\s*·\s*/, "");
         const cur = String(worldIdx + 1).padStart(2, "0");
         const tot = String(WORLDS.length).padStart(2, "0");
-        worldTag.textContent = `CH.${cur} / ${tot} · ${placeName}`;
+        worldTag.textContent = `CH.${cur} / ${tot} · ${placeName} ▾`;
         detourActive = false;
+        activeDetourObj = null;
         detourStep = -1;
         detourJustFinished = false;
+        storyPaused = false;
+        endingShown = false;
         if (!keepStep) {
           storyStep = -1;
           dialogBox.classList.remove("visible");
         }
-        waitingChoice = false;
         labelA.textContent = "STORY/NEXT";
         labelB.textContent = "PLAY/STOP";
         if (syncBgm && powered) loadTrack(WORLDS[worldIdx].bgmIndex, true);
         saveProgress();
+        scheduleAuto();
       }
 
       function showLine() {
         const lines = WORLDS[worldIdx].story;
         const line = lines[storyStep];
+        storyPaused = false;
+        endingShown = false;
         dialogSpeaker.textContent = line.s;
         dialogText.textContent = line.t;
-        waitingChoice = !!line.choice;
-        if (waitingChoice) {
-          dialogHint.textContent = "A: 現実へ帰る / B: ここに残る";
-          labelA.textContent = "帰る (END A)";
-          labelB.textContent = "残る (END B)";
-        } else {
-          dialogHint.textContent = storyStep < lines.length - 1
-            ? `Aボタンで次へ (${storyStep + 1}/${lines.length})`
-            : `Aボタンで次の章へ (${storyStep + 1}/${lines.length})`;
-          labelA.textContent = "STORY/NEXT";
-          labelB.textContent = "PLAY/STOP";
-        }
+        dialogHint.textContent = storyStep < lines.length - 1
+          ? `Aボタンで次へ (${storyStep + 1}/${lines.length})`
+          : (worldIdx < WORLDS.length - 1 ? `Aボタンで次の章へ (${storyStep + 1}/${lines.length})` : `Aボタンでエンディングへ (${storyStep + 1}/${lines.length})`);
+        labelA.textContent = "STORY/NEXT";
+        labelB.textContent = "PLAY/STOP";
         dialogBox.classList.add("visible");
+        scheduleAuto();
       }
 
       function getActiveDetour() {
@@ -5834,10 +5938,26 @@
         dialogSpeaker.textContent = line.s + " · " + d.label;
         dialogText.textContent = line.t;
         dialogHint.textContent = `寄り道 (${detourStep + 1}/${d.lines.length}) · Aで次へ`;
+        labelA.textContent = "次へ";
+        dialogBox.classList.add("visible");
+        scheduleAuto();
+      }
+
+      function showEndingScreen() {
+        endingShown = true;
+        dialogSpeaker.textContent = "🌙 おわり";
+        dialogText.textContent = "今夜の記憶の旅はここまで。25時61分の世界は、あなたが眠たくなったらいつでもまた開きます。";
+        dialogHint.textContent = "Aボタンで第1章へ戻る / Bボタンで音楽を聴く";
+        labelA.textContent = "最初から";
         dialogBox.classList.add("visible");
       }
 
       function advanceStory() {
+        if (endingShown) {
+          endingShown = false;
+          setWorld(0, true);
+          return;
+        }
         if (detourActive && activeDetourObj) {
           detourStep++;
           if (detourStep < activeDetourObj.lines.length) {
@@ -5848,17 +5968,22 @@
             activeDetourObj = null;
             detourStep = -1;
             dialogBox.classList.remove("visible");
+            labelA.textContent = "STORY/NEXT";
           }
           return;
         }
         const nearD = getActiveDetour();
-        if (storyStep < 0 && nearD && detourJustFinished !== nearD.x) {
+        if ((storyStep < 0 || storyPaused) && nearD && detourJustFinished !== nearD.x) {
           activeDetourObj = nearD;
           detourActive = true;
           detourStep = 0;
           visitedDetours[worldIdx + "_" + nearD.x] = true;
           saveProgress();
           showDetourLine();
+          return;
+        }
+        if (storyPaused && storyStep >= 0) {
+          showLine();
           return;
         }
         const lines = WORLDS[worldIdx].story;
@@ -5868,7 +5993,7 @@
           saveProgress();
         } else {
           if (worldIdx >= WORLDS.length - 1) {
-            setWorld(0, true);
+            showEndingScreen();
           } else {
             setWorld(worldIdx + 1, true);
           }
@@ -5877,10 +6002,15 @@
 
       function powerOn() {
         if (powered) return;
+        if (pendingSave) {
+          startFromSave(true);
+          return;
+        }
         powered = true;
         ledDot.classList.add("on");
         powerOverlay.classList.add("hidden");
         loadTrack(WORLDS[worldIdx].bgmIndex, true);
+        scheduleAuto();
       }
 
       function startFromSave(useSave) {
@@ -5947,15 +6077,60 @@
 
       document.getElementById("btnB").addEventListener("click", () => {
         powerOn();
-        if (waitingChoice) {
-          // B chooses End B (index 6)
-          setWorld(6, true);
-          storyStep = 0;
-          showLine();
-          return;
-        }
         if (playing) { bgm.pause(); playing = false; }
         else { bgm.play().catch(() => {}); playing = true; }
+      });
+
+      const chapterModal = document.getElementById("chapterModal");
+      const chapterList = document.getElementById("chapterList");
+      function openChapterModal() {
+        powerOn();
+        chapterList.innerHTML = "";
+        WORLDS.forEach((w, i) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "chapter-item" + (i === worldIdx ? " current" : "");
+          const nm = (w.tag || "").replace(/^CH\.\d+\s*\/\s*\d+\s*·\s*/, "");
+          btn.innerHTML = `<span>CH.${String(i + 1).padStart(2, "0")} · ${nm}</span><span>${w.story.length}行</span>`;
+          btn.addEventListener("click", () => {
+            chapterModal.classList.remove("open");
+            setWorld(i, true);
+          });
+          chapterList.appendChild(btn);
+        });
+        chapterModal.classList.add("open");
+      }
+      worldTag.addEventListener("click", openChapterModal);
+      document.getElementById("btnCloseChapters").addEventListener("click", () => chapterModal.classList.remove("open"));
+
+      const btnAuto = document.getElementById("btnAuto");
+      btnAuto.addEventListener("click", () => {
+        powerOn();
+        autoPlayMode = !autoPlayMode;
+        btnAuto.classList.toggle("active", autoPlayMode);
+        btnAuto.textContent = autoPlayMode ? "⏸ オート中" : "▶ オート";
+        if (autoPlayMode) scheduleAuto();
+        else if (autoTimer) clearTimeout(autoTimer);
+      });
+
+      const btnFontSize = document.getElementById("btnFontSize");
+      btnFontSize.addEventListener("click", () => {
+        fontIdx = (fontIdx + 1) % FONT_CLASSES.length;
+        dialogText.className = FONT_CLASSES[fontIdx];
+        btnFontSize.textContent = FONT_LABELS[fontIdx];
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && chapterModal.classList.contains("open")) {
+          chapterModal.classList.remove("open");
+          return;
+        }
+        if (e.key === "ArrowLeft") { e.preventDefault(); document.getElementById("btnLeft").click(); }
+        else if (e.key === "ArrowRight") { e.preventDefault(); document.getElementById("btnRight").click(); }
+        else if (e.key === "ArrowUp") { e.preventDefault(); document.getElementById("btnUp").click(); }
+        else if (e.key === "ArrowDown") { e.preventDefault(); document.getElementById("btnDown").click(); }
+        else if (e.key === "Enter" || e.key === "z" || e.key === "Z" || e.key === " ") { e.preventDefault(); document.getElementById("btnA").click(); }
+        else if (e.key === "x" || e.key === "X") { e.preventDefault(); document.getElementById("btnB").click(); }
       });
 
       document.getElementById("btnStart").addEventListener("click", () => {
@@ -5984,7 +6159,14 @@
       });
 
       let moveHold = 0;
-      const startMove = (dir) => { powerOn(); moveHold = dir; charDir = dir; lookAtPlayer = 0; };
+      function pauseDialogForWalk() {
+        if (storyStep >= 0 && dialogBox.classList.contains("visible") && !detourActive && !endingShown) {
+          storyPaused = true;
+          dialogBox.classList.remove("visible");
+          if (autoTimer) clearTimeout(autoTimer);
+        }
+      }
+      const startMove = (dir) => { powerOn(); pauseDialogForWalk(); moveHold = dir; charDir = dir; lookAtPlayer = 0; };
       const stopMove = () => { moveHold = 0; };
       ["btnLeft", "btnRight"].forEach((id, i) => {
         const el = document.getElementById(id);
@@ -5992,7 +6174,7 @@
         el.addEventListener("pointerdown", () => startMove(dir));
         el.addEventListener("pointerup", stopMove);
         el.addEventListener("pointerleave", stopMove);
-        el.addEventListener("click", () => { powerOn(); charX = Math.max(46, Math.min(194, charX + dir * 10)); charDir = dir; walkTick += 6; });
+        el.addEventListener("click", () => { powerOn(); pauseDialogForWalk(); charX = Math.max(46, Math.min(194, charX + dir * 10)); charDir = dir; walkTick += 6; });
       });
 
       setInterval(() => {
@@ -6395,16 +6577,16 @@
         if (!nearD) detourJustFinished = false;
         for (const d of dList) {
           const isNear = nearD && nearD.x === d.x;
+          const isVisited = !!visitedDetours[worldIdx + "_" + d.x];
           const bob = Math.round(Math.sin(tick * 0.1 + d.x) * 2);
           const dxx = d.x, dyy = 96 + bob;
-          ctx.fillStyle = isNear ? "#ffe066" : "rgba(230, 184, 125, 0.75)";
+          ctx.fillStyle = isNear ? "#ffe066" : (isVisited ? "rgba(124, 199, 176, 0.65)" : "rgba(230, 184, 125, 0.78)");
           [[0, 1], [1, 3], [2, 5], [3, 7], [4, 5], [5, 3], [6, 1]].forEach(([row, w]) => {
             ctx.fillRect(dxx - ((w - 1) >> 1), dyy + row, w, 1);
           });
         }
-        if (nearD && storyStep < 0 && !detourActive && detourJustFinished !== nearD.x) {
+        if (nearD && (storyStep < 0 || storyPaused) && !detourActive && detourJustFinished !== nearD.x) {
           labelA.textContent = "寄り道する";
-          // Draw crisp pixel-art '!' bubble above character
           const bx = Math.round(charX) + 4;
           const by = 104 + Math.round(Math.sin(tick * 0.18) * 1.5);
           ctx.fillStyle = "#161124";
@@ -6412,11 +6594,10 @@
           ctx.fillStyle = "#fff8e8";
           ctx.fillRect(bx - 5, by - 10, 11, 10);
           ctx.fillRect(bx - 1, by, 3, 2);
-          // Red/amber '!' inside bubble
           ctx.fillStyle = "#d94f5c";
           ctx.fillRect(bx, by - 9, 2, 5);
           ctx.fillRect(bx, by - 3, 2, 2);
-        } else if (!waitingChoice && storyStep < 0 && !detourActive) {
+        } else if (!detourActive && !endingShown) {
           labelA.textContent = "STORY/NEXT";
         }
 
