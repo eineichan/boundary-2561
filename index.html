@@ -5910,7 +5910,7 @@
       // Text blip: a short, soft triangle "tick" above the BGM register.
       // The BGM itself is 8bit square-wave, so square blips in the 580-670Hz range
       // landed right on its melody and clashed; this timbre stays out of its way.
-      function play8bitBlip(freq = 1320, dur = 0.022, baseVol = 0.07, forceTest = false) {
+      function play8bitBlip(freq = 1320, dur = 0.022, baseVol = 0.22, forceTest = false) {
         if (!textSfxOn && !forceTest) return;
         const fire = (ac) => {
           try {
@@ -5958,7 +5958,7 @@
         typeTimer = setInterval(() => {
           idx += 2;
           dialogText.textContent = fullText.slice(0, idx);
-          if (idx % 4 === 2) play8bitBlip(idx % 8 === 2 ? 1320 : 1480, 0.02, 0.06);
+          if (idx % 4 === 2) play8bitBlip(idx % 8 === 2 ? 1320 : 1480, 0.02, 0.19);
           if (idx >= fullText.length) {
             clearInterval(typeTimer);
             typeTimer = null;
@@ -6256,7 +6256,7 @@
         textSfxOn = !textSfxOn;
         btnSfx.classList.toggle("active", textSfxOn);
         btnSfx.textContent = textSfxOn ? "🔊 文字音" : "🔇 文字音";
-        if (textSfxOn) { getSharedCtx(true); play8bitBlip(1320, 0.03, 0.07, true); }
+        if (textSfxOn) { getSharedCtx(true); play8bitBlip(1320, 0.03, 0.22, true); }
       });
       // Keep shared AudioContext awake on any tap/pointer interaction
       document.addEventListener("pointerdown", () => { if (powered && textSfxOn) getSharedCtx(); }, { passive: true });
