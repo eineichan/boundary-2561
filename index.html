@@ -46,12 +46,12 @@
     }
 
     .handheld {
-      width: min(98.5vw, 520px);
-      height: min(98dvh, 920px);
+      width: min(99vw, 680px);
+      height: min(99dvh, 1080px);
       background: linear-gradient(165deg, #2b2738 0%, #1d1a27 55%, #16141f 100%);
       border: 2px solid var(--shell-edge);
-      border-radius: 26px 26px 40px 26px;
-      padding: 10px 10px 12px;
+      border-radius: 20px 20px 32px 20px;
+      padding: 6px 6px 8px;
       box-shadow:
         0 28px 70px rgba(0, 0, 0, 0.8),
         inset 0 2px 3px rgba(255, 255, 255, 0.08),
@@ -59,13 +59,13 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 6px;
+      gap: 4px;
     }
 
     .bezel {
       background: var(--bezel);
-      border-radius: 14px 14px 22px 14px;
-      padding: 7px 8px;
+      border-radius: 12px 12px 18px 12px;
+      padding: 5px 6px;
       border: 1px solid rgba(255, 255, 255, 0.07);
       box-shadow: inset 0 4px 16px rgba(0, 0, 0, 0.85);
       display: flex;
@@ -6681,279 +6681,410 @@
         const scene = WORLDS[worldIdx].scene;
 
         if (scene === 0) {
-          // Sunset river
+          // CH.03 Sunset river: stones (76), iron bridge + train (130), clover patch (172)
           const sky = ["#181226", "#2c1b36", "#582c42", "#9e494f", "#d78159"];
           sky.forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(0, i * 24, 240, 25); });
-          ctx.fillStyle = "#120f1c";
-          ctx.fillRect(0, 120, 240, 100);
+          ctx.fillStyle = "#f4cb80"; ctx.fillRect(92, 68, 16, 16);
+          // Iron bridge (112..172)
+          ctx.fillStyle = "#7a232e";
+          ctx.fillRect(108, 82, 68, 4);
+          ctx.fillRect(108, 88, 68, 2);
+          [114, 130, 146, 162].forEach(bx => ctx.fillRect(bx, 86, 4, 34));
+          // Moving evening train on bridge
+          const tx = ((tick * 1.1) % 260) - 30;
+          ctx.fillStyle = "#1d1828"; ctx.fillRect(tx, 76, 36, 6);
+          ctx.fillStyle = "#ffe6a8";
+          for (let w = 0; w < 5; w++) ctx.fillRect(tx + 3 + w * 7, 78, 4, 2);
+          // River & reflections
+          ctx.fillStyle = "#120f1c"; ctx.fillRect(0, 120, 240, 100);
+          ctx.fillStyle = "#221a30"; ctx.fillRect(0, 120, 240, 4);
           ctx.fillStyle = "#b85c58";
           for (let i = 0; i < 16; i++) {
             const rx = ((i * 29 + tick * 0.4) % 250) - 10;
             const ry = 132 + (i % 5) * 10;
             ctx.fillRect(rx, ry, 10, 1);
           }
-          ctx.fillStyle = "#7a232e";
-          ctx.fillRect(142, 82, 40, 4);
-          ctx.fillRect(146, 88, 32, 2);
-          ctx.fillRect(150, 86, 4, 34);
-          ctx.fillRect(170, 86, 4, 34);
+          // Skimming stones pile at x=76
+          ctx.fillStyle = "#6c6478"; ctx.fillRect(72, 117, 6, 3); ctx.fillRect(79, 118, 4, 2);
+          ctx.fillStyle = "#8e859c"; ctx.fillRect(74, 115, 4, 2);
+          // Clover patch at x=172
+          ctx.fillStyle = "#284d38"; ctx.fillRect(164, 117, 18, 3);
+          ctx.fillStyle = "#4fa86c"; ctx.fillRect(167, 115, 3, 2); ctx.fillRect(172, 114, 3, 3); ctx.fillRect(177, 116, 3, 2);
           drawFox(138, 111, true);
           drawCharacter(Math.round(charX), 116);
         } else if (scene === 1) {
-          // Aquarium
-          ctx.fillStyle = "#081224";
-          ctx.fillRect(0, 0, 240, 220);
-          ctx.fillStyle = "#0d2645";
-          ctx.fillRect(36, 18, 168, 130);
-          const fx = ((tick * 0.35) % 240) - 30;
-          ctx.fillStyle = "#295880";
-          ctx.fillRect(fx, 62, 34, 12);
-          ctx.fillRect(fx - 8, 64, 8, 8);
-          [72, 128, 168].forEach((jx, idx) => {
-            const jy = 42 + Math.sin(tick * 0.04 + idx) * 6;
-            ctx.fillStyle = "#88d4f2";
-            ctx.fillRect(jx, jy, 10, 6);
-            ctx.fillRect(jx + 2, jy + 6, 1, 8);
+          // CH.10 Aquarium: big tank (76), jellyfish tank (134), wooden bench (168)
+          ctx.fillStyle = "#081224"; ctx.fillRect(0, 0, 240, 220);
+          ctx.fillStyle = "#0d2645"; ctx.fillRect(46, 18, 148, 130);
+          ctx.fillStyle = "#163b63"; ctx.fillRect(52, 24, 72, 118);
+          ctx.fillStyle = "#112f54"; ctx.fillRect(128, 24, 60, 118);
+          ctx.fillStyle = "#081224"; ctx.fillRect(124, 18, 4, 130);
+          // Big manta/fish silhouette in left tank (x~76)
+          const fx = 52 + ((tick * 0.3) % 62);
+          ctx.fillStyle = "#2b638f"; ctx.fillRect(fx, 62, 22, 9); ctx.fillRect(fx - 6, 64, 6, 5);
+          // Bubbles
+          ctx.fillStyle = "#5aa2cf";
+          for (let b = 0; b < 5; b++) ctx.fillRect(62 + b * 12, 130 - ((tick + b * 23) % 96), 2, 2);
+          // Glowing jellyfish in middle tank (x~134)
+          [134, 152, 168].forEach((jx, idx) => {
+            const jy = 46 + Math.round(Math.sin(tick * 0.04 + idx) * 6);
+            ctx.fillStyle = "#88d4f2"; ctx.fillRect(jx, jy, 10, 6);
+            ctx.fillStyle = "#54a2c7"; ctx.fillRect(jx + 2, jy + 6, 1, 8); ctx.fillRect(jx + 7, jy + 6, 1, 7);
           });
-          ctx.fillStyle = "#060812";
-          ctx.fillRect(0, 148, 240, 72);
+          // Wooden bench at x=168
+          ctx.fillStyle = "#060812"; ctx.fillRect(0, 148, 240, 72);
+          ctx.fillStyle = "#4d382b"; ctx.fillRect(156, 140, 24, 4); ctx.fillRect(158, 144, 3, 6); ctx.fillRect(175, 144, 3, 6);
           drawFox(176, 139, true);
           drawCharacter(Math.round(charX), 144);
         } else if (scene === 2) {
           // Misty shopping street & clock shop
-          ctx.fillStyle = "#110f1d";
-          ctx.fillRect(0, 0, 240, 220);
-          ctx.fillStyle = "#1d182d";
-          ctx.fillRect(52, 44, 136, 94);
+          ctx.fillStyle = "#110f1d"; ctx.fillRect(0, 0, 240, 220);
+          ctx.fillStyle = "#1d182d"; ctx.fillRect(52, 44, 136, 94);
           ctx.fillStyle = tick % 80 < 72 ? "#d89c5e" : "#5a4236";
           ctx.fillRect(96, 76, 48, 44);
-          // Clock face
-          ctx.fillStyle = "#f2e7d5";
-          ctx.fillRect(114, 54, 12, 12);
-          ctx.fillStyle = "#110f1d";
-          ctx.fillRect(0, 138, 240, 82);
+          ctx.fillStyle = "#f2e7d5"; ctx.fillRect(114, 54, 12, 12);
+          ctx.fillStyle = "#110f1d"; ctx.fillRect(0, 138, 240, 82);
           drawFox(152, 129, false);
           drawCharacter(Math.round(charX), 134);
         } else if (scene === 3) {
-          // Mirror bamboo shrine
-          ctx.fillStyle = "#091018";
-          ctx.fillRect(0, 0, 240, 220);
+          // CH.12 Mirror bamboo shrine: lantern reflection (74), bamboo grove (134), offering box (168)
+          ctx.fillStyle = "#091018"; ctx.fillRect(0, 0, 240, 220);
+          // Moon
+          ctx.fillStyle = "#efe0c4"; ctx.fillRect(110, 24, 20, 20);
+          // Bamboo stalks (54..184)
           ctx.fillStyle = "#162d30";
-          [54, 68, 172, 184].forEach(bx => ctx.fillRect(bx, 0, 4, 140));
-          ctx.fillStyle = "#efe0c4";
-          ctx.fillRect(110, 28, 20, 20);
-          ctx.fillStyle = "#070c14";
-          ctx.fillRect(0, 140, 240, 80);
-          ctx.fillStyle = "#223b44";
-          ctx.fillRect(110, 166, 20, 16);
+          [54, 64, 130, 140, 180].forEach(bx => ctx.fillRect(bx, 0, 4, 140));
+          ctx.fillStyle = "#224644";
+          [58, 134].forEach(bx => { ctx.fillRect(bx - 4, 34, 10, 2); ctx.fillRect(bx + 2, 56, 9, 2); });
+          // Stone lantern at x=74
+          ctx.fillStyle = "#3b424c"; ctx.fillRect(70, 104, 10, 36); ctx.fillRect(67, 100, 16, 4);
+          ctx.fillStyle = "#f4cb80"; ctx.fillRect(72, 106, 6, 6);
+          // Offering box (saisen-bako) at x=168
+          ctx.fillStyle = "#5c3f2e"; ctx.fillRect(160, 122, 18, 18);
+          ctx.fillStyle = "#332219"; ctx.fillRect(162, 124, 14, 3);
+          ctx.fillStyle = "#d95f6e"; ctx.fillRect(168, 86, 2, 34);
+          ctx.fillStyle = "#f4cb80"; ctx.fillRect(166, 82, 6, 5);
+          // Mirror water & reflections
+          ctx.fillStyle = "#070c14"; ctx.fillRect(0, 140, 240, 80);
+          ctx.fillStyle = "#223b44"; ctx.fillRect(110, 166, 20, 16);
+          ctx.fillStyle = "rgba(244, 203, 128, 0.35)"; ctx.fillRect(72, 152 + Math.round(Math.sin(tick * 0.05)), 6, 8);
           drawFox(142, 131, false);
           drawCharacter(Math.round(charX), 136);
         } else if (scene === 4) {
-          // Unmanned station
-          ctx.fillStyle = "#0c0a16";
-          ctx.fillRect(0, 0, 240, 220);
+          // CH.13 Unmanned station: wooden bench (76), timetable board (134), vending machine (168)
+          ctx.fillStyle = "#0c0a16"; ctx.fillRect(0, 0, 240, 220);
+          // Stars
+          ctx.fillStyle = "#6c7699"; [60, 94, 148, 178].forEach((sx, i) => ctx.fillRect(sx, 20 + i * 7, 1, 1));
+          // Station roof & pillars
           ctx.fillStyle = "#211c32";
           ctx.fillRect(46, 52, 148, 14);
-          ctx.fillRect(72, 66, 4, 74);
-          ctx.fillRect(164, 66, 4, 74);
-          ctx.fillStyle = "#e6b87d";
-          ctx.fillRect(110, 86, 20, 10);
-          ctx.fillStyle = "#110d1b";
-          ctx.fillRect(0, 140, 240, 80);
+          ctx.fillRect(62, 66, 4, 74);
+          ctx.fillRect(178, 66, 4, 74);
+          ctx.fillStyle = "#e6b87d"; ctx.fillRect(110, 74, 20, 8);
+          // Wooden bench at x=76
+          ctx.fillStyle = "#6e4e3a"; ctx.fillRect(66, 122, 24, 5); ctx.fillRect(68, 127, 3, 13); ctx.fillRect(85, 127, 3, 13);
+          // Lit timetable board at x=134
+          ctx.fillStyle = "#2a273d"; ctx.fillRect(126, 94, 18, 24);
+          ctx.fillStyle = "#f2e6cf"; ctx.fillRect(128, 96, 14, 18);
+          ctx.fillStyle = "#3a354f"; ctx.fillRect(130, 100, 10, 2); ctx.fillRect(130, 105, 8, 2); ctx.fillRect(130, 110, 10, 2);
+          // Glowing vending machine at x=168
+          ctx.fillStyle = "#263654"; ctx.fillRect(160, 96, 16, 44);
+          ctx.fillStyle = "#cde6ff"; ctx.fillRect(162, 100, 12, 18);
+          ctx.fillStyle = "#e67e73"; ctx.fillRect(164, 122, 8, 4);
+          ctx.fillStyle = "#110d1b"; ctx.fillRect(0, 140, 240, 80);
           drawFox(140, 131, false);
           drawCharacter(Math.round(charX), 136);
         } else if (scene === 6) {
-          // Sunset park (jungle gym, swing, streetlamp)
+          // CH.04 Sunset park: swing (68), sandbox (116), drinking fountain (162)
           const sky = ["#1f1833", "#402648", "#793a4d", "#be6253"];
           sky.forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(0, i * 32, 240, 33); });
-          ctx.fillStyle = "#171422";
-          ctx.fillRect(0, 128, 240, 92);
-          ctx.fillStyle = "#2b283a";
-          ctx.fillRect(166, 62, 3, 66);
-          ctx.fillStyle = "#f2b86d";
-          ctx.fillRect(164, 58, 7, 5);
+          ctx.fillStyle = "#171422"; ctx.fillRect(0, 128, 240, 92);
+          // Swing frame at x=68
           ctx.fillStyle = "#7a303e";
-          ctx.fillRect(66, 78, 3, 50);
-          ctx.fillRect(96, 78, 3, 50);
-          ctx.fillRect(64, 76, 37, 3);
-          const sw = Math.sin(tick * 0.03) * 2;
-          ctx.fillStyle = "#c98b5b";
-          ctx.fillRect(80 + sw, 112, 8, 2);
+          ctx.fillRect(56, 78, 3, 50); ctx.fillRect(84, 78, 3, 50); ctx.fillRect(54, 76, 35, 3);
+          const sw = Math.round(Math.sin(tick * 0.03) * 2);
+          ctx.fillStyle = "#524a62"; ctx.fillRect(67 + sw, 79, 1, 33); ctx.fillRect(73 + sw, 79, 1, 33);
+          ctx.fillStyle = "#c98b5b"; ctx.fillRect(65 + sw, 112, 10, 3);
+          // Sandbox at x=116
+          ctx.fillStyle = "#6e4e3a"; ctx.fillRect(102, 122, 28, 6);
+          ctx.fillStyle = "#c9b086"; ctx.fillRect(104, 120, 24, 3);
+          // Drinking fountain at x=162 + streetlamp
+          ctx.fillStyle = "#70788c"; ctx.fillRect(158, 108, 8, 20); ctx.fillRect(155, 106, 14, 3);
+          ctx.fillStyle = "#88d4f2"; if (tick % 36 < 18) ctx.fillRect(161, 103, 2, 3);
+          ctx.fillStyle = "#2b283a"; ctx.fillRect(178, 62, 3, 66);
+          ctx.fillStyle = "#f2b86d"; ctx.fillRect(176, 58, 7, 5);
           drawFox(152, 119, false);
           drawCharacter(Math.round(charX), 124);
         } else if (scene === 7) {
-          // Mansion neighborhood (white walls, gate lamps, trees)
-          ctx.fillStyle = "#0e101c";
-          ctx.fillRect(0, 0, 240, 220);
-          ctx.fillStyle = "#172628";
-          ctx.fillRect(58, 52, 36, 36);
-          ctx.fillRect(142, 46, 44, 42);
-          ctx.fillStyle = "#cbbba8";
-          ctx.fillRect(46, 82, 148, 46);
-          ctx.fillStyle = "#3a3240";
-          ctx.fillRect(46, 78, 148, 5);
-          ctx.fillStyle = "#251f2b";
-          ctx.fillRect(108, 90, 26, 38);
-          ctx.fillStyle = "#f2be72";
-          ctx.fillRect(102, 86, 4, 4);
-          ctx.fillRect(136, 86, 4, 4);
-          ctx.fillStyle = "#12101a";
-          ctx.fillRect(0, 128, 240, 92);
+          // CH.05 Mansion neighborhood: mossy stone wall (74), osmanthus tree (134), moon over wall (170)
+          ctx.fillStyle = "#0e101c"; ctx.fillRect(0, 0, 240, 220);
+          // Crescent moon at x=170
+          ctx.fillStyle = "#f7e7c4"; ctx.fillRect(166, 26, 12, 12);
+          ctx.fillStyle = "#0e101c"; ctx.fillRect(170, 24, 10, 10);
+          // Trees & Osmanthus (kinmokusei) at x=134
+          ctx.fillStyle = "#172628"; ctx.fillRect(58, 52, 36, 36); ctx.fillRect(126, 46, 38, 42);
+          ctx.fillStyle = "#e68a3e";
+          [[132, 56], [142, 62], [136, 70], [150, 58], [146, 72]].forEach(([ox, oy]) => ctx.fillRect(ox, oy, 3, 3));
+          // White plaster wall & mossy stone base (x=74)
+          ctx.fillStyle = "#cbbba8"; ctx.fillRect(46, 82, 148, 32);
+          ctx.fillStyle = "#5c5966"; ctx.fillRect(46, 114, 148, 14);
+          ctx.fillStyle = "#3f694a"; ctx.fillRect(66, 116, 16, 6); ctx.fillRect(72, 122, 12, 4);
+          ctx.fillStyle = "#3a3240"; ctx.fillRect(46, 78, 148, 5);
+          ctx.fillStyle = "#251f2b"; ctx.fillRect(108, 90, 24, 38);
+          ctx.fillStyle = "#f2be72"; ctx.fillRect(102, 86, 4, 4); ctx.fillRect(134, 86, 4, 4);
+          ctx.fillStyle = "#12101a"; ctx.fillRect(0, 128, 240, 92);
           drawFox(148, 119, true);
           drawCharacter(Math.round(charX), 124);
         } else if (scene === 8) {
-          // Neighboring town by bike (crossing & bicycle silhouette)
-          ctx.fillStyle = "#131020";
-          ctx.fillRect(0, 0, 240, 220);
-          ctx.fillStyle = "#1e1a2f";
-          ctx.fillRect(48, 60, 56, 68);
-          ctx.fillRect(148, 70, 44, 58);
-          ctx.fillStyle = "#302b3e";
-          ctx.fillRect(126, 64, 3, 64);
-          ctx.fillStyle = tick % 60 < 30 ? "#d94e5a" : "#44222b";
-          ctx.fillRect(120, 74, 5, 4);
-          ctx.fillStyle = tick % 60 >= 30 ? "#d94e5a" : "#44222b";
-          ctx.fillRect(130, 74, 5, 4);
-          ctx.fillStyle = "#8a7f96";
-          ctx.fillRect(156, 116, 10, 10);
-          ctx.fillRect(172, 116, 10, 10);
-          ctx.fillRect(160, 110, 16, 2);
-          ctx.fillStyle = "#0e0c18";
-          ctx.fillRect(0, 128, 240, 92);
+          // CH.06 Neighboring town by bike: crossing (68), supermarket (122), clock tower + bike (168)
+          ctx.fillStyle = "#131020"; ctx.fillRect(0, 0, 240, 220);
+          // Crossing at x=68
+          ctx.fillStyle = "#302b3e"; ctx.fillRect(66, 64, 3, 64);
+          ctx.fillStyle = "#e6c84e"; ctx.fillRect(66, 100, 24, 3);
+          ctx.fillStyle = tick % 60 < 30 ? "#d94e5a" : "#44222b"; ctx.fillRect(60, 74, 5, 4);
+          ctx.fillStyle = tick % 60 >= 30 ? "#d94e5a" : "#44222b"; ctx.fillRect(70, 74, 5, 4);
+          // Supermarket glow at x=122
+          ctx.fillStyle = "#1e1a2f"; ctx.fillRect(96, 62, 52, 66);
+          ctx.fillStyle = "#e68a5c"; ctx.fillRect(102, 68, 40, 8);
+          ctx.fillStyle = "#d9ecf5"; ctx.fillRect(104, 90, 36, 38);
+          // Arcade clock tower + bike at x=168
+          ctx.fillStyle = "#221e36"; ctx.fillRect(156, 48, 28, 80);
+          ctx.fillStyle = "#f4e7cf"; ctx.fillRect(164, 56, 12, 12);
+          ctx.fillStyle = "#8a7f96"; ctx.fillRect(156, 116, 10, 10); ctx.fillRect(172, 116, 10, 10); ctx.fillRect(160, 110, 16, 2);
+          ctx.fillStyle = "#0e0c18"; ctx.fillRect(0, 128, 240, 92);
           drawFox(140, 119, false);
           drawCharacter(Math.round(charX), 124);
         } else if (scene === 9) {
-          // Planetarium dome & starry ceiling
-          ctx.fillStyle = "#060814";
-          ctx.fillRect(0, 0, 240, 220);
-          ctx.fillStyle = "#0b122b";
-          ctx.fillRect(46, 12, 148, 112);
-          for (let i = 0; i < 24; i++) {
+          // CH.11 Planetarium: reclining seats (74), center projector (124), pamphlet stand (168)
+          ctx.fillStyle = "#060814"; ctx.fillRect(0, 0, 240, 220);
+          ctx.fillStyle = "#0b122b"; ctx.fillRect(46, 12, 148, 112);
+          for (let i = 0; i < 28; i++) {
             const sx = 54 + ((i * 37) % 132);
-            const sy = 20 + ((i * 23) % 92);
+            const sy = 18 + ((i * 23) % 86);
             ctx.fillStyle = (i + Math.floor(tick / 20)) % 3 === 0 ? "#f7e7c4" : "#7fa7e8";
             ctx.fillRect(sx, sy, 2, 2);
           }
-          ctx.fillStyle = "#1b1d30";
-          ctx.fillRect(114, 108, 12, 20);
-          ctx.fillStyle = "#11101d";
-          ctx.fillRect(0, 128, 240, 92);
+          // Reclining seats at x=74
+          ctx.fillStyle = "#2c2440"; ctx.fillRect(62, 116, 12, 12); ctx.fillRect(78, 116, 12, 12);
+          // Center star projector at x=124
+          ctx.fillStyle = "#252942"; ctx.fillRect(118, 106, 12, 22);
+          ctx.fillStyle = "#88b6f2"; ctx.fillRect(120, 102, 8, 6);
+          ctx.fillStyle = "rgba(136, 182, 242, 0.25)"; ctx.fillRect(112, 90, 24, 12);
+          // Star chart pamphlet stand at x=168
+          ctx.fillStyle = "#3b3552"; ctx.fillRect(164, 108, 10, 20);
+          ctx.fillStyle = "#e6d8c0"; ctx.fillRect(165, 104, 8, 5);
+          ctx.fillStyle = "#11101d"; ctx.fillRect(0, 128, 240, 92);
           drawFox(146, 119, false);
           drawCharacter(Math.round(charX), 124);
         } else if (scene === 10) {
-          // Way home from school (sunset sky, power poles & wires, white guardrail)
+          // CH.02 Way home from school: guardrail (72), vending machine (124), waterway (168)
           const sky = ["#1e152c", "#4b2844", "#8e404e", "#d47957"];
           sky.forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(0, i * 32, 240, 33); });
           ctx.fillStyle = "#191524";
-          ctx.fillRect(62, 34, 4, 94);
-          ctx.fillRect(172, 42, 4, 86);
-          ctx.fillRect(54, 42, 20, 2);
-          ctx.fillRect(166, 48, 16, 2);
-          ctx.fillStyle = "#292038";
-          ctx.fillRect(66, 43, 106, 1);
-          ctx.fillRect(66, 49, 106, 1);
-          ctx.fillStyle = "#14111d";
-          ctx.fillRect(0, 128, 240, 92);
-          ctx.fillStyle = "#dcd3c6";
-          ctx.fillRect(44, 114, 152, 4);
-          [56, 88, 120, 152, 184].forEach(gx => ctx.fillRect(gx, 114, 2, 14));
+          ctx.fillRect(62, 34, 4, 94); ctx.fillRect(172, 42, 4, 86);
+          ctx.fillRect(54, 42, 20, 2); ctx.fillRect(166, 48, 16, 2);
+          ctx.fillStyle = "#292038"; ctx.fillRect(66, 43, 106, 1); ctx.fillRect(66, 49, 106, 1);
+          // Vending machine at x=124
+          ctx.fillStyle = "#2d3b54"; ctx.fillRect(116, 90, 18, 38);
+          ctx.fillStyle = "#cfe8ff"; ctx.fillRect(118, 93, 14, 16);
+          ctx.fillStyle = "#e87878"; ctx.fillRect(120, 112, 10, 4);
+          // Waterway fence & shimmer at x=168
+          ctx.fillStyle = "#3a4559"; ctx.fillRect(156, 110, 28, 2);
+          ctx.fillStyle = "#224d6e"; ctx.fillRect(156, 128, 30, 8);
+          ctx.fillStyle = "#d47957"; ctx.fillRect(162 + (tick % 10), 131, 6, 2);
+          ctx.fillStyle = "#14111d"; ctx.fillRect(0, 128, 240, 92);
+          // Guardrail at x=72
+          ctx.fillStyle = "#dcd3c6"; ctx.fillRect(48, 114, 56, 4);
+          [56, 72, 92].forEach(gx => ctx.fillRect(gx, 114, 2, 14));
           drawFox(150, 119, false);
           drawCharacter(Math.round(charX), 124);
         } else if (scene === 11) {
+          // CH.14 Temple & summer festival: lanterns (74), goldfish scooping (124), candy apple stall (168)
           ctx.fillStyle = "#0b0916"; ctx.fillRect(0, 0, 240, 220);
-          ctx.fillStyle = "#221a2a"; ctx.fillRect(62, 54, 116, 12); ctx.fillRect(72, 46, 96, 8); ctx.fillRect(82, 66, 8, 62); ctx.fillRect(150, 66, 8, 62);
+          // Temple roof & pillars
+          ctx.fillStyle = "#221a2a";
+          ctx.fillRect(52, 50, 136, 12); ctx.fillRect(64, 42, 112, 8);
+          ctx.fillRect(78, 62, 6, 66); ctx.fillRect(156, 62, 6, 66);
+          // Lanterns row (x~74..130)
           const sw = Math.round(Math.sin(tick * 0.04));
-          ctx.fillStyle = "#d94e5a"; ctx.fillRect(96 + sw, 72, 8, 12); ctx.fillRect(136 + sw, 72, 8, 12);
-          ctx.fillStyle = "#f4cb80"; ctx.fillRect(98 + sw, 75, 4, 6); ctx.fillRect(138 + sw, 75, 4, 6);
+          [68, 86, 104].forEach(lx => {
+            ctx.fillStyle = "#d94e5a"; ctx.fillRect(lx + sw, 68, 8, 12);
+            ctx.fillStyle = "#f4cb80"; ctx.fillRect(lx + 2 + sw, 71, 4, 6);
+          });
+          // Goldfish scooping tank at x=124
+          ctx.fillStyle = "#2c3d52"; ctx.fillRect(112, 112, 26, 16);
+          ctx.fillStyle = "#4fa4c7"; ctx.fillRect(114, 114, 22, 8);
+          ctx.fillStyle = "#f06a56"; ctx.fillRect(118 + (tick % 8), 116, 3, 2); ctx.fillRect(128 - (tick % 6), 118, 3, 2);
+          // Candy apple stall at x=168
+          ctx.fillStyle = "#5c362e"; ctx.fillRect(156, 86, 26, 42);
+          ctx.fillStyle = "#f4e6cf"; ctx.fillRect(158, 92, 22, 10);
+          ctx.fillStyle = "#d93b4b"; ctx.fillRect(160, 106, 4, 5); ctx.fillRect(167, 106, 4, 5); ctx.fillRect(174, 106, 4, 5);
           ctx.fillStyle = "#120f1c"; ctx.fillRect(0, 128, 240, 92);
           drawFox(150, 119, false); drawCharacter(Math.round(charX), 124);
         } else if (scene === 12) {
+          // CH.15 Distant fireworks: river reflection (74), sparkler (134), ramune bottle (168)
           ctx.fillStyle = "#080b19"; ctx.fillRect(0, 0, 240, 220);
-          const phase = (tick % 120) / 120; const r = Math.round(4 + phase * 22);
+          const phase = (tick % 120) / 120; const r = Math.round(4 + phase * 24);
           const col = ["#f4cb80", "#f28da8", "#8ad2f0"][Math.floor(tick / 120) % 3];
           if (phase < 0.85) {
             ctx.fillStyle = col;
-            for (let a = 0; a < 8; a++) { const ang = (a * Math.PI) / 4; ctx.fillRect(Math.round(134 + Math.cos(ang) * r), Math.round(44 + Math.sin(ang) * r), 3, 3); }
+            for (let a = 0; a < 8; a++) { const ang = (a * Math.PI) / 4; ctx.fillRect(Math.round(92 + Math.cos(ang) * r), Math.round(44 + Math.sin(ang) * r), 3, 3); }
           }
           const p2 = ((tick + 55) % 120) / 120;
           if (p2 < 0.8) {
             ctx.fillStyle = "#8ad2f0";
-            const r2 = Math.round(2 + p2 * 12);
-            for (let a = 0; a < 6; a++) { const ang = (a * Math.PI) / 3; ctx.fillRect(Math.round(178 + Math.cos(ang) * r2), Math.round(36 + Math.sin(ang) * r2), 2, 2); }
+            const r2 = Math.round(2 + p2 * 14);
+            for (let a = 0; a < 6; a++) { const ang = (a * Math.PI) / 3; ctx.fillRect(Math.round(156 + Math.cos(ang) * r2), Math.round(36 + Math.sin(ang) * r2), 2, 2); }
           }
+          // Town skyline
           ctx.fillStyle = "#0f1426";
           for (let i = 0; i < 9; i++) { const hh = 8 + ((i * 7) % 11); ctx.fillRect(6 + i * 26, 128 - hh, 22, hh); }
+          // Sparkler glow at x=134
+          ctx.fillStyle = "#6e4e3a"; ctx.fillRect(133, 118, 2, 10);
+          if (tick % 10 < 7) { ctx.fillStyle = "#ffe088"; ctx.fillRect(131, 114, 5, 4); }
+          // Cold ramune bottle on bench/crate at x=168
+          ctx.fillStyle = "#3a2d40"; ctx.fillRect(162, 120, 14, 8);
+          ctx.fillStyle = "#8cd8f5"; ctx.fillRect(167, 111, 4, 9);
+          ctx.fillStyle = "#ffffff"; ctx.fillRect(168, 113, 2, 2);
+          // River reflection at x=74
           ctx.fillStyle = "#10162b"; ctx.fillRect(0, 128, 240, 92);
-          ctx.fillStyle = phase < 0.85 ? col : "#1c2440"; ctx.fillRect(126, 146, 16, 2); ctx.fillRect(130, 154, 10, 2);
+          ctx.fillStyle = phase < 0.85 ? col : "#1c2440"; ctx.fillRect(70, 142, 18, 2); ctx.fillRect(74, 150, 12, 2);
           drawFox(146, 119, false); drawCharacter(Math.round(charX), 124);
         } else if (scene === 13) {
+          // CH.01 After-school classroom: my desk (64), sunset window (116), blackboard (166)
           ctx.fillStyle = "#1d1424"; ctx.fillRect(0, 0, 240, 220);
-          ["#4b2844", "#8e404e", "#d47957", "#f2b86d"].forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(52, 26 + i * 16, 62, 16); });
-          ctx.fillStyle = "#2b2030"; ctx.fillRect(82, 26, 2, 64);
-          ctx.fillStyle = "#1a332a"; ctx.fillRect(126, 40, 66, 38); ctx.fillStyle = "#4d392e"; ctx.fillRect(124, 78, 70, 3);
+          ctx.fillStyle = "#2b2033"; ctx.fillRect(46, 18, 148, 110);
+          // Sunset window (x=88..134)
+          ["#4b2844", "#8e404e", "#d47957", "#f2b86d"].forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(92, 28 + i * 15, 44, 15); });
+          ctx.fillStyle = "#2b2030"; ctx.fillRect(113, 28, 2, 60); ctx.fillRect(92, 58, 44, 2);
+          ctx.fillStyle = "#e8d8c8"; ctx.fillRect(88, 28, 5, 62);
+          // Blackboard + chalk ledge at x=166
+          ctx.fillStyle = "#1a332a"; ctx.fillRect(144, 38, 46, 36);
+          ctx.fillStyle = "#4d392e"; ctx.fillRect(142, 74, 50, 3);
+          ctx.fillStyle = "#f2ece1"; ctx.fillRect(150, 72, 5, 2); ctx.fillRect(158, 72, 4, 2);
+          ctx.fillStyle = "#dcd3c6"; ctx.fillRect(152, 48, 20, 2); ctx.fillRect(152, 56, 14, 2);
+          // Floor & desks (my desk at x=64)
           ctx.fillStyle = "#140f1a"; ctx.fillRect(0, 128, 240, 92);
-          ctx.fillStyle = "#5c4236"; ctx.fillRect(66, 108, 22, 20); ctx.fillRect(142, 108, 22, 20);
+          ctx.fillStyle = "#5c4236"; ctx.fillRect(54, 108, 22, 20); ctx.fillRect(108, 108, 22, 20); ctx.fillRect(154, 108, 22, 20);
+          ctx.fillStyle = "#f2ece1"; ctx.fillRect(59, 105, 8, 3);
           drawFox(152, 119, false); drawCharacter(Math.round(charX), 124);
         } else if (scene === 14) {
+          // CH.07 School pool: foot bath (74), course rope (124), lifeguard stand (168)
           ctx.fillStyle = "#162038"; ctx.fillRect(0, 0, 240, 220);
+          ctx.fillStyle = "#293856"; ctx.fillRect(46, 36, 148, 60);
           ctx.fillStyle = "#485266"; ctx.fillRect(0, 96, 240, 124);
-          ctx.fillStyle = "#2b7fa8"; ctx.fillRect(46, 114, 148, 44);
+          // Foot bath (koshiaiai-so) at x=74
+          ctx.fillStyle = "#5b7996"; ctx.fillRect(62, 102, 22, 10);
+          ctx.fillStyle = "#7cc7e8"; ctx.fillRect(64, 104, 18, 5);
+          // Pool & course rope at x=124
+          ctx.fillStyle = "#2b7fa8"; ctx.fillRect(52, 118, 136, 40);
+          for (let i = 0; i < 10; i++) {
+            ctx.fillStyle = i % 2 === 0 ? "#e05a67" : "#f2ece1";
+            ctx.fillRect(62 + i * 12, 134, 8, 4);
+          }
           ctx.fillStyle = "#4ea8cf";
-          for (let i = 0; i < 6; i++) { const wx = 54 + ((i * 24 + Math.floor(tick / 12)) % 128); ctx.fillRect(wx, 122 + (i % 3) * 10, 14, 2); }
+          for (let i = 0; i < 6; i++) { const wx = 58 + ((i * 22 + Math.floor(tick / 12)) % 120); ctx.fillRect(wx, 124 + (i % 3) * 10, 12, 2); }
+          // Lifeguard chair at x=168
+          ctx.fillStyle = "#dce4f0"; ctx.fillRect(166, 72, 2, 34); ctx.fillRect(176, 72, 2, 34); ctx.fillRect(164, 70, 16, 4);
           drawFox(152, 103, false); drawCharacter(Math.round(charX), 108);
         } else if (scene === 15) {
+          // CH.08 Late summer sea: waves (76), shells (134), driftwood (168)
           ["#181c36", "#31335c", "#6c4868", "#a8686c"].forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(0, i * 24, 240, 25); });
+          ctx.fillStyle = "#f4cb80"; ctx.fillRect(148, 76, 12, 12);
           ctx.fillStyle = "#214b6e"; ctx.fillRect(0, 96, 240, 32);
-          ctx.fillStyle = "#88b6cc"; ctx.fillRect(0, 126 + Math.round(Math.sin(tick * 0.05)), 240, 2);
+          const waveY = 126 + Math.round(Math.sin(tick * 0.05));
+          ctx.fillStyle = "#88b6cc"; ctx.fillRect(0, waveY, 240, 2);
+          ctx.fillStyle = "#d9ecf5"; ctx.fillRect(58, waveY - 1, 36, 2);
           ctx.fillStyle = "#8a7866"; ctx.fillRect(0, 128, 240, 92);
+          // Shells at x=134
+          ctx.fillStyle = "#f2c6c2"; ctx.fillRect(130, 134, 4, 3);
+          ctx.fillStyle = "#f7ebd9"; ctx.fillRect(138, 136, 3, 3);
+          // Driftwood at x=168
+          ctx.fillStyle = "#5c4a3c"; ctx.fillRect(158, 124, 24, 5); ctx.fillRect(172, 120, 4, 4);
           drawFox(150, 119, false); drawCharacter(Math.round(charX), 124);
         } else if (scene === 16) {
+          // CH.09 Mountain & bugs: big oak (74), stump (124), fireflies (168)
           ctx.fillStyle = "#0b1414"; ctx.fillRect(0, 0, 240, 220);
-          ctx.fillStyle = "#142620"; [48, 86, 134, 174].forEach(tx => ctx.fillRect(tx, 26, 14, 102));
+          // Big kunugi oak at x=74
+          ctx.fillStyle = "#2e221b"; ctx.fillRect(66, 28, 18, 100);
+          ctx.fillStyle = "#183328"; ctx.fillRect(50, 18, 48, 34);
+          ctx.fillStyle = "#142620"; [102, 148, 178].forEach(tx => ctx.fillRect(tx, 26, 12, 102));
           ctx.fillStyle = "#18211b"; ctx.fillRect(0, 128, 240, 92);
-          ctx.fillStyle = "#5c4536"; ctx.fillRect(90, 114, 14, 14);
+          // Stump secret base at x=124
+          ctx.fillStyle = "#5c4536"; ctx.fillRect(118, 114, 14, 14);
+          ctx.fillStyle = "#7a5e4b"; ctx.fillRect(119, 114, 12, 3);
+          // Fireflies at x=168
+          [[162, 92], [172, 104], [180, 86]].forEach(([fx, fy], idx) => {
+            if ((tick + idx * 17) % 36 < 20) {
+              ctx.fillStyle = "#e8f582";
+              ctx.fillRect(fx + Math.round(Math.sin(tick * 0.05 + idx) * 3), fy, 2, 2);
+            }
+          });
           drawFox(146, 119, false); drawCharacter(Math.round(charX), 124);
         } else if (scene === 17) {
+          // CH.16 5pm chime: speaker pole (74), crows (134), curb/shoes (168)
           ["#1e152c", "#4b2844", "#8e404e", "#d47957"].forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(0, i * 32, 240, 33); });
-          ctx.fillStyle = "#1d1828"; ctx.fillRect(122, 34, 4, 94); ctx.fillRect(114, 42, 8, 5); ctx.fillRect(126, 42, 8, 5);
-          if (tick % 40 < 20) { ctx.fillStyle = "#ffe099"; ctx.fillRect(108, 43, 2, 3); ctx.fillRect(138, 43, 2, 3); }
+          // Speaker pole at x=74
+          ctx.fillStyle = "#1d1828"; ctx.fillRect(72, 34, 4, 94); ctx.fillRect(64, 42, 8, 5); ctx.fillRect(76, 42, 8, 5);
+          if (tick % 40 < 20) { ctx.fillStyle = "#ffe099"; ctx.fillRect(58, 43, 2, 3); ctx.fillRect(88, 43, 2, 3); }
+          // Crows flying at x=134
+          ctx.fillStyle = "#1a1424";
+          [[122, 46], [134, 40], [146, 50]].forEach(([cx, cy], i) => {
+            const fl = (tick + i * 9) % 24 < 12 ? 0 : 1;
+            ctx.fillRect(cx - 3, cy + fl, 3, 1); ctx.fillRect(cx + 2, cy + fl, 3, 1); ctx.fillRect(cx, cy + 1, 2, 2);
+          });
           ctx.fillStyle = "#120f1c"; ctx.fillRect(0, 128, 240, 92);
+          ctx.fillStyle = "#2b2538"; ctx.fillRect(156, 124, 24, 4);
           drawFox(150, 119, false); drawCharacter(Math.round(charX), 124);
         } else if (scene === 18) {
-          // Retro candy shop (dagashiya) with warm glow, noren & shelves
+          // CH.17 Dagashiya: glass case (74), 10-yen game (124), sliding door bell (168)
           ctx.fillStyle = "#120d16"; ctx.fillRect(0, 0, 240, 220);
           ctx.fillStyle = "#2b1f28"; ctx.fillRect(50, 44, 140, 84);
           ctx.fillStyle = "#452d36"; ctx.fillRect(56, 50, 128, 78);
-          ctx.fillStyle = "rgba(242, 184, 109, 0.16)"; ctx.fillRect(70, 50, 100, 68);
+          ctx.fillStyle = "rgba(242, 184, 109, 0.16)"; ctx.fillRect(66, 50, 108, 68);
           ctx.fillStyle = "#f2b86d"; ctx.fillRect(115, 52, 10, 6);
-          ["#703843", "#40596e", "#703843", "#40596e"].forEach((c, i) => {
-            ctx.fillStyle = c; ctx.fillRect(58 + i * 32, 50, 28, 16);
-          });
-          ctx.fillStyle = "#785340"; ctx.fillRect(62, 86, 116, 42);
-          ctx.fillStyle = "#a67b60"; ctx.fillRect(66, 90, 108, 22);
-          ["#d96b78", "#7cc7b0", "#f4cb80", "#89a8e0", "#e69473"].forEach((c, i) => {
-            ctx.fillStyle = c; ctx.fillRect(72 + i * 20, 94, 10, 12);
-          });
+          ["#703843", "#40596e", "#703843", "#40596e"].forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(58 + i * 32, 50, 28, 16); });
+          // Glass candy jars at x=74
+          ctx.fillStyle = "#785340"; ctx.fillRect(58, 88, 42, 40);
+          ctx.fillStyle = "#a67b60"; ctx.fillRect(60, 92, 38, 18);
+          ["#d96b78", "#7cc7b0", "#f4cb80"].forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(63 + i * 11, 95, 8, 10); });
+          // 10-yen arcade game at x=124
+          ctx.fillStyle = "#36465e"; ctx.fillRect(116, 84, 18, 44);
+          ctx.fillStyle = "#88d4f2"; ctx.fillRect(119, 88, 12, 14);
+          ctx.fillStyle = "#f4cb80"; ctx.fillRect(123, 106, 4, 4);
+          // Sliding door & bell at x=168
+          ctx.fillStyle = "#5c3f2e"; ctx.fillRect(156, 74, 24, 54);
+          ctx.fillStyle = "#d9c298"; ctx.fillRect(160, 78, 16, 26);
+          ctx.fillStyle = "#f4cb80"; ctx.fillRect(166, 70, 5, 5);
           ctx.fillStyle = "#1a1322"; ctx.fillRect(0, 128, 240, 92);
-          ctx.fillStyle = "rgba(242, 184, 109, 0.12)"; ctx.fillRect(62, 128, 116, 14);
           drawFox(150, 119, false); drawCharacter(Math.round(charX), 124);
         } else if (scene === 19) {
-          // Grandma's engawa & wind chime
+          // CH.18 Grandma's engawa: wind chime (74), wooden porch (124), garden lantern & well (168)
           ctx.fillStyle = "#0e1318"; ctx.fillRect(0, 0, 240, 220);
-          ctx.fillStyle = "#f2d699"; ctx.fillRect(58, 52, 62, 54);
-          ctx.fillStyle = "#2a2024"; ctx.fillRect(88, 52, 2, 54);
-          ctx.fillStyle = "#4d382c"; ctx.fillRect(46, 106, 148, 22);
-          // Wind chime
+          ctx.fillStyle = "#f2d699"; ctx.fillRect(92, 52, 56, 54);
+          ctx.fillStyle = "#2a2024"; ctx.fillRect(119, 52, 2, 54);
+          // Wooden engawa at x=124
+          ctx.fillStyle = "#4d382c"; ctx.fillRect(46, 106, 112, 22);
+          ctx.fillStyle = "#6e4e3a"; ctx.fillRect(118, 108, 14, 6);
+          // Wind chime at x=74
           const sw = Math.round(Math.sin(tick * 0.06));
-          ctx.fillStyle = "#7fb6d9"; ctx.fillRect(154 + sw, 58, 8, 8);
-          ctx.fillStyle = "#d95f6e"; ctx.fillRect(157 + sw, 68, 2, 10);
+          ctx.fillStyle = "#7fb6d9"; ctx.fillRect(72 + sw, 58, 8, 8);
+          ctx.fillStyle = "#d95f6e"; ctx.fillRect(75 + sw, 68, 2, 10);
+          // Stone lantern & old well at x=168
+          ctx.fillStyle = "#3f4652"; ctx.fillRect(164, 96, 10, 32); ctx.fillRect(161, 92, 16, 4);
+          ctx.fillStyle = "#f4cb80"; ctx.fillRect(166, 98, 6, 5);
+          ctx.fillStyle = "#5c4a3c"; ctx.fillRect(178, 112, 12, 16);
           ctx.fillStyle = "#121714"; ctx.fillRect(0, 128, 240, 92);
           drawFox(146, 119, false); drawCharacter(Math.round(charX), 124);
         } else if (scene === 20) {
-          // Rainy bus stop
+          // CH.19 Rainy bus stop: headlights (74), bus shelter (124), puddle ripples (168)
           ctx.fillStyle = "#0c1220"; ctx.fillRect(0, 0, 240, 220);
-          ctx.fillStyle = "#263147"; ctx.fillRect(58, 58, 66, 6); ctx.fillRect(66, 64, 4, 64); ctx.fillRect(112, 64, 4, 64);
-          ctx.fillStyle = "#f2cb77"; ctx.fillRect(156, 68, 8, 8); ctx.fillStyle = "#2a344a"; ctx.fillRect(159, 76, 2, 52);
+          // Distant headlights glow at x=74
+          ctx.fillStyle = "rgba(255, 232, 166, 0.25)"; ctx.fillRect(58, 106, 26, 14);
+          ctx.fillStyle = "#ffe8a6"; ctx.fillRect(62, 112, 4, 4); ctx.fillRect(72, 112, 4, 4);
+          // Bus shelter at x=124
+          ctx.fillStyle = "#263147"; ctx.fillRect(94, 58, 60, 6); ctx.fillRect(100, 64, 4, 64); ctx.fillRect(144, 64, 4, 64);
+          ctx.fillStyle = "#f2cb77"; ctx.fillRect(154, 68, 8, 8); ctx.fillStyle = "#2a344a"; ctx.fillRect(157, 76, 2, 52);
           // Rain streaks
           ctx.fillStyle = "rgba(170, 200, 240, 0.35)";
           for (let i = 0; i < 18; i++) {
@@ -6962,17 +7093,24 @@
             ctx.fillRect(rx, ry, 1, 6);
           }
           ctx.fillStyle = "#101624"; ctx.fillRect(0, 128, 240, 92);
+          // Puddle ripples at x=168
+          ctx.fillStyle = "#2c466b"; ctx.fillRect(158, 130, 22, 5);
+          ctx.fillStyle = "#7fb6e6"; if (tick % 30 < 15) ctx.fillRect(165, 131, 8, 2);
           drawFox(144, 119, false); drawCharacter(Math.round(charX), 124);
         } else if (scene === 21) {
-          // Snowy morning path with trees, pole & path
+          // CH.20 Snowy morning: footprints (74), snowy hedge (124), utility pole & white breath (168)
           ctx.fillStyle = "#1b243b"; ctx.fillRect(0, 0, 240, 220);
-          ctx.fillStyle = "#26324f";
-          [56, 86, 168].forEach(tx => { ctx.fillRect(tx, 86, 4, 42); ctx.fillRect(tx - 6, 74, 16, 14); });
-          ctx.fillStyle = "#dbe4f3";
-          [56, 86, 168].forEach(tx => { ctx.fillRect(tx - 6, 72, 16, 5); });
-          ctx.fillStyle = "#2f3b5c"; ctx.fillRect(142, 34, 4, 94); ctx.fillRect(132, 46, 24, 3);
+          ctx.fillStyle = "#26324f"; [56, 168].forEach(tx => { ctx.fillRect(tx, 86, 4, 42); ctx.fillRect(tx - 6, 74, 16, 14); });
+          ctx.fillStyle = "#dbe4f3"; [56, 168].forEach(tx => { ctx.fillRect(tx - 6, 72, 16, 5); });
+          // Snowy hedge at x=124
+          ctx.fillStyle = "#273b36"; ctx.fillRect(108, 112, 32, 16);
+          ctx.fillStyle = "#eef4fc"; ctx.fillRect(108, 110, 32, 5);
+          // Pole
+          ctx.fillStyle = "#2f3b5c"; ctx.fillRect(152, 34, 4, 94); ctx.fillRect(142, 46, 24, 3);
           ctx.fillStyle = "#dfe7f5"; ctx.fillRect(0, 128, 240, 92);
           ctx.fillStyle = "#c5d2eb"; ctx.fillRect(0, 134, 240, 8);
+          // Footprints at x=74
+          ctx.fillStyle = "#9aaecc"; [66, 72, 78, 84].forEach((fx, i) => ctx.fillRect(fx, 131 + (i % 2) * 3, 3, 2));
           ctx.fillStyle = "#ffffff";
           for (let i = 0; i < 24; i++) {
             const sx = 46 + ((i * 31 + Math.floor(tick * 0.2)) % 148);
@@ -6981,36 +7119,44 @@
           }
           drawFox(150, 119, false); drawCharacter(Math.round(charX), 124);
         } else if (scene === 22) {
-          // Sunset ferris wheel
+          // CH.21 Sunset ferris wheel: city lights (74), gondola (124), park illumination (168)
           ["#1e152c", "#4b2844", "#8e404e", "#d47957"].forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(0, i * 32, 240, 33); });
-          ctx.fillStyle = "#2b2038";
-          ctx.fillRect(104, 92, 2, 36); ctx.fillRect(134, 92, 2, 36);
-          ctx.fillRect(118, 66, 4, 62);
+          // Distant city lights at x=74
+          ctx.fillStyle = "#181326"; ctx.fillRect(54, 108, 38, 20);
+          ctx.fillStyle = "#ffe099"; [[60, 114], [68, 118], [76, 112], [84, 120]].forEach(([lx, ly]) => ctx.fillRect(lx, ly, 2, 2));
+          // Ferris wheel at x=124
+          ctx.fillStyle = "#2b2038"; ctx.fillRect(108, 92, 2, 36); ctx.fillRect(138, 92, 2, 36); ctx.fillRect(122, 66, 4, 62);
           ctx.fillStyle = "#3a2c46";
           for (let a = 0; a < 28; a++) {
             const ang = (a * Math.PI) / 14 + tick * 0.008;
-            ctx.fillRect(Math.round(120 + Math.cos(ang) * 32), Math.round(66 + Math.sin(ang) * 32), 1, 1);
+            ctx.fillRect(Math.round(124 + Math.cos(ang) * 32), Math.round(66 + Math.sin(ang) * 32), 1, 1);
           }
           for (let a = 0; a < 8; a++) {
             const ang = (a * Math.PI) / 4 + tick * 0.008;
-            const gx = Math.round(120 + Math.cos(ang) * 32);
+            const gx = Math.round(124 + Math.cos(ang) * 32);
             const gy = Math.round(66 + Math.sin(ang) * 32);
             ctx.fillStyle = "#f4cb80"; ctx.fillRect(gx - 3, gy - 3, 6, 6);
           }
+          // Park illumination tree at x=168
+          ctx.fillStyle = "#1d1a30"; ctx.fillRect(160, 96, 18, 32);
+          ["#f4cb80", "#8ad2f0", "#f28da8"].forEach((c, i) => {
+            if ((tick + i * 10) % 30 < 20) { ctx.fillStyle = c; ctx.fillRect(163 + i * 5, 102 + (i % 2) * 8, 2, 2); }
+          });
           ctx.fillStyle = "#120f1c"; ctx.fillRect(0, 128, 240, 92);
           drawFox(150, 119, false); drawCharacter(Math.round(charX), 124);
         } else {
-          // Spirit gate ending
-          ctx.fillStyle = "#0d0a18";
-          ctx.fillRect(0, 0, 240, 220);
-          ctx.fillStyle = "#efe0c4";
-          ctx.fillRect(156, 24, 24, 24);
-          ctx.fillStyle = "#1b1629";
-          ctx.fillRect(92, 62, 56, 84);
-          ctx.fillStyle = "#d9a268";
-          ctx.fillRect(104, 74, 32, 72);
-          ctx.fillStyle = "#110d1b";
-          ctx.fillRect(0, 146, 240, 74);
+          // CH.22 Spirit gate ending: 25:61 clock (74), lanterns (124), shrine gate & fox (168)
+          ctx.fillStyle = "#0d0a18"; ctx.fillRect(0, 0, 240, 220);
+          ctx.fillStyle = "#efe0c4"; ctx.fillRect(156, 24, 22, 22);
+          // 25:61 clock tower at x=74
+          ctx.fillStyle = "#221c34"; ctx.fillRect(68, 70, 14, 76);
+          ctx.fillStyle = "#f2e6cf"; ctx.fillRect(70, 74, 10, 10);
+          // Warm lanterns at x=124
+          ctx.fillStyle = "#d94e5a"; ctx.fillRect(118, 96, 8, 12); ctx.fillRect(130, 96, 8, 12);
+          ctx.fillStyle = "#f4cb80"; ctx.fillRect(120, 99, 4, 6); ctx.fillRect(132, 99, 4, 6);
+          // Torii gate at x=168
+          ctx.fillStyle = "#7a232e"; ctx.fillRect(154, 72, 30, 5); ctx.fillRect(158, 77, 4, 69); ctx.fillRect(176, 77, 4, 69);
+          ctx.fillStyle = "#110d1b"; ctx.fillRect(0, 146, 240, 74);
           drawFox(142, 137, false);
           drawCharacter(Math.round(charX), 142);
         }
