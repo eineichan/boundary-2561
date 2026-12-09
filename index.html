@@ -6669,11 +6669,13 @@
           ctx.fillRect(108, 82, 68, 4);
           ctx.fillRect(108, 88, 68, 2);
           [114, 130, 146, 162].forEach(bx => ctx.fillRect(bx, 86, 4, 34));
-          // Moving evening train on bridge
-          const tx = ((tick * 1.1) % 260) - 30;
-          ctx.fillStyle = "#1d1828"; ctx.fillRect(tx, 76, 36, 6);
-          ctx.fillStyle = "#ffe6a8";
-          for (let w = 0; w < 5; w++) ctx.fillRect(tx + 3 + w * 7, 78, 4, 2);
+          // Moving evening train on bridge (passes gently once every ~40 seconds)
+          const tx = ((tick * 0.85) % 2200) - 40;
+          if (tx < 245) {
+            ctx.fillStyle = "#1d1828"; ctx.fillRect(tx, 76, 36, 6);
+            ctx.fillStyle = "#ffe6a8";
+            for (let w = 0; w < 5; w++) ctx.fillRect(tx + 3 + w * 7, 78, 4, 2);
+          }
           // River & reflections
           ctx.fillStyle = "#120f1c"; ctx.fillRect(0, 120, 240, 100);
           ctx.fillStyle = "#221a30"; ctx.fillRect(0, 120, 240, 4);
