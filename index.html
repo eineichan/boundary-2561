@@ -5970,6 +5970,9 @@
       });
 
       // Prevent iOS long-press / double-tap selection menu on controls
+      ["gesturestart", "gesturechange", "gestureend"].forEach((ev) => {
+        document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
+      });
       document.addEventListener("contextmenu", (e) => {
         if (e.target.closest(".dpad, .ab-cluster, .sys-btn")) e.preventDefault();
       });
