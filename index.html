@@ -6387,10 +6387,28 @@
         advanceStory();
       });
 
+      let autoPausedByBgm = false;
       document.getElementById("btnB").addEventListener("click", () => {
         powerOn();
-        if (playing) { pauseAllBgm(); }
-        else { resumeAllBgm(); }
+        if (playing) {
+          pauseAllBgm();
+          if (autoPlayMode) {
+            autoPausedByBgm = true;
+            autoPlayMode = false;
+            btnAuto.classList.remove("active");
+            btnAuto.textContent = "▶ オート";
+            if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; }
+          }
+        } else {
+          resumeAllBgm();
+          if (autoPausedByBgm) {
+            autoPausedByBgm = false;
+            autoPlayMode = true;
+            btnAuto.classList.add("active");
+            btnAuto.textContent = "⏸ オート中";
+            scheduleAuto();
+          }
+        }
       });
 
       const chapterModal = document.getElementById("chapterModal");
@@ -6418,11 +6436,12 @@
       const btnAuto = document.getElementById("btnAuto");
       btnAuto.addEventListener("click", () => {
         powerOn();
+        autoPausedByBgm = false;
         autoPlayMode = !autoPlayMode;
         btnAuto.classList.toggle("active", autoPlayMode);
         btnAuto.textContent = autoPlayMode ? "⏸ オート中" : "▶ オート";
         if (autoPlayMode) scheduleAuto();
-        else if (autoTimer) clearTimeout(autoTimer);
+        else if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; }
       });
 
       const btnSfx = document.getElementById("btnSfx");
