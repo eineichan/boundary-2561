@@ -5827,15 +5827,10 @@
       let visitedDetours = {};
       let pendingSave = null;
 
-      const VOL_SAVE_KEY = "yorufuke_pocket_vol_v1";
-      // Fixed mix (no volume UI): BGM follows the device volume, text blips sit under it.
-      const volState = { master: 100, bgm: 100, sfx: 50 };
-      try { localStorage.removeItem(VOL_SAVE_KEY); } catch (e) {}
 
       // Single native <audio> for BGM ONLY (never create/play extra <audio> elements so iOS never steals BGM focus)
       // + Single unlocked Web Audio context for 8-bit SFX
       let sfxCtx = null;
-      let sfxGain = null;
       let sfxUnlocked = false;
 
       // iOS 17+ Safari: put the whole page on the "playback" audio session so the
@@ -5850,9 +5845,6 @@
           const AC = window.AudioContext || window.webkitAudioContext;
           if (!AC) return null;
           sfxCtx = new AC();
-          sfxGain = sfxCtx.createGain();
-          sfxGain.gain.value = curveGain(volState.master) * curveGain(volState.sfx);
-          sfxGain.connect(sfxCtx.destination);
           sfxCtx.addEventListener("statechange", () => {
             if (sfxCtx && sfxCtx.state === "interrupted") {
               sfxCtx.resume().catch(() => {});
@@ -5868,31 +5860,11 @@
             const b = sfxCtx.createBuffer(1, 1, 22050);
             const src = sfxCtx.createBufferSource();
             src.buffer = b;
-            src.connect(sfxGain || sfxCtx.destination);
+            src.connect(sfxCtx.destination);
             src.start(0);
           } catch (e) {}
         }
         return sfxCtx;
-      }
-
-      function curveGain(pct) {
-        const n = Math.max(0, Math.min(100, pct)) / 100;
-        if (n <= 0) return 0;
-        return Math.pow(n, 1.5);
-      }
-
-      function applyAllVolumes() {
-        const effBgm = curveGain(volState.master) * curveGain(volState.bgm);
-        const effSfx = curveGain(volState.master) * curveGain(volState.sfx);
-        bgm.volume = Math.max(0, Math.min(1, effBgm));
-        bgm.muted = (effBgm <= 0.0001);
-        if (sfxCtx && sfxGain) {
-          try {
-            sfxGain.gain.setTargetAtTime(effSfx, sfxCtx.currentTime, 0.02);
-          } catch (e) {
-            sfxGain.gain.value = effSfx;
-          }
-        }
       }
 
       function pauseAllBgm() {
@@ -5914,7 +5886,6 @@
 
       function resumeAllBgm() {
         playing = true;
-        applyAllVolumes();
         bgm.play().catch(() => {});
       }
 
@@ -5939,10 +5910,8 @@
       // Text blip: a short, soft triangle "tick" above the BGM register.
       // The BGM itself is 8bit square-wave, so square blips in the 580-670Hz range
       // landed right on its melody and clashed; this timbre stays out of its way.
-      function play8bitBlip(freq = 1320, dur = 0.022, baseVol = 0.12, forceTest = false) {
+      function play8bitBlip(freq = 1320, dur = 0.022, baseVol = 0.04, forceTest = false) {
         if (!textSfxOn && !forceTest) return;
-        const effSfx = curveGain(volState.master) * curveGain(volState.sfx);
-        if (effSfx <= 0.0001) return;
         const fire = (ac) => {
           try {
             const now = ac.currentTime;
@@ -5958,7 +5927,7 @@
             env.gain.exponentialRampToValueAtTime(0.0005, now + dur);
             osc.connect(lp);
             lp.connect(env);
-            env.connect(sfxGain);
+            env.connect(ac.destination);
             osc.onended = () => {
               try { osc.disconnect(); lp.disconnect(); env.disconnect(); } catch (e) {}
             };
@@ -5968,7 +5937,7 @@
         };
         try {
           const ac = getSharedCtx(true);
-          if (!ac || !sfxGain) return;
+          if (!ac) return;
           if (ac.state !== "running") {
             ac.resume().then(() => fire(ac)).catch(() => {});
             return;
@@ -5989,7 +5958,7 @@
         typeTimer = setInterval(() => {
           idx += 2;
           dialogText.textContent = fullText.slice(0, idx);
-          if (idx % 4 === 2) play8bitBlip(idx % 8 === 2 ? 1320 : 1480, 0.02, 0.1);
+          if (idx % 4 === 2) play8bitBlip(idx % 8 === 2 ? 1320 : 1480, 0.02, 0.035);
           if (idx >= fullText.length) {
             clearInterval(typeTimer);
             typeTimer = null;
@@ -6024,7 +5993,6 @@
       function loadTrack(idx, autoPlay) {
         trackIdx = (idx + TRACKS.length) % TRACKS.length;
         bgm.src = TRACKS[trackIdx].src;
-        applyAllVolumes();
         bgmTitle.textContent = TRACKS[trackIdx].title;
         if (autoPlay) {
           playing = true;
@@ -6288,7 +6256,7 @@
         textSfxOn = !textSfxOn;
         btnSfx.classList.toggle("active", textSfxOn);
         btnSfx.textContent = textSfxOn ? "🔊 文字音" : "🔇 文字音";
-        if (textSfxOn) { getSharedCtx(true); play8bitBlip(1320, 0.03, 0.12, true); }
+        if (textSfxOn) { getSharedCtx(true); play8bitBlip(1320, 0.03, 0.04, true); }
       });
       // Keep shared AudioContext awake on any tap/pointer interaction
       document.addEventListener("pointerdown", () => { if (powered && textSfxOn) getSharedCtx(); }, { passive: true });
@@ -6319,8 +6287,6 @@
         timerLeft = TIMERS[timerIdx];
         timerLabel.textContent = timerLeft === 0 ? "∞" : `${Math.round(timerLeft / 60)}m`;
       });
-
-      applyAllVolumes();
 
       // Prevent iOS long-press / double-tap selection menu on controls
       ["gesturestart", "gesturechange", "gestureend"].forEach((ev) => {
