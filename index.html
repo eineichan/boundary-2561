@@ -329,20 +329,29 @@
     .vol-wrap {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       font-size: 9.5px;
       color: var(--ink-dim);
-      letter-spacing: 0.1em;
+      letter-spacing: 0.06em;
+    }
+
+    .vol-pct-pill {
+      min-width: 30px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      color: var(--amber);
+      font-size: 9.5px;
     }
 
     input[type="range"] {
       -webkit-appearance: none;
       appearance: none;
-      width: 78px;
+      width: 68px;
       height: 4px;
       background: rgba(236, 228, 216, 0.25);
       border-radius: 999px;
       outline: none;
+      touch-action: pan-x;
     }
 
     input[type="range"]::-webkit-slider-thumb {
@@ -352,6 +361,85 @@
       border-radius: 50%;
       background: var(--amber);
       cursor: pointer;
+    }
+
+    .vol-modal {
+      position: absolute;
+      inset: 0;
+      background: rgba(14, 12, 22, 0.95);
+      backdrop-filter: blur(8px);
+      z-index: 26;
+      display: none;
+      flex-direction: column;
+      padding: 10px 12px;
+      gap: 8px;
+      overflow-y: auto;
+    }
+    .vol-modal.open { display: flex; }
+    .vol-card {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(236, 228, 216, 0.14);
+      border-radius: 9px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .vol-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: var(--ink);
+    }
+    .vol-card-val {
+      font-variant-numeric: tabular-nums;
+      color: var(--amber);
+      font-weight: 600;
+      font-size: 11.5px;
+    }
+    .vol-slider-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .vol-slider-row input[type="range"] {
+      flex: 1;
+      width: 100%;
+      height: 6px;
+    }
+    .vol-slider-row input[type="range"]::-webkit-slider-thumb {
+      width: 18px;
+      height: 18px;
+    }
+    .vol-step-btn {
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(236, 228, 216, 0.22);
+      color: var(--ink);
+      border-radius: 6px;
+      padding: 3px 7px;
+      font-size: 10px;
+      line-height: 1.2;
+      cursor: pointer;
+      min-width: 28px;
+      text-align: center;
+    }
+    .vol-step-btn:active {
+      background: rgba(230, 184, 125, 0.22);
+      border-color: var(--amber);
+      color: var(--amber);
+    }
+    .vol-presets {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      margin-top: 2px;
+    }
+    .vol-presets .chip-mini {
+      flex: 1;
+      text-align: center;
+      padding: 5px 6px;
     }
 
     .chip-mini {
@@ -452,6 +540,64 @@
           <div class="chapter-list" id="chapterList"></div>
         </div>
 
+        <div class="vol-modal" id="volModal" aria-label="音量詳細ミキサー">
+          <div class="chapter-modal-head">
+            <span>🎛️ 音量の詳細設定</span>
+            <button class="chip-mini" id="btnCloseVol" type="button" aria-label="音量設定を閉じる">閉じる</button>
+          </div>
+
+          <div class="vol-card">
+            <div class="vol-card-top">
+              <span>🎚️ 全体の音量（マスター）</span>
+              <span class="vol-card-val" id="valMaster">100%</span>
+            </div>
+            <div class="vol-slider-row">
+              <button class="vol-step-btn" type="button" data-vol-target="master" data-vol-delta="-5">-5</button>
+              <button class="vol-step-btn" type="button" data-vol-target="master" data-vol-delta="-1">-1</button>
+              <input type="range" id="masterSlider" min="0" max="100" step="1" value="100" aria-label="全体の音量" />
+              <button class="vol-step-btn" type="button" data-vol-target="master" data-vol-delta="1">+1</button>
+              <button class="vol-step-btn" type="button" data-vol-target="master" data-vol-delta="5">+5</button>
+            </div>
+          </div>
+
+          <div class="vol-card">
+            <div class="vol-card-top">
+              <span>🎵 BGM 音量</span>
+              <span class="vol-card-val" id="valBgm">65%</span>
+            </div>
+            <div class="vol-slider-row">
+              <button class="vol-step-btn" type="button" data-vol-target="bgm" data-vol-delta="-5">-5</button>
+              <button class="vol-step-btn" type="button" data-vol-target="bgm" data-vol-delta="-1">-1</button>
+              <input type="range" id="bgmDetailSlider" min="0" max="100" step="1" value="65" aria-label="BGMの音量" />
+              <button class="vol-step-btn" type="button" data-vol-target="bgm" data-vol-delta="1">+1</button>
+              <button class="vol-step-btn" type="button" data-vol-target="bgm" data-vol-delta="5">+5</button>
+            </div>
+          </div>
+
+          <div class="vol-card">
+            <div class="vol-card-top">
+              <span>💬 文字送り音（8bit）</span>
+              <div style="display:flex; gap:6px; align-items:center;">
+                <button class="chip-mini" id="btnTestSfx" type="button" aria-label="文字送り音を試し鳴らし">♪ 試聴</button>
+                <span class="vol-card-val" id="valSfx">50%</span>
+              </div>
+            </div>
+            <div class="vol-slider-row">
+              <button class="vol-step-btn" type="button" data-vol-target="sfx" data-vol-delta="-5">-5</button>
+              <button class="vol-step-btn" type="button" data-vol-target="sfx" data-vol-delta="-1">-1</button>
+              <input type="range" id="sfxSlider" min="0" max="100" step="1" value="50" aria-label="文字送り音の音量" />
+              <button class="vol-step-btn" type="button" data-vol-target="sfx" data-vol-delta="1">+1</button>
+              <button class="vol-step-btn" type="button" data-vol-target="sfx" data-vol-delta="5">+5</button>
+            </div>
+          </div>
+
+          <div class="vol-presets">
+            <button class="chip-mini" type="button" id="presetSleep">🌙 深夜 (20%)</button>
+            <button class="chip-mini" type="button" id="presetNormal">✨ 標準 (65%)</button>
+            <button class="chip-mini" type="button" id="presetMute">🔇 消音 (0%)</button>
+          </div>
+        </div>
+
         <div class="power-overlay" id="powerOverlay">
           <div class="power-title">夜更けの忘れもの</div>
           <div class="power-sub" id="powerSub">YORU-FUKE POCKET<br>タップして電源を入れる · 子どもの頃の記憶を巡る旅</div>
@@ -507,8 +653,9 @@
         <button class="sys-btn" id="btnStart" type="button" aria-label="スリープタイマー切り替え">START: タイマー</button>
       </div>
       <div class="vol-wrap">
-        <span>VOL</span>
-        <input type="range" id="volSlider" min="0" max="1" step="0.02" value="0.65" aria-label="音量" />
+        <button class="chip-mini" id="btnOpenVol" type="button" aria-label="音量の詳細設定を開く" style="padding:2px 6px; font-size:9px;">🎛️ 詳細</button>
+        <input type="range" id="volSlider" min="0" max="100" step="1" value="65" aria-label="BGM音量" />
+        <span class="vol-pct-pill" id="volPctLabel">65%</span>
       </div>
     </div>
   </div>
@@ -5827,6 +5974,87 @@
       let visitedDetours = {};
       let pendingSave = null;
 
+      const VOL_SAVE_KEY = "yorufuke_pocket_vol_v1";
+      let volState = { master: 100, bgm: 65, sfx: 50 };
+      let bgmCtx = null;
+      let bgmGain = null;
+      let bgmSourceReady = false;
+      let bgmWebAudioBroken = false;
+
+      function loadVolState() {
+        try {
+          const raw = localStorage.getItem(VOL_SAVE_KEY);
+          if (raw) {
+            const v = JSON.parse(raw);
+            if (typeof v.master === "number") volState.master = Math.max(0, Math.min(100, Math.round(v.master)));
+            if (typeof v.bgm === "number") volState.bgm = Math.max(0, Math.min(100, Math.round(v.bgm)));
+            if (typeof v.sfx === "number") volState.sfx = Math.max(0, Math.min(100, Math.round(v.sfx)));
+          }
+        } catch (e) {}
+      }
+      loadVolState();
+
+      function saveVolState() {
+        try { localStorage.setItem(VOL_SAVE_KEY, JSON.stringify(volState)); } catch (e) {}
+      }
+
+      function curveGain(pct) {
+        const n = Math.max(0, Math.min(100, pct)) / 100;
+        if (n <= 0) return 0;
+        return Math.pow(n, 1.8);
+      }
+
+      function ensureBgmAudioGraph() {
+        if (bgmSourceReady || bgmWebAudioBroken) {
+          if (bgmCtx && bgmCtx.state === "suspended") bgmCtx.resume().catch(() => {});
+          return;
+        }
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) { bgmWebAudioBroken = true; return; }
+          if (!bgmCtx) bgmCtx = new AC();
+          if (bgmCtx.state === "suspended") bgmCtx.resume().catch(() => {});
+          const src = bgmCtx.createMediaElementSource(bgm);
+          bgmGain = bgmCtx.createGain();
+          src.connect(bgmGain);
+          bgmGain.connect(bgmCtx.destination);
+          bgmSourceReady = true;
+          applyAllVolumes();
+        } catch (e) {
+          bgmWebAudioBroken = true;
+        }
+      }
+
+      function applyAllVolumes() {
+        const effBgm = curveGain(volState.master) * curveGain(volState.bgm);
+        if (bgmSourceReady && bgmGain && bgmCtx) {
+          try {
+            bgmGain.gain.setTargetAtTime(effBgm, bgmCtx.currentTime, 0.02);
+            bgm.volume = 1;
+          } catch (e) {
+            bgm.volume = effBgm;
+          }
+        } else {
+          bgm.volume = effBgm;
+        }
+        const mEl = document.getElementById("masterSlider");
+        const bEl = document.getElementById("bgmDetailSlider");
+        const sEl = document.getElementById("sfxSlider");
+        const vEl = document.getElementById("volSlider");
+        if (mEl) mEl.value = String(volState.master);
+        if (bEl) bEl.value = String(volState.bgm);
+        if (sEl) sEl.value = String(volState.sfx);
+        if (vEl) vEl.value = String(volState.bgm);
+        const vm = document.getElementById("valMaster");
+        const vb = document.getElementById("valBgm");
+        const vs = document.getElementById("valSfx");
+        const vp = document.getElementById("volPctLabel");
+        if (vm) vm.textContent = `${volState.master}%`;
+        if (vb) vb.textContent = `${volState.bgm}%`;
+        if (vs) vs.textContent = `${volState.sfx}%`;
+        if (vp) vp.textContent = `${volState.bgm}%`;
+      }
+
       function saveProgress() {
         if (!powered) return;
         try {
@@ -5834,7 +6062,7 @@
             worldIdx,
             storyStep,
             trackIdx,
-            vol: document.getElementById("volSlider").value,
+            vol: volState.bgm,
             visitedDetours
           }));
         } catch (e) {}
@@ -5847,8 +6075,11 @@
       let sfxCtx = null;
       let typeTimer = null;
 
-      function play8bitBlip(freq = 660, dur = 0.032, vol = 0.045) {
-        if (!textSfxOn) return;
+      function play8bitBlip(freq = 660, dur = 0.032, baseVol = 0.06, forceTest = false) {
+        if (!textSfxOn && !forceTest) return;
+        const effSfx = curveGain(volState.master) * curveGain(volState.sfx);
+        if (effSfx <= 0.0001) return;
+        const peak = Math.max(0.0015, baseVol * effSfx);
         try {
           if (!sfxCtx) sfxCtx = new (window.AudioContext || window.webkitAudioContext)();
           if (sfxCtx.state === "suspended") sfxCtx.resume();
@@ -5856,8 +6087,8 @@
           const gain = sfxCtx.createGain();
           osc.type = "square";
           osc.frequency.setValueAtTime(freq, sfxCtx.currentTime);
-          gain.gain.setValueAtTime(vol, sfxCtx.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.001, sfxCtx.currentTime + dur);
+          gain.gain.setValueAtTime(peak, sfxCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.0005, sfxCtx.currentTime + dur);
           osc.connect(gain);
           gain.connect(sfxCtx.destination);
           osc.start();
@@ -5911,9 +6142,10 @@
       function loadTrack(idx, autoPlay) {
         trackIdx = (idx + TRACKS.length) % TRACKS.length;
         bgm.src = TRACKS[trackIdx].src;
-        bgm.volume = parseFloat(document.getElementById("volSlider").value);
+        applyAllVolumes();
         bgmTitle.textContent = TRACKS[trackIdx].title;
         if (autoPlay) {
+          ensureBgmAudioGraph();
           playing = true;
           bgm.play().catch(() => {});
         }
@@ -6061,8 +6293,11 @@
         if (useSave && pendingSave) {
           const s = pendingSave;
           if (typeof s.vol !== "undefined") {
-            document.getElementById("volSlider").value = s.vol;
-            bgm.volume = parseFloat(s.vol);
+            const parsed = parseFloat(s.vol);
+            if (!Number.isNaN(parsed)) {
+              volState.bgm = parsed <= 1 ? Math.round(parsed * 100) : Math.round(parsed);
+              applyAllVolumes();
+            }
           }
           if (s.visitedDetours) visitedDetours = s.visitedDetours;
           const t = typeof s.trackIdx === "number" ? s.trackIdx : (WORLDS[s.worldIdx]?.bgmIndex || 0);
@@ -6119,7 +6354,7 @@
       document.getElementById("btnB").addEventListener("click", () => {
         powerOn();
         if (playing) { bgm.pause(); playing = false; }
-        else { bgm.play().catch(() => {}); playing = true; }
+        else { ensureBgmAudioGraph(); bgm.play().catch(() => {}); playing = true; }
       });
 
       const chapterModal = document.getElementById("chapterModal");
@@ -6190,9 +6425,60 @@
         timerLabel.textContent = timerLeft === 0 ? "∞" : `${Math.round(timerLeft / 60)}m`;
       });
 
+      function setVolChannel(key, val) {
+        volState[key] = Math.max(0, Math.min(100, Math.round(val)));
+        ensureBgmAudioGraph();
+        applyAllVolumes();
+        saveVolState();
+        saveProgress();
+      }
+
       document.getElementById("volSlider").addEventListener("input", (e) => {
-        bgm.volume = parseFloat(e.target.value);
+        setVolChannel("bgm", parseFloat(e.target.value));
       });
+      document.getElementById("masterSlider").addEventListener("input", (e) => {
+        setVolChannel("master", parseFloat(e.target.value));
+      });
+      document.getElementById("bgmDetailSlider").addEventListener("input", (e) => {
+        setVolChannel("bgm", parseFloat(e.target.value));
+      });
+      document.getElementById("sfxSlider").addEventListener("input", (e) => {
+        setVolChannel("sfx", parseFloat(e.target.value));
+      });
+
+      document.querySelectorAll("[data-vol-target]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const target = btn.getAttribute("data-vol-target");
+          const delta = parseInt(btn.getAttribute("data-vol-delta"), 10);
+          setVolChannel(target, volState[target] + delta);
+        });
+      });
+
+      const volModal = document.getElementById("volModal");
+      document.getElementById("btnOpenVol").addEventListener("click", () => {
+        chapterModal.classList.remove("open");
+        volModal.classList.toggle("open");
+      });
+      document.getElementById("btnCloseVol").addEventListener("click", () => {
+        volModal.classList.remove("open");
+      });
+      document.getElementById("btnTestSfx").addEventListener("click", () => {
+        play8bitBlip(660, 0.04, 0.06, true);
+        setTimeout(() => play8bitBlip(780, 0.04, 0.06, true), 70);
+      });
+      document.getElementById("presetSleep").addEventListener("click", () => {
+        volState.master = 100; volState.bgm = 20; volState.sfx = 25;
+        ensureBgmAudioGraph(); applyAllVolumes(); saveVolState(); saveProgress();
+      });
+      document.getElementById("presetNormal").addEventListener("click", () => {
+        volState.master = 100; volState.bgm = 65; volState.sfx = 50;
+        ensureBgmAudioGraph(); applyAllVolumes(); saveVolState(); saveProgress();
+      });
+      document.getElementById("presetMute").addEventListener("click", () => {
+        volState.master = 0;
+        ensureBgmAudioGraph(); applyAllVolumes(); saveVolState(); saveProgress();
+      });
+      applyAllVolumes();
 
       // Prevent iOS long-press / double-tap selection menu on controls
       ["gesturestart", "gesturechange", "gestureend"].forEach((ev) => {
