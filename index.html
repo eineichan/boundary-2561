@@ -6664,11 +6664,19 @@
           const sky = ["#181226", "#2c1b36", "#582c42", "#9e494f", "#d78159"];
           sky.forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(0, i * 24, 240, 25); });
           ctx.fillStyle = "#f4cb80"; ctx.fillRect(92, 68, 16, 16);
-          // Iron bridge (112..172)
+          // Full-span railway viaduct & red iron bridge across the river (x=0..240)
+          ctx.fillStyle = "#3b2330";
+          ctx.fillRect(0, 82, 240, 3);
+          ctx.fillRect(0, 86, 240, 2);
+          [18, 56, 214].forEach(px => ctx.fillRect(px, 85, 5, 35));
           ctx.fillStyle = "#7a232e";
-          ctx.fillRect(108, 82, 68, 4);
-          ctx.fillRect(108, 88, 68, 2);
-          [114, 130, 146, 162].forEach(bx => ctx.fillRect(bx, 86, 4, 34));
+          ctx.fillRect(96, 82, 86, 4);
+          ctx.fillRect(96, 87, 86, 2);
+          ctx.fillRect(96, 73, 86, 2);
+          [96, 114, 132, 150, 168, 178].forEach(bx => {
+            ctx.fillRect(bx, 73, 3, 14);
+            ctx.fillRect(bx, 87, 4, 33);
+          });
           // Moving evening train on bridge (passes gently once every ~40 seconds)
           const tx = ((tick * 0.85) % 2200) - 40;
           if (tx < 245) {
