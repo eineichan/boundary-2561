@@ -5994,10 +5994,36 @@
 
       const VOL_SAVE_KEY = "yorufuke_pocket_vol_v1";
       let volState = { master: 100, bgm: 65, sfx: 50 };
-      let bgmCtx = null;
+
+      // Unified single AudioContext for both BGM (AudioBufferSource) and 8-bit SFX
+      let sharedCtx = null;
       let bgmGain = null;
-      let bgmSourceReady = false;
-      let bgmWebAudioBroken = false;
+      let sfxGain = null;
+      let bgmBufferSource = null;
+      let bgmBufferCache = {};
+      let bgmLoadToken = 0;
+      let useFallbackElement = false;
+
+      function getSharedCtx() {
+        if (!sharedCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          sharedCtx = new AC();
+          bgmGain = sharedCtx.createGain();
+          sfxGain = sharedCtx.createGain();
+          bgmGain.connect(sharedCtx.destination);
+          sfxGain.connect(sharedCtx.destination);
+          sharedCtx.addEventListener("statechange", () => {
+            if (sharedCtx && sharedCtx.state === "interrupted") {
+              sharedCtx.resume().catch(() => {});
+            }
+          });
+        }
+        if (sharedCtx.state === "suspended" || sharedCtx.state === "interrupted") {
+          sharedCtx.resume().catch(() => {});
+        }
+        return sharedCtx;
+      }
 
       function loadVolState() {
         try {
@@ -6023,36 +6049,27 @@
       }
 
       function ensureBgmAudioGraph() {
-        if (bgmSourceReady || bgmWebAudioBroken) {
-          if (bgmCtx && bgmCtx.state === "suspended") bgmCtx.resume().catch(() => {});
-          return;
-        }
-        try {
-          const AC = window.AudioContext || window.webkitAudioContext;
-          if (!AC) { bgmWebAudioBroken = true; return; }
-          if (!bgmCtx) bgmCtx = new AC();
-          if (bgmCtx.state === "suspended") bgmCtx.resume().catch(() => {});
-          const src = bgmCtx.createMediaElementSource(bgm);
-          bgmGain = bgmCtx.createGain();
-          src.connect(bgmGain);
-          bgmGain.connect(bgmCtx.destination);
-          bgmSourceReady = true;
-          applyAllVolumes();
-        } catch (e) {
-          bgmWebAudioBroken = true;
-        }
+        getSharedCtx();
       }
 
       function applyAllVolumes() {
         const effBgm = curveGain(volState.master) * curveGain(volState.bgm);
-        if (bgmSourceReady && bgmGain && bgmCtx) {
+        const effSfx = curveGain(volState.master) * curveGain(volState.sfx);
+        if (sharedCtx && bgmGain) {
           try {
-            bgmGain.gain.setTargetAtTime(effBgm, bgmCtx.currentTime, 0.02);
-            bgm.volume = 1;
+            bgmGain.gain.setTargetAtTime(playing ? effBgm : 0, sharedCtx.currentTime, 0.025);
           } catch (e) {
-            bgm.volume = effBgm;
+            bgmGain.gain.value = playing ? effBgm : 0;
           }
-        } else {
+        }
+        if (sharedCtx && sfxGain) {
+          try {
+            sfxGain.gain.setTargetAtTime(effSfx, sharedCtx.currentTime, 0.02);
+          } catch (e) {
+            sfxGain.gain.value = effSfx;
+          }
+        }
+        if (useFallbackElement) {
           bgm.volume = effBgm;
         }
         const mEl = document.getElementById("masterSlider");
@@ -6073,6 +6090,71 @@
         if (vp) vp.textContent = `${volState.bgm}%`;
       }
 
+      function stopBgmBuffer() {
+        if (bgmBufferSource) {
+          try { bgmBufferSource.stop(); } catch (e) {}
+          try { bgmBufferSource.disconnect(); } catch (e) {}
+          bgmBufferSource = null;
+        }
+      }
+
+      async function playTrackWebAudio(srcUrl, token) {
+        const ac = getSharedCtx();
+        if (!ac || !bgmGain) {
+          useFallbackElement = true;
+          bgm.src = srcUrl;
+          bgm.volume = curveGain(volState.master) * curveGain(volState.bgm);
+          bgm.play().catch(() => {});
+          return;
+        }
+        try {
+          let buf = bgmBufferCache[srcUrl];
+          if (!buf) {
+            const res = await fetch(srcUrl);
+            if (!res.ok) throw new Error("fetch failed");
+            const arr = await res.arrayBuffer();
+            if (token !== bgmLoadToken || !playing) return;
+            buf = await ac.decodeAudioData(arr);
+            bgmBufferCache[srcUrl] = buf;
+          }
+          if (token !== bgmLoadToken || !playing) return;
+          stopBgmBuffer();
+          bgm.pause();
+          const node = ac.createBufferSource();
+          node.buffer = buf;
+          node.loop = true;
+          node.connect(bgmGain);
+          node.start(0);
+          bgmBufferSource = node;
+          useFallbackElement = false;
+          applyAllVolumes();
+        } catch (e) {
+          if (token !== bgmLoadToken || !playing) return;
+          useFallbackElement = true;
+          bgm.src = srcUrl;
+          bgm.volume = curveGain(volState.master) * curveGain(volState.bgm);
+          bgm.play().catch(() => {});
+        }
+      }
+
+      function pauseAllBgm() {
+        playing = false;
+        stopBgmBuffer();
+        bgm.pause();
+        applyAllVolumes();
+      }
+
+      function resumeAllBgm() {
+        playing = true;
+        getSharedCtx();
+        if (useFallbackElement) {
+          bgm.play().catch(() => {});
+          applyAllVolumes();
+        } else {
+          loadTrack(trackIdx, true);
+        }
+      }
+
       function saveProgress() {
         if (!powered) return;
         try {
@@ -6090,27 +6172,30 @@
       let endingShown = false;
       let autoPlayMode = false;
       let textSfxOn = false;
-      let sfxCtx = null;
       let typeTimer = null;
 
       function play8bitBlip(freq = 660, dur = 0.032, baseVol = 0.06, forceTest = false) {
         if (!textSfxOn && !forceTest) return;
         const effSfx = curveGain(volState.master) * curveGain(volState.sfx);
         if (effSfx <= 0.0001) return;
-        const peak = Math.max(0.0015, baseVol * effSfx);
         try {
-          if (!sfxCtx) sfxCtx = new (window.AudioContext || window.webkitAudioContext)();
-          if (sfxCtx.state === "suspended") sfxCtx.resume();
-          const osc = sfxCtx.createOscillator();
-          const gain = sfxCtx.createGain();
+          const ac = getSharedCtx();
+          if (!ac || !sfxGain) return;
+          const now = ac.currentTime;
+          const osc = ac.createOscillator();
+          const env = ac.createGain();
           osc.type = "square";
-          osc.frequency.setValueAtTime(freq, sfxCtx.currentTime);
-          gain.gain.setValueAtTime(peak, sfxCtx.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.0005, sfxCtx.currentTime + dur);
-          osc.connect(gain);
-          gain.connect(sfxCtx.destination);
-          osc.start();
-          osc.stop(sfxCtx.currentTime + dur);
+          osc.frequency.setValueAtTime(freq, now);
+          env.gain.setValueAtTime(baseVol, now);
+          env.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+          osc.connect(env);
+          env.connect(sfxGain);
+          osc.onended = () => {
+            try { osc.disconnect(); } catch (e) {}
+            try { env.disconnect(); } catch (e) {}
+          };
+          osc.start(now);
+          osc.stop(now + dur + 0.005);
         } catch (e) {}
       }
 
@@ -6120,12 +6205,13 @@
           dialogText.textContent = fullText;
           return;
         }
+        getSharedCtx();
         dialogText.textContent = "";
         let idx = 0;
         typeTimer = setInterval(() => {
           idx += 2;
           dialogText.textContent = fullText.slice(0, idx);
-          if (idx % 4 === 2) play8bitBlip(580 + (idx % 3) * 45, 0.026, 0.035);
+          if (idx % 4 === 2) play8bitBlip(580 + (idx % 3) * 45, 0.026, 0.04);
           if (idx >= fullText.length) {
             clearInterval(typeTimer);
             typeTimer = null;
@@ -6159,13 +6245,15 @@
 
       function loadTrack(idx, autoPlay) {
         trackIdx = (idx + TRACKS.length) % TRACKS.length;
-        bgm.src = TRACKS[trackIdx].src;
-        applyAllVolumes();
+        const targetSrc = TRACKS[trackIdx].src;
         bgmTitle.textContent = TRACKS[trackIdx].title;
+        bgmLoadToken++;
+        const tok = bgmLoadToken;
         if (autoPlay) {
-          ensureBgmAudioGraph();
           playing = true;
-          bgm.play().catch(() => {});
+          playTrackWebAudio(targetSrc, tok);
+        } else {
+          pauseAllBgm();
         }
       }
 
@@ -6371,8 +6459,8 @@
 
       document.getElementById("btnB").addEventListener("click", () => {
         powerOn();
-        if (playing) { bgm.pause(); playing = false; }
-        else { ensureBgmAudioGraph(); bgm.play().catch(() => {}); playing = true; }
+        if (playing) { pauseAllBgm(); }
+        else { resumeAllBgm(); }
       });
 
       const chapterModal = document.getElementById("chapterModal");
@@ -6413,8 +6501,11 @@
         textSfxOn = !textSfxOn;
         btnSfx.classList.toggle("active", textSfxOn);
         btnSfx.textContent = textSfxOn ? "🔊 文字音" : "🔇 文字音";
-        if (textSfxOn) play8bitBlip(784, 0.05, 0.05);
+        getSharedCtx();
+        if (textSfxOn) play8bitBlip(784, 0.05, 0.05, true);
       });
+      // Keep shared AudioContext awake on any tap/pointer interaction
+      document.addEventListener("pointerdown", () => { if (powered) getSharedCtx(); }, { passive: true });
 
       const btnFontSize = document.getElementById("btnFontSize");
       btnFontSize.addEventListener("click", () => {
@@ -6536,7 +6627,7 @@
           timerLeft--;
           const m = Math.floor(timerLeft / 60), s = timerLeft % 60;
           timerLabel.textContent = `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
-          if (timerLeft <= 0) { bgm.pause(); playing = false; timerLabel.textContent = "END"; }
+          if (timerLeft <= 0) { pauseAllBgm(); timerLabel.textContent = "END"; }
         }
       }, 1000);
 
