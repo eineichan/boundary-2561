@@ -414,7 +414,7 @@
       opacity: 0.85;
     }
     body.bgm-vol-locked .vol-note { display: block; }
-    body.bgm-vol-locked .bgm-vol-ctl { opacity: 0.4; pointer-events: none; }
+    body.bgm-vol-locked .bgm-vol-ctl { display: none !important; }
     .vol-slider-row {
       display: flex;
       align-items: center;
@@ -575,7 +575,7 @@
             <button class="chip-mini" id="btnCloseVol" type="button" aria-label="音量設定を閉じる">閉じる</button>
           </div>
 
-          <div class="vol-card">
+          <div class="vol-card bgm-vol-ctl">
             <div class="vol-card-top">
               <span>🎚️ 全体の音量（マスター）</span>
               <span class="vol-card-val" id="valMaster">100%</span>
@@ -592,7 +592,7 @@
           <div class="vol-card">
             <div class="vol-card-top">
               <span>🎵 BGM 音量</span>
-              <span class="vol-card-val" id="valBgm">65%</span>
+              <span class="vol-card-val bgm-vol-ctl" id="valBgm">65%</span>
             </div>
             <div class="vol-slider-row bgm-vol-ctl">
               <button class="vol-step-btn" type="button" data-vol-target="bgm" data-vol-delta="-5">-5</button>
@@ -601,7 +601,7 @@
               <button class="vol-step-btn" type="button" data-vol-target="bgm" data-vol-delta="1">+1</button>
               <button class="vol-step-btn" type="button" data-vol-target="bgm" data-vol-delta="5">+5</button>
             </div>
-            <div class="vol-note">iPhone・iPad ではブラウザの制限で、BGM の音量はページからは変えられません。BGM は本体の音量ボタンで調整し、ここでは文字送り音の大きさでバランスを取ってください（🔇 消音 は効きます）。</div>
+            <div class="vol-note">iPhone・iPad では BGM の音量は本体の音量ボタンで調整してください（ブラウザの制限でページからは変えられません）。</div>
           </div>
 
           <div class="vol-card">
@@ -6083,7 +6083,15 @@
           return locked;
         } catch (e) { return false; }
       })();
-      if (bgmVolLocked) document.body.classList.add("bgm-vol-locked");
+      if (bgmVolLocked) {
+        document.body.classList.add("bgm-vol-locked");
+        const ps = document.getElementById("presetSleep");
+        const pn = document.getElementById("presetNormal");
+        if (ps) ps.textContent = "🌙 深夜";
+        if (pn) pn.textContent = "✨ 標準";
+        const pm = document.getElementById("presetMute");
+        if (pm) pm.textContent = "🔇 消音";
+      }
 
       function ensureBgmAudioGraph() {
         // BGM is a plain <audio>; only touch Web Audio when text SFX are on,
