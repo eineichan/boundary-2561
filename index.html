@@ -6003,6 +6003,13 @@
       let sfxGain = null;
       let sfxUnlocked = false;
 
+      // iOS 17+ Safari: put the whole page on the "playback" audio session so the
+      // Web Audio text blips share it with the <audio> BGM instead of interrupting it
+      // (and both keep playing even with the silent switch on).
+      try {
+        if (navigator.audioSession) navigator.audioSession.type = "playback";
+      } catch (e) {}
+
       function getSharedCtx(unlockNow = false) {
         if (!sfxCtx) {
           const AC = window.AudioContext || window.webkitAudioContext;
@@ -6056,7 +6063,9 @@
       }
 
       function ensureBgmAudioGraph() {
-        getSharedCtx(true);
+        // BGM is a plain <audio>; only touch Web Audio when text SFX are on,
+        // so an idle AudioContext never competes with the BGM for the audio session.
+        if (textSfxOn || sfxCtx) getSharedCtx(true);
       }
 
       function applyAllVolumes() {
@@ -6094,6 +6103,18 @@
         bgm.pause();
       }
 
+      // If the OS/browser pauses the BGM on its own (e.g. iOS audio-session switch
+      // when a text blip starts), quietly start it again.
+      let bgmRecoverTimer = null;
+      bgm.addEventListener("pause", () => {
+        if (!playing || document.hidden) return;
+        if (bgmRecoverTimer) clearTimeout(bgmRecoverTimer);
+        bgmRecoverTimer = setTimeout(() => {
+          bgmRecoverTimer = null;
+          if (playing && bgm.paused && !document.hidden) bgm.play().catch(() => {});
+        }, 120);
+      });
+
       function resumeAllBgm() {
         playing = true;
         applyAllVolumes();
@@ -6119,47 +6140,44 @@
       let textSfxOn = false;
       let typeTimer = null;
 
-      function play8bitBlip(freq = 660, dur = 0.032, baseVol = 0.06, forceTest = false) {
+      // Text blip: a short, soft triangle "tick" above the BGM register.
+      // The BGM itself is 8bit square-wave, so square blips in the 580-670Hz range
+      // landed right on its melody and clashed; this timbre stays out of its way.
+      function play8bitBlip(freq = 1320, dur = 0.022, baseVol = 0.05, forceTest = false) {
         if (!textSfxOn && !forceTest) return;
         const effSfx = curveGain(volState.master) * curveGain(volState.sfx);
         if (effSfx <= 0.0001) return;
+        const fire = (ac) => {
+          try {
+            const now = ac.currentTime;
+            const osc = ac.createOscillator();
+            const lp = ac.createBiquadFilter();
+            const env = ac.createGain();
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(freq, now);
+            lp.type = "lowpass";
+            lp.frequency.setValueAtTime(3200, now);
+            env.gain.setValueAtTime(0.0001, now);
+            env.gain.linearRampToValueAtTime(baseVol, now + 0.003);
+            env.gain.exponentialRampToValueAtTime(0.0005, now + dur);
+            osc.connect(lp);
+            lp.connect(env);
+            env.connect(sfxGain);
+            osc.onended = () => {
+              try { osc.disconnect(); lp.disconnect(); env.disconnect(); } catch (e) {}
+            };
+            osc.start(now);
+            osc.stop(now + dur + 0.01);
+          } catch (e) {}
+        };
         try {
           const ac = getSharedCtx(true);
           if (!ac || !sfxGain) return;
           if (ac.state !== "running") {
-            ac.resume().then(() => {
-              try {
-                const now = ac.currentTime;
-                const osc = ac.createOscillator();
-                const env = ac.createGain();
-                osc.type = "square";
-                osc.frequency.setValueAtTime(freq, now);
-                env.gain.setValueAtTime(baseVol, now);
-                env.gain.exponentialRampToValueAtTime(0.0008, now + dur);
-                osc.connect(env);
-                env.connect(sfxGain);
-                osc.onended = () => { try { osc.disconnect(); env.disconnect(); } catch (e) {} };
-                osc.start(now);
-                osc.stop(now + dur + 0.005);
-              } catch (e) {}
-            }).catch(() => {});
+            ac.resume().then(() => fire(ac)).catch(() => {});
             return;
           }
-          const now = ac.currentTime;
-          const osc = ac.createOscillator();
-          const env = ac.createGain();
-          osc.type = "square";
-          osc.frequency.setValueAtTime(freq, now);
-          env.gain.setValueAtTime(baseVol, now);
-          env.gain.exponentialRampToValueAtTime(0.0008, now + dur);
-          osc.connect(env);
-          env.connect(sfxGain);
-          osc.onended = () => {
-            try { osc.disconnect(); } catch (e) {}
-            try { env.disconnect(); } catch (e) {}
-          };
-          osc.start(now);
-          osc.stop(now + dur + 0.005);
+          fire(ac);
         } catch (e) {}
       }
 
@@ -6175,7 +6193,7 @@
         typeTimer = setInterval(() => {
           idx += 2;
           dialogText.textContent = fullText.slice(0, idx);
-          if (idx % 4 === 2) play8bitBlip(580 + (idx % 3) * 45, 0.026, 0.04);
+          if (idx % 4 === 2) play8bitBlip(idx % 8 === 2 ? 1320 : 1480, 0.02, 0.035);
           if (idx >= fullText.length) {
             clearInterval(typeTimer);
             typeTimer = null;
@@ -6481,10 +6499,10 @@
         textSfxOn = !textSfxOn;
         btnSfx.classList.toggle("active", textSfxOn);
         btnSfx.textContent = textSfxOn ? "🔊 文字音" : "🔇 文字音";
-        if (textSfxOn) { getSharedCtx(true); play8bitBlip(784, 0.05, 0.05, true); }
+        if (textSfxOn) { getSharedCtx(true); play8bitBlip(1320, 0.03, 0.05, true); }
       });
       // Keep shared AudioContext awake on any tap/pointer interaction
-      document.addEventListener("pointerdown", () => { if (powered) getSharedCtx(); }, { passive: true });
+      document.addEventListener("pointerdown", () => { if (powered && textSfxOn) getSharedCtx(); }, { passive: true });
 
       const btnFontSize = document.getElementById("btnFontSize");
       btnFontSize.addEventListener("click", () => {
@@ -6551,8 +6569,8 @@
         volModal.classList.remove("open");
       });
       document.getElementById("btnTestSfx").addEventListener("click", () => {
-        play8bitBlip(660, 0.04, 0.06, true);
-        setTimeout(() => play8bitBlip(780, 0.04, 0.06, true), 70);
+        play8bitBlip(1320, 0.03, 0.05, true);
+        setTimeout(() => play8bitBlip(1480, 0.03, 0.05, true), 70);
       });
       document.getElementById("presetSleep").addEventListener("click", () => {
         volState.master = 100; volState.bgm = 20; volState.sfx = 25;
