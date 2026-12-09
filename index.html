@@ -406,6 +406,15 @@
       font-weight: 700;
       font-size: 13px;
     }
+    .vol-note {
+      display: none;
+      font-size: 11px;
+      line-height: 1.5;
+      color: #d8cfe6;
+      opacity: 0.85;
+    }
+    body.bgm-vol-locked .vol-note { display: block; }
+    body.bgm-vol-locked .bgm-vol-ctl { opacity: 0.4; pointer-events: none; }
     .vol-slider-row {
       display: flex;
       align-items: center;
@@ -585,13 +594,14 @@
               <span>🎵 BGM 音量</span>
               <span class="vol-card-val" id="valBgm">65%</span>
             </div>
-            <div class="vol-slider-row">
+            <div class="vol-slider-row bgm-vol-ctl">
               <button class="vol-step-btn" type="button" data-vol-target="bgm" data-vol-delta="-5">-5</button>
               <button class="vol-step-btn" type="button" data-vol-target="bgm" data-vol-delta="-1">-1</button>
               <input type="range" id="bgmDetailSlider" min="0" max="100" step="1" value="65" aria-label="BGMの音量" />
               <button class="vol-step-btn" type="button" data-vol-target="bgm" data-vol-delta="1">+1</button>
               <button class="vol-step-btn" type="button" data-vol-target="bgm" data-vol-delta="5">+5</button>
             </div>
+            <div class="vol-note">iPhone・iPad ではブラウザの制限で、BGM の音量はページからは変えられません。BGM は本体の音量ボタンで調整し、ここでは文字送り音の大きさでバランスを取ってください（🔇 消音 は効きます）。</div>
           </div>
 
           <div class="vol-card">
@@ -674,8 +684,8 @@
       </div>
       <div class="vol-wrap">
         <button class="chip-mini" id="btnOpenVol" type="button" aria-label="音量の詳細設定を開く" style="padding:6px 10px; font-size:11px; min-height:32px;">🎛️ 音量</button>
-        <input type="range" id="volSlider" min="0" max="100" step="1" value="65" aria-label="BGM音量" />
-        <span class="vol-pct-pill" id="volPctLabel">65%</span>
+        <input class="bgm-vol-ctl" type="range" id="volSlider" min="0" max="100" step="1" value="65" aria-label="BGM音量" />
+        <span class="vol-pct-pill bgm-vol-ctl" id="volPctLabel">65%</span>
       </div>
     </div>
   </div>
@@ -6016,6 +6026,7 @@
           if (!AC) return null;
           sfxCtx = new AC();
           sfxGain = sfxCtx.createGain();
+          sfxGain.gain.value = curveGain(volState.master) * curveGain(volState.sfx);
           sfxGain.connect(sfxCtx.destination);
           sfxCtx.addEventListener("statechange", () => {
             if (sfxCtx && sfxCtx.state === "interrupted") {
@@ -6059,8 +6070,20 @@
       function curveGain(pct) {
         const n = Math.max(0, Math.min(100, pct)) / 100;
         if (n <= 0) return 0;
-        return Math.pow(n, 1.8);
+        return Math.pow(n, 1.5);
       }
+
+      // iOS/iPadOS ignore HTMLMediaElement.volume (it always reads back 1).
+      const bgmVolLocked = (() => {
+        try {
+          const prev = bgm.volume;
+          bgm.volume = 0.5;
+          const locked = Math.abs(bgm.volume - 0.5) > 0.01;
+          bgm.volume = prev;
+          return locked;
+        } catch (e) { return false; }
+      })();
+      if (bgmVolLocked) document.body.classList.add("bgm-vol-locked");
 
       function ensureBgmAudioGraph() {
         // BGM is a plain <audio>; only touch Web Audio when text SFX are on,
@@ -6143,7 +6166,7 @@
       // Text blip: a short, soft triangle "tick" above the BGM register.
       // The BGM itself is 8bit square-wave, so square blips in the 580-670Hz range
       // landed right on its melody and clashed; this timbre stays out of its way.
-      function play8bitBlip(freq = 1320, dur = 0.022, baseVol = 0.05, forceTest = false) {
+      function play8bitBlip(freq = 1320, dur = 0.022, baseVol = 0.12, forceTest = false) {
         if (!textSfxOn && !forceTest) return;
         const effSfx = curveGain(volState.master) * curveGain(volState.sfx);
         if (effSfx <= 0.0001) return;
@@ -6193,7 +6216,7 @@
         typeTimer = setInterval(() => {
           idx += 2;
           dialogText.textContent = fullText.slice(0, idx);
-          if (idx % 4 === 2) play8bitBlip(idx % 8 === 2 ? 1320 : 1480, 0.02, 0.035);
+          if (idx % 4 === 2) play8bitBlip(idx % 8 === 2 ? 1320 : 1480, 0.02, 0.1);
           if (idx >= fullText.length) {
             clearInterval(typeTimer);
             typeTimer = null;
@@ -6499,7 +6522,7 @@
         textSfxOn = !textSfxOn;
         btnSfx.classList.toggle("active", textSfxOn);
         btnSfx.textContent = textSfxOn ? "🔊 文字音" : "🔇 文字音";
-        if (textSfxOn) { getSharedCtx(true); play8bitBlip(1320, 0.03, 0.05, true); }
+        if (textSfxOn) { getSharedCtx(true); play8bitBlip(1320, 0.03, 0.12, true); }
       });
       // Keep shared AudioContext awake on any tap/pointer interaction
       document.addEventListener("pointerdown", () => { if (powered && textSfxOn) getSharedCtx(); }, { passive: true });
@@ -6569,8 +6592,8 @@
         volModal.classList.remove("open");
       });
       document.getElementById("btnTestSfx").addEventListener("click", () => {
-        play8bitBlip(1320, 0.03, 0.05, true);
-        setTimeout(() => play8bitBlip(1480, 0.03, 0.05, true), 70);
+        play8bitBlip(1320, 0.03, 0.12, true);
+        setTimeout(() => play8bitBlip(1480, 0.03, 0.12, true), 70);
       });
       document.getElementById("presetSleep").addEventListener("click", () => {
         volState.master = 100; volState.bgm = 20; volState.sfx = 25;
