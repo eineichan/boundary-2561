@@ -474,6 +474,7 @@
         <div style="display:flex; gap:5px; align-items:center;">
           <button class="chip-mini" id="btnAuto" type="button" aria-label="自動送り切替">▶ オート</button>
           <button class="chip-mini" id="btnFontSize" type="button" aria-label="文字サイズ切替">文字: 中</button>
+          <button class="chip-mini" id="btnSfx" type="button" aria-label="文字送り効果音切替">🔇 文字音</button>
         </div>
         <span id="timerLabel">∞</span>
       </div>
@@ -5842,6 +5843,46 @@
       let storyPaused = false;
       let endingShown = false;
       let autoPlayMode = false;
+      let textSfxOn = false;
+      let sfxCtx = null;
+      let typeTimer = null;
+
+      function play8bitBlip(freq = 660, dur = 0.032, vol = 0.045) {
+        if (!textSfxOn) return;
+        try {
+          if (!sfxCtx) sfxCtx = new (window.AudioContext || window.webkitAudioContext)();
+          if (sfxCtx.state === "suspended") sfxCtx.resume();
+          const osc = sfxCtx.createOscillator();
+          const gain = sfxCtx.createGain();
+          osc.type = "square";
+          osc.frequency.setValueAtTime(freq, sfxCtx.currentTime);
+          gain.gain.setValueAtTime(vol, sfxCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, sfxCtx.currentTime + dur);
+          osc.connect(gain);
+          gain.connect(sfxCtx.destination);
+          osc.start();
+          osc.stop(sfxCtx.currentTime + dur);
+        } catch (e) {}
+      }
+
+      function renderDialogText(fullText) {
+        if (typeTimer) { clearInterval(typeTimer); typeTimer = null; }
+        if (!textSfxOn) {
+          dialogText.textContent = fullText;
+          return;
+        }
+        dialogText.textContent = "";
+        let idx = 0;
+        typeTimer = setInterval(() => {
+          idx += 2;
+          dialogText.textContent = fullText.slice(0, idx);
+          if (idx % 4 === 2) play8bitBlip(580 + (idx % 3) * 45, 0.026, 0.035);
+          if (idx >= fullText.length) {
+            clearInterval(typeTimer);
+            typeTimer = null;
+          }
+        }, 38);
+      }
       let autoTimer = null;
       let fontIdx = 1; // 0:sm, 1:md, 2:lg
       const FONT_CLASSES = ["size-sm", "size-md", "size-lg"];
@@ -5908,7 +5949,7 @@
         storyPaused = false;
         endingShown = false;
         dialogSpeaker.textContent = line.s;
-        dialogText.textContent = line.t;
+        renderDialogText(line.t);
         dialogHint.textContent = storyStep < lines.length - 1
           ? `Aボタンで次へ (${storyStep + 1}/${lines.length})`
           : (worldIdx < WORLDS.length - 1 ? `Aボタンで次の章へ (${storyStep + 1}/${lines.length})` : `Aボタンでエンディングへ (${storyStep + 1}/${lines.length})`);
@@ -5936,7 +5977,7 @@
         if (!d) return;
         const line = d.lines[detourStep];
         dialogSpeaker.textContent = line.s + " · " + d.label;
-        dialogText.textContent = line.t;
+        renderDialogText(line.t);
         dialogHint.textContent = `寄り道 (${detourStep + 1}/${d.lines.length}) · Aで次へ`;
         labelA.textContent = "次へ";
         dialogBox.classList.add("visible");
@@ -5946,7 +5987,7 @@
       function showEndingScreen() {
         endingShown = true;
         dialogSpeaker.textContent = "🌙 おわり";
-        dialogText.textContent = "今夜の記憶の旅はここまで。25時61分の世界は、あなたが眠たくなったらいつでもまた開きます。";
+        renderDialogText("今夜の記憶の旅はここまで。25時61分の世界は、あなたが眠たくなったらいつでもまた開きます。");
         dialogHint.textContent = "Aボタンで第1章へ戻る / Bボタンで音楽を聴く";
         labelA.textContent = "最初から";
         dialogBox.classList.add("visible");
@@ -6111,6 +6152,15 @@
         btnAuto.textContent = autoPlayMode ? "⏸ オート中" : "▶ オート";
         if (autoPlayMode) scheduleAuto();
         else if (autoTimer) clearTimeout(autoTimer);
+      });
+
+      const btnSfx = document.getElementById("btnSfx");
+      btnSfx.addEventListener("click", () => {
+        powerOn();
+        textSfxOn = !textSfxOn;
+        btnSfx.classList.toggle("active", textSfxOn);
+        btnSfx.textContent = textSfxOn ? "🔊 文字音" : "🔇 文字音";
+        if (textSfxOn) play8bitBlip(784, 0.05, 0.05);
       });
 
       const btnFontSize = document.getElementById("btnFontSize");
