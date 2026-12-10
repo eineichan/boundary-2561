@@ -4450,6 +4450,30 @@
       },
       {
         "s": "私",
+        "t": "空を見上げていると、ふいに、昔ここで買ってもらったばかりの赤い風船を思い出してしまった。"
+      },
+      {
+        "s": "私",
+        "t": "指に結んだはずの糸がスルリと抜けて、夕焼けの空へどんどん小さくなっていったときの、あの胸がきゅっとなる感じ。"
+      },
+      {
+        "s": "私",
+        "t": "首が痛くなるまで空を見上げて、見えないくらい小さな点になっても、ずっと手を伸ばしていたっけ。"
+      },
+      {
+        "s": "白い狐",
+        "t": "「あのとき飛んでいった風船も、もしかしたら今ごろ、この高い空のどこかを旅してるのかもね」"
+      },
+      {
+        "s": "私",
+        "t": "「……だったらいいな。迷子にならずに、どこか綺麗なところに届いてたらいいな」"
+      },
+      {
+        "s": "私",
+        "t": "窓の外の夕暮れは、あの日の色より少しだけ深く、優しかった。"
+      },
+      {
+        "s": "私",
         "t": "ゴンドラがゆっくりと下降を始め、街の灯りが少しずつ手の届く高さまで戻ってくる。"
       },
       {
@@ -6125,6 +6149,20 @@
               ctx.fillRect(189 + (i * 3) % 9, 103 + i * 5, 2, 2);
             }
           });
+
+          // 7.5 Drifting lost red balloon rising slowly into twilight sky
+          const bPhase = (tick + 240) % 1600;
+          if (bPhase < 520) {
+            const bx = Math.round(78 + Math.sin(bPhase * 0.045) * 4 + bPhase * 0.025);
+            const by = Math.round(120 - bPhase * 0.24);
+            ctx.fillStyle = "#d94b5a";
+            ctx.fillRect(bx, by, 3, 4);
+            ctx.fillRect(bx - 1, by + 1, 5, 2);
+            ctx.fillStyle = "#ff9ea8";
+            ctx.fillRect(bx, by + 1, 1, 1);
+            ctx.fillStyle = "rgba(235, 225, 215, 0.55)";
+            ctx.fillRect(bx + 1, by + 4, 1, 5);
+          }
 
           // 8. Hilltop terrace & railing overlooking the twilight vista
           ctx.fillStyle = "#120d1e"; ctx.fillRect(0, 128, 240, 92);
