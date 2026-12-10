@@ -6201,18 +6201,138 @@
 
           drawFox(150, 119, false); drawCharacter(Math.round(charX), 124);
         } else {
-          // CH.22 Spirit gate ending: 25:61 clock (74), lanterns (124), shrine gate & fox (168)
-          ctx.fillStyle = "#0d0a18"; ctx.fillRect(0, 0, 240, 220);
-          ctx.fillStyle = "#efe0c4"; ctx.fillRect(156, 24, 22, 22);
-          // 25:61 clock tower at x=74
-          ctx.fillStyle = "#221c34"; ctx.fillRect(68, 70, 14, 76);
-          ctx.fillStyle = "#f2e6cf"; ctx.fillRect(70, 74, 10, 10);
-          // Warm lanterns at x=124
-          ctx.fillStyle = "#d94e5a"; ctx.fillRect(118, 96, 8, 12); ctx.fillRect(130, 96, 8, 12);
-          ctx.fillStyle = "#f4cb80"; ctx.fillRect(120, 99, 4, 6); ctx.fillRect(132, 99, 4, 6);
-          // Torii gate at x=168
-          ctx.fillStyle = "#7a232e"; ctx.fillRect(154, 72, 30, 5); ctx.fillRect(158, 77, 4, 69); ctx.fillRect(176, 77, 4, 69);
-          ctx.fillStyle = "#110d1b"; ctx.fillRect(0, 146, 240, 74);
+          // CH.22 Shrine precincts ending: grand vermilion torii, stone lanterns, shrine grove & 25:61 monument
+          // 1. Deep indigo night sky gradient
+          [
+            [0, 32, "#070714"],
+            [32, 34, "#0d0c20"],
+            [66, 38, "#15122b"],
+            [104, 42, "#1e1736"]
+          ].forEach(([sy, sh, col]) => {
+            ctx.fillStyle = col;
+            ctx.fillRect(0, sy, 240, sh);
+          });
+
+          // Gentle stars
+          ctx.fillStyle = "#e8dfc8";
+          [[48, 22], [74, 16], [108, 28], [134, 14], [194, 30], [208, 52], [44, 58]].forEach(([sx, sy], i) => {
+            if ((tick + i * 19) % 70 < 54) ctx.fillRect(sx, sy, 1, 1);
+          });
+
+          // Full moon on top-right with soft halo
+          ctx.fillStyle = "rgba(242, 226, 188, 0.10)";
+          ctx.fillRect(168, 16, 30, 30);
+          ctx.fillStyle = "rgba(242, 226, 188, 0.18)";
+          ctx.fillRect(172, 20, 22, 22);
+          ctx.fillStyle = "#f2e5c6";
+          ctx.fillRect(175, 23, 16, 16);
+          ctx.fillRect(177, 21, 12, 20);
+          ctx.fillRect(173, 25, 20, 12);
+
+          // 2. Distant shrine forest grove & faint hall roof silhouette
+          ctx.fillStyle = "#0b0918";
+          for (let tx = 0; tx < 240; tx += 16) {
+            const th = 42 + ((tx * 7) % 18);
+            ctx.fillRect(tx, 146 - th, 17, th);
+            ctx.fillRect(tx + 3, 146 - th - 6, 10, 6);
+          }
+          // Faint shrine hall roof behind torii (x=108..172)
+          ctx.fillStyle = "#161128";
+          ctx.fillRect(114, 108, 52, 38);
+          ctx.fillStyle = "#221a38";
+          ctx.fillRect(108, 102, 64, 6);
+          ctx.fillRect(116, 97, 48, 5);
+          // Warm inner shrine lantern glow
+          ctx.fillStyle = "#ffcf78";
+          ctx.fillRect(138, 122, 4, 5);
+          ctx.fillStyle = "rgba(255, 207, 120, 0.2)";
+          ctx.fillRect(134, 118, 12, 14);
+
+          // 3. Stone clock monument "25:61" on the left (x=54..66)
+          ctx.fillStyle = "#1e1a2e";
+          ctx.fillRect(54, 86, 14, 60);
+          ctx.fillStyle = "#2b2540";
+          ctx.fillRect(52, 84, 18, 3);
+          ctx.fillRect(52, 142, 18, 4);
+          ctx.fillStyle = "#f0e2c4";
+          ctx.fillRect(56, 91, 10, 8);
+          ctx.fillStyle = "#2a1d28";
+          ctx.fillRect(58, 94, 6, 2);
+
+          // 4. Grand Vermilion Torii Gate (center-right x=106..174, y=54..146)
+          // Top Kasagi (dark slate cap) with gentle upturned tips
+          ctx.fillStyle = "#1c1324";
+          ctx.fillRect(98, 54, 84, 4);
+          ctx.fillRect(94, 52, 6, 3);
+          ctx.fillRect(180, 52, 6, 3);
+          // Vermilion Shimaki (upper beam)
+          ctx.fillStyle = "#a62b38";
+          ctx.fillRect(102, 58, 76, 5);
+          ctx.fillStyle = "#d1404e";
+          ctx.fillRect(104, 58, 72, 2);
+          // Nuki (lower crossbeam) + Gakuzuka (center plaque)
+          ctx.fillStyle = "#962430";
+          ctx.fillRect(106, 72, 68, 4);
+          ctx.fillStyle = "#c93b49";
+          ctx.fillRect(106, 72, 68, 1);
+          ctx.fillStyle = "#1f1526";
+          ctx.fillRect(137, 63, 6, 10);
+          ctx.fillStyle = "#e6c475";
+          ctx.fillRect(139, 65, 2, 6);
+          // Two thick vermilion pillars
+          [116, 158].forEach(px => {
+            ctx.fillStyle = "#8f222e";
+            ctx.fillRect(px, 63, 6, 83);
+            ctx.fillStyle = "#c93b49";
+            ctx.fillRect(px + 1, 63, 2, 80);
+            // Black stone base (Kamebara)
+            ctx.fillStyle = "#191321";
+            ctx.fillRect(px - 2, 138, 10, 8);
+          });
+
+          // 5. Pair of warm paper/stone lanterns flanking the shrine path
+          [92, 182].forEach((lx, idx) => {
+            // Stone post
+            ctx.fillStyle = "#272136";
+            ctx.fillRect(lx + 2, 118, 4, 28);
+            ctx.fillRect(lx, 142, 8, 4);
+            // Warm glowing lantern box
+            const flick = (tick + idx * 17) % 36 < 32;
+            ctx.fillStyle = "rgba(255, 198, 107, 0.16)";
+            ctx.fillRect(lx - 4, 100, 16, 20);
+            ctx.fillStyle = "#2b1d2b";
+            ctx.fillRect(lx - 1, 102, 10, 3);
+            ctx.fillStyle = flick ? "#ffd685" : "#f2b85c";
+            ctx.fillRect(lx, 105, 8, 11);
+            ctx.fillStyle = "#fff4d4";
+            ctx.fillRect(lx + 2, 108, 4, 5);
+            ctx.fillStyle = "#272136";
+            ctx.fillRect(lx, 116, 8, 2);
+          });
+
+          // 6. Shrine stone-paved precincts ground
+          ctx.fillStyle = "#120e1e";
+          ctx.fillRect(0, 146, 240, 74);
+          // Subtle stone path slabs leading through the torii
+          ctx.fillStyle = "#1c162b";
+          for (let py = 148; py < 190; py += 6) {
+            ctx.fillRect(122, py, 36, 4);
+          }
+          // Warm lantern light pools on the ground
+          ctx.fillStyle = "rgba(255, 198, 107, 0.12)";
+          ctx.fillRect(86, 146, 20, 6);
+          ctx.fillRect(176, 146, 20, 6);
+
+          // 7. Floating golden spirit fireflies in the quiet precincts
+          for (let i = 0; i < 6; i++) {
+            const fx = Math.round(58 + ((i * 31 + tick * 0.18) % 130));
+            const fy = Math.round(78 + Math.sin(tick * 0.04 + i * 1.7) * 14 + (i % 3) * 16);
+            if ((tick + i * 13) % 48 < 34) {
+              ctx.fillStyle = "rgba(255, 224, 140, 0.85)";
+              ctx.fillRect(fx, fy, 2, 2);
+            }
+          }
+
           drawFox(142, 137, false);
           drawCharacter(Math.round(charX), 142);
         }
