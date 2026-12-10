@@ -5734,15 +5734,28 @@
           ctx.fillStyle = "#252038";
           ctx.fillRect(0, 41, 240, 1); ctx.fillRect(0, 48, 240, 1);
 
-          // Ground: road & railroad track bed on the left
+          // Ground: asphalt road + vertical railroad track crossing from background (y=114) to foreground (y=168) at x=42..60
           ctx.fillStyle = "#141220"; ctx.fillRect(0, 128, 240, 92);
-          ctx.fillStyle = "#1e1b2d"; ctx.fillRect(0, 128, 62, 14);
-          // Railroad ties & rails (crossing x=0..62)
+          // Gravel track bed running vertically (奥から手前へ)
+          ctx.fillStyle = "#1e1b2d";
+          for (let ry = 112; ry < 172; ry += 2) {
+            const halfW = Math.round(7 + (ry - 112) * 0.14);
+            ctx.fillRect(50 - halfW, ry, halfW * 2, 2);
+          }
+          // Horizontal wooden sleepers (枕木) along vertical track
           ctx.fillStyle = "#3a2e2a";
-          for (let rx = 4; rx < 60; rx += 8) ctx.fillRect(rx, 130, 4, 8);
-          ctx.fillStyle = "#6c7288";
-          ctx.fillRect(0, 131, 62, 1); ctx.fillRect(0, 136, 62, 1);
-          // Road white stop line right before crossing (x=72)
+          for (let ry = 115; ry < 170; ry += 6) {
+            const halfW = Math.round(6 + (ry - 112) * 0.12);
+            ctx.fillRect(50 - halfW, ry, halfW * 2, 2);
+          }
+          // Two vertical steel rails converging slightly into the distance
+          ctx.fillStyle = "#7a8299";
+          for (let ry = 112; ry < 172; ry += 2) {
+            const offset = Math.round(4 + (ry - 112) * 0.09);
+            ctx.fillRect(50 - offset, ry, 2, 2);
+            ctx.fillRect(50 + offset - 1, ry, 2, 2);
+          }
+          // Road white stop line right before crossing (x=71)
           ctx.fillStyle = "#b8bed4"; ctx.fillRect(71, 130, 2, 12);
 
           // Supermarket glow at x=122 (set back cleanly)
@@ -5931,8 +5944,38 @@
           }
           ctx.fillStyle = "#4ea8cf";
           for (let i = 0; i < 6; i++) { const wx = 58 + ((i * 22 + Math.floor(tick / 12)) % 120); ctx.fillRect(wx, 124 + (i % 3) * 10, 12, 2); }
-          // Lifeguard chair at x=168
-          ctx.fillStyle = "#dce4f0"; ctx.fillRect(166, 72, 2, 34); ctx.fillRect(176, 72, 2, 34); ctx.fillRect(164, 70, 16, 4);
+          // Lifeguard chair at x=168 (realistic tall stand with ladder rungs, footrest, seat, armrests, and backrest)
+          // Back legs (darker for depth)
+          ctx.fillStyle = "#95a4bd";
+          ctx.fillRect(166, 72, 2, 34);
+          ctx.fillRect(178, 72, 2, 34);
+          // Cross brace
+          ctx.fillRect(166, 92, 14, 1);
+          // Front legs & ladder rails (brighter)
+          ctx.fillStyle = "#dce4f0";
+          ctx.fillRect(162, 72, 2, 34);
+          ctx.fillRect(174, 72, 2, 34);
+          // Ladder rungs on the front/left side
+          for (let ly = 78; ly <= 100; ly += 5) {
+            ctx.fillRect(163, ly, 12, 2);
+          }
+          // Footrest step
+          ctx.fillStyle = "#b7c4d9";
+          ctx.fillRect(160, 76, 15, 2);
+          // Seat platform & cushion
+          ctx.fillStyle = "#dce4f0";
+          ctx.fillRect(162, 70, 18, 3);
+          ctx.fillStyle = "#f2f6fc";
+          ctx.fillRect(163, 68, 16, 2);
+          // Armrests & Backrest
+          ctx.fillStyle = "#dce4f0";
+          ctx.fillRect(177, 56, 2, 14); // backrest post
+          ctx.fillRect(179, 57, 2, 13); // backrest frame depth
+          ctx.fillStyle = "#f2f6fc";
+          ctx.fillRect(175, 58, 5, 5);  // backrest panel
+          ctx.fillStyle = "#b7c4d9";
+          ctx.fillRect(165, 64, 13, 2); // armrest rail
+          ctx.fillRect(165, 64, 2, 6);  // armrest front support
           drawFox(152, 103, false); drawCharacter(Math.round(charX), 108);
         } else if (scene === 15) {
           // CH.08 Late summer sea: waves (76), shells (134), driftwood (168)
