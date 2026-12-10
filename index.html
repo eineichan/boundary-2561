@@ -6227,10 +6227,20 @@
             ctx.fillRect(0, sy, 240, sh);
           });
 
-          // Gentle stars
-          ctx.fillStyle = "#e8dfc8";
-          [[48, 22], [74, 16], [108, 28], [134, 14], [194, 30], [208, 52], [44, 58]].forEach(([sx, sy], i) => {
-            if ((tick + i * 19) % 70 < 54) ctx.fillRect(sx, sy, 1, 1);
+          // Starry night sky across the upper shrine grove
+          const stars22 = [
+            [42, 14], [52, 26], [64, 10], [76, 20], [88, 12], [98, 32],
+            [110, 16], [122, 24], [134, 11], [146, 22], [156, 15], [164, 34],
+            [46, 44], [60, 38], [72, 48], [84, 36], [96, 52], [108, 42],
+            [128, 38], [148, 44], [196, 14], [204, 28], [212, 18], [192, 44],
+            [208, 48], [44, 62], [88, 60], [198, 60], [66, 68], [186, 68]
+          ];
+          stars22.forEach(([sx, sy], i) => {
+            const tw = (tick + i * 17) % 64;
+            if (tw < 48) {
+              ctx.fillStyle = (i % 5 === 0) ? "#fff7dc" : ((i % 3 === 0) ? "#cfe0ff" : "#e8dfc8");
+              ctx.fillRect(sx, sy, 1, 1);
+            }
           });
 
           // Full moon on top-right with soft halo
@@ -6304,24 +6314,34 @@
             ctx.fillRect(px - 2, 138, 10, 8);
           });
 
-          // 5. Pair of warm paper/stone lanterns flanking the shrine path
-          [92, 182].forEach((lx, idx) => {
-            // Stone post
-            ctx.fillStyle = "#272136";
-            ctx.fillRect(lx + 2, 118, 4, 28);
-            ctx.fillRect(lx, 142, 8, 4);
-            // Warm glowing lantern box
-            const flick = (tick + idx * 17) % 36 < 32;
-            ctx.fillStyle = "rgba(255, 198, 107, 0.16)";
-            ctx.fillRect(lx - 4, 100, 16, 20);
-            ctx.fillStyle = "#2b1d2b";
-            ctx.fillRect(lx - 1, 102, 10, 3);
-            ctx.fillStyle = flick ? "#ffd685" : "#f2b85c";
-            ctx.fillRect(lx, 105, 8, 11);
-            ctx.fillStyle = "#fff4d4";
-            ctx.fillRect(lx + 2, 108, 4, 5);
-            ctx.fillStyle = "#272136";
-            ctx.fillRect(lx, 116, 8, 2);
+          // 5. Swaying hanging shrine paper lanterns flanking the torii & path
+          [90, 182].forEach((lx, idx) => {
+            // Wooden lantern post + horizontal arm
+            ctx.fillStyle = "#24192b";
+            ctx.fillRect(lx + 1, 92, 3, 54);
+            ctx.fillRect(lx - 1, 142, 7, 4);
+            ctx.fillRect(lx + 1, 92, 9, 2);
+            // Gentle wind sway on hanging lantern
+            const sway = Math.round(Math.sin(tick * 0.045 + idx * 1.8));
+            const hx = lx + 6 + sway;
+            const flick = (tick + idx * 17) % 36 < 31;
+            // Hanging cord
+            ctx.fillStyle = "#3a2942";
+            ctx.fillRect(lx + 6, 94, 1, 3);
+            // Soft outer warm glow
+            ctx.fillStyle = "rgba(255, 188, 102, 0.16)";
+            ctx.fillRect(hx - 5, 96, 17, 19);
+            // Lantern top cap, glowing red-amber paper body, bottom cap
+            ctx.fillStyle = "#1c1322";
+            ctx.fillRect(hx, 97, 7, 2);
+            ctx.fillStyle = flick ? "#e65353" : "#cc4346";
+            ctx.fillRect(hx - 1, 99, 9, 11);
+            ctx.fillStyle = flick ? "#ffd98a" : "#f5bc66";
+            ctx.fillRect(hx + 1, 101, 5, 7);
+            ctx.fillStyle = "#fff4d6";
+            ctx.fillRect(hx + 2, 103, 3, 3);
+            ctx.fillStyle = "#1c1322";
+            ctx.fillRect(hx, 110, 7, 2);
           });
 
           // 6. Shrine stone-paved precincts ground
