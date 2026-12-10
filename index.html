@@ -6418,7 +6418,8 @@
         if (lookAtPlayer > 0) lookAtPlayer--;
 
         ctx.clearRect(0, 0, 240, 220);
-        const scene = WORLDS[worldIdx].scene;
+        const curW = WORLDS[worldIdx];
+        const scene = curW.scene;
 
         if (scene === 0) {
           // CH.03 Sunset river: stones (76), iron bridge + train (130), clover patch (172)
@@ -7298,7 +7299,6 @@
         }
 
         // detour markers: yellow diamonds + '!' bubble above character when near
-        const curW = WORLDS[worldIdx];
         const dList = curW ? (curW.detours || (curW.detour ? [curW.detour] : [])) : [];
         const nearD = getActiveDetour();
         if (!nearD) detourJustFinished = false;
