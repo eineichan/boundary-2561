@@ -6247,7 +6247,7 @@
           btn.type = "button";
           btn.className = "chapter-item" + (i === worldIdx ? " current" : "");
           const nm = (w.tag || "").replace(/^CH\.\d+\s*\/\s*\d+\s*·\s*/, "");
-          btn.innerHTML = `<span>CH.${String(i + 1).padStart(2, "0")} · ${nm}</span><span>${w.story.length}行</span>`;
+          btn.innerHTML = `<span>CH.${String(i + 1).padStart(2, "0")} · ${nm}</span>`;
           btn.addEventListener("click", () => {
             chapterModal.classList.remove("open");
             setWorld(i, true);
