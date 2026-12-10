@@ -128,15 +128,16 @@
 
     .dialog-box {
       position: absolute;
-      left: 8px;
-      right: 8px;
-      bottom: 8px;
+      left: 6px;
+      right: 6px;
+      bottom: 5px;
+      max-height: 37%;
       background: rgba(8, 7, 15, 0.92);
       border: 2px solid rgba(236, 228, 216, 0.74);
       border-radius: 6px;
-      padding: 10px 12px;
-      font-size: 12.5px;
-      line-height: 1.65;
+      padding: 6px 10px;
+      font-size: 12px;
+      line-height: 1.48;
       color: #f4ece0;
       display: none;
       box-shadow: 0 6px 20px rgba(0, 0, 0, 0.75);
@@ -145,15 +146,20 @@
     .dialog-box.visible { display: block; }
 
     .dialog-speaker {
-      font-size: 10.5px;
+      font-size: 10px;
       color: var(--amber);
       letter-spacing: 0.08em;
-      margin-bottom: 3px;
+      margin-bottom: 2px;
+    }
+
+    #dialogText {
+      max-height: 4.6em;
+      overflow-y: auto;
     }
 
     .dialog-hint {
-      margin-top: 5px;
-      font-size: 10px;
+      margin-top: 3px;
+      font-size: 9.5px;
       color: var(--ink-dim);
       text-align: right;
     }
@@ -424,9 +430,9 @@
       background: rgba(230, 184, 125, 0.25);
       color: #ffe6c2;
     }
-    #dialogText.size-sm { font-size: 11px; line-height: 1.5; }
-    #dialogText.size-md { font-size: 12.5px; line-height: 1.55; }
-    #dialogText.size-lg { font-size: 14.5px; line-height: 1.55; }
+    #dialogText.size-sm { font-size: 11px; line-height: 1.45; }
+    #dialogText.size-md { font-size: 12px; line-height: 1.48; }
+    #dialogText.size-lg { font-size: 13.5px; line-height: 1.4; }
   </style>
 </head>
 <body>
