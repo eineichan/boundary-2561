@@ -367,11 +367,9 @@
       color: #ffe6c2;
     }
     #worldTag {
-      cursor: pointer;
-      text-decoration: underline dotted rgba(230, 184, 125, 0.55);
-      text-underline-offset: 3px;
       padding: 4px 6px;
       font-size: 11px;
+      user-select: none;
     }
     .chapter-modal {
       position: absolute;
@@ -436,7 +434,7 @@
     <div class="bezel">
       <div class="bezel-top">
         <div class="power-led"><span class="led-dot" id="ledDot"></span><span>POWER</span></div>
-        <span id="worldTag" role="button" tabindex="0" aria-label="章一覧を開く">CH.01 / 22 · 放課後の教室 ▾</span>
+        <span id="worldTag">CH.01 / 22 · 放課後の教室</span>
       </div>
 
       <div class="lcd-wrap">
@@ -507,7 +505,7 @@
 
     <div class="bottom-row">
       <div class="pill-btns">
-        <button class="sys-btn" id="btnSelect" type="button" aria-label="次の章へ切り替え">SELECT: 章切替</button>
+        <button class="sys-btn" id="btnSelect" type="button" aria-label="章選択（もくじ）を開く">SELECT: 章選択</button>
         <button class="sys-btn" id="btnStart" type="button" aria-label="スリープタイマー切り替え">START: タイマー</button>
       </div>
     </div>
@@ -6016,7 +6014,7 @@
         const placeName = rawTag.replace(/^CH\.\d+\s*\/\s*\d+\s*·\s*/, "");
         const cur = String(worldIdx + 1).padStart(2, "0");
         const tot = String(WORLDS.length).padStart(2, "0");
-        worldTag.textContent = `CH.${cur} / ${tot} · ${placeName} ▾`;
+        worldTag.textContent = `CH.${cur} / ${tot} · ${placeName}`;
         detourActive = false;
         activeDetourObj = null;
         detourStep = -1;
@@ -6207,8 +6205,7 @@
       document.getElementById("btnDown").addEventListener("click", () => { powerOn(); loadTrack(trackIdx + 1, true); });
       document.getElementById("btnSelect").addEventListener("click", () => {
         powerOn();
-        const next = worldIdx >= WORLDS.length - 1 ? 0 : worldIdx + 1;
-        setWorld(next, true);
+        openChapterModal();
       });
 
       document.getElementById("btnA").addEventListener("click", () => {
@@ -6259,7 +6256,6 @@
         });
         chapterModal.classList.add("open");
       }
-      worldTag.addEventListener("click", openChapterModal);
       document.getElementById("btnCloseChapters").addEventListener("click", () => chapterModal.classList.remove("open"));
 
       const btnAuto = document.getElementById("btnAuto");
