@@ -7079,30 +7079,182 @@
           }
           drawFox(150, 119, false); drawCharacter(Math.round(charX), 124);
         } else if (scene === 22) {
-          // CH.21 Sunset ferris wheel: city lights (74), gondola (124), park illumination (168)
-          ["#1e152c", "#4b2844", "#8e404e", "#d47957"].forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(0, i * 32, 240, 33); });
-          // Distant city lights at x=74
-          ctx.fillStyle = "#181326"; ctx.fillRect(54, 108, 38, 20);
-          ctx.fillStyle = "#ffe099"; [[60, 114], [68, 118], [76, 112], [84, 120]].forEach(([lx, ly]) => ctx.fillRect(lx, ly, 2, 2));
-          // Ferris wheel at x=124
-          ctx.fillStyle = "#2b2038"; ctx.fillRect(108, 92, 2, 36); ctx.fillRect(138, 92, 2, 36); ctx.fillRect(122, 66, 4, 62);
-          ctx.fillStyle = "#3a2c46";
-          for (let a = 0; a < 28; a++) {
-            const ang = (a * Math.PI) / 14 + tick * 0.008;
-            ctx.fillRect(Math.round(124 + Math.cos(ang) * 32), Math.round(66 + Math.sin(ang) * 32), 1, 1);
-          }
-          for (let a = 0; a < 8; a++) {
-            const ang = (a * Math.PI) / 4 + tick * 0.008;
-            const gx = Math.round(124 + Math.cos(ang) * 32);
-            const gy = Math.round(66 + Math.sin(ang) * 32);
-            ctx.fillStyle = "#f4cb80"; ctx.fillRect(gx - 3, gy - 3, 6, 6);
-          }
-          // Park illumination tree at x=168
-          ctx.fillStyle = "#1d1a30"; ctx.fillRect(160, 96, 18, 32);
-          ["#f4cb80", "#8ad2f0", "#f28da8"].forEach((c, i) => {
-            if ((tick + i * 10) % 30 < 20) { ctx.fillStyle = c; ctx.fillRect(163 + i * 5, 102 + (i % 2) * 8, 2, 2); }
+          // CH.21 Dramatic twilight ferris wheel: city lights (74), ferris wheel (124), park & carousel (168)
+          // 1. Rich twilight / magic hour sky gradient
+          [
+            [0, 18, "#0d0f24"],
+            [18, 16, "#181636"],
+            [34, 16, "#281c45"],
+            [50, 16, "#422352"],
+            [66, 15, "#672c59"],
+            [81, 14, "#923c58"],
+            [95, 12, "#bf554f"],
+            [107, 11, "#df7f52"],
+            [118, 11, "#f2b26b"]
+          ].forEach(([sy, sh, sc]) => { ctx.fillStyle = sc; ctx.fillRect(0, sy, 240, sh); });
+
+          // 2. Evening stars & Venus in upper sky
+          [[54, 14], [78, 9], [96, 22], [148, 12], [176, 18], [188, 28], [64, 34]].forEach(([sx, sy], i) => {
+            if ((tick + i * 17) % 90 < 72) {
+              ctx.fillStyle = i === 1 ? "#fff2c6" : "rgba(255, 240, 215, 0.7)";
+              ctx.fillRect(sx, sy, i === 1 ? 2 : 1, i === 1 ? 2 : 1);
+            }
           });
-          ctx.fillStyle = "#120f1c"; ctx.fillRect(0, 128, 240, 92);
+
+          // 3. Soft sunset glow & backlit twilight clouds
+          ctx.fillStyle = "rgba(255, 206, 130, 0.22)";
+          ctx.fillRect(58, 98, 52, 26);
+          ctx.fillStyle = "rgba(255, 225, 165, 0.35)";
+          ctx.fillRect(72, 108, 24, 16);
+          const cloudDrift = Math.floor(tick * 0.04) % 40;
+          [[46 + cloudDrift, 56, 34], [138 - Math.floor(cloudDrift * 0.5), 48, 42], [90 + Math.floor(cloudDrift * 0.3), 72, 28]].forEach(([cx, cy, cw]) => {
+            ctx.fillStyle = "rgba(56, 28, 66, 0.55)";
+            ctx.fillRect(cx, cy, cw, 4);
+            ctx.fillRect(cx + 5, cy - 2, cw - 12, 2);
+            ctx.fillStyle = "rgba(244, 162, 114, 0.5)";
+            ctx.fillRect(cx + 2, cy + 3, cw - 4, 1);
+          });
+
+          // 4. Distant mountain ridge & river sunset reflection
+          ctx.fillStyle = "#261834";
+          for (let rx = 0; rx < 240; rx += 4) {
+            const mh = 16 + Math.round(Math.sin(rx * 0.035) * 6 + Math.cos(rx * 0.08) * 3);
+            ctx.fillRect(rx, 128 - mh, 4, mh);
+          }
+          // Glowing distant river band
+          ctx.fillStyle = "#3f2446"; ctx.fillRect(42, 118, 66, 6);
+          ctx.fillStyle = "rgba(246, 178, 107, 0.55)";
+          for (let wx = 56; wx < 98; wx += 6) {
+            const off = ((tick >> 4) + wx) % 3;
+            ctx.fillRect(wx + off, 120, 4, 1);
+          }
+
+          // 5. Distant city skyline & twinkling lights (x=42..106, detour x=74)
+          const cityBuildings = [
+            [44, 108, 9, 20], [54, 102, 10, 26], [65, 106, 8, 22],
+            [74, 98, 11, 30], [86, 105, 9, 23], [96, 110, 10, 18]
+          ];
+          cityBuildings.forEach(([bx, by, bw, bh]) => {
+            ctx.fillStyle = "#171126";
+            ctx.fillRect(bx, by, bw, bh);
+            ctx.fillStyle = "#2a1e3f";
+            ctx.fillRect(bx, by, bw, 1);
+          });
+          // Red aviation beacon on tallest building
+          if (tick % 60 < 28) { ctx.fillStyle = "#ff5e6c"; ctx.fillRect(79, 96, 2, 2); }
+          // Warm city window lights
+          [[47, 112], [50, 117], [57, 107], [60, 113], [57, 119], [68, 111], [77, 103], [81, 109], [77, 115], [89, 110], [92, 116], [99, 115]].forEach(([lx, ly], i) => {
+            ctx.fillStyle = i % 3 === 0 ? "#ffe5a3" : (i % 3 === 1 ? "#ffb870" : "#9ad8f5");
+            if ((tick + i * 23) % 120 < 105) ctx.fillRect(lx, ly, 2, 2);
+          });
+
+          // 6. Grand dramatic ferris wheel at x=124 (center x=124, y=64, radius=36)
+          const fwX = 124, fwY = 64, fwR = 36;
+          // Angled A-frame support legs & platform
+          ctx.fillStyle = "#1a1228";
+          for (let step = 0; step < 64; step++) {
+            const ly = 64 + step;
+            const spread = Math.round(step * 0.34);
+            ctx.fillRect(fwX - spread - 1, ly, 3, 1);
+            ctx.fillRect(fwX + spread - 1, ly, 3, 1);
+          }
+          ctx.fillRect(fwX - 18, 114, 36, 2);
+          ctx.fillRect(fwX - 24, 124, 48, 4);
+
+          // Spokes (12 spokes rotating smoothly)
+          const rot = tick * 0.006;
+          for (let s = 0; s < 12; s++) {
+            const sang = (s * Math.PI) / 6 + rot;
+            for (let r = 4; r <= fwR; r += 2) {
+              const sx = Math.round(fwX + Math.cos(sang) * r);
+              const sy = Math.round(fwY + Math.sin(sang) * r);
+              ctx.fillStyle = r % 8 === 0 ? "#8e5f7c" : "#3b2848";
+              ctx.fillRect(sx, sy, 1, 1);
+            }
+          }
+
+          // Outer & inner wheel rims with warm twinkling illumination
+          for (let a = 0; a < 72; a++) {
+            const ang = (a * Math.PI) / 36 + rot;
+            const ox = Math.round(fwX + Math.cos(ang) * fwR);
+            const oy = Math.round(fwY + Math.sin(ang) * fwR);
+            const ix = Math.round(fwX + Math.cos(ang) * (fwR - 4));
+            const iy = Math.round(fwY + Math.sin(ang) * (fwR - 4));
+            ctx.fillStyle = "#2d1d3b";
+            ctx.fillRect(ix, iy, 1, 1);
+            if (a % 3 === 0) {
+              const pulse = (Math.floor(tick / 12) + a) % 6;
+              ctx.fillStyle = pulse < 2 ? "#fff0b8" : (pulse < 4 ? "#ffae6b" : "#f57c96");
+              ctx.fillRect(ox, oy, 2, 2);
+            } else {
+              ctx.fillStyle = "#483058";
+              ctx.fillRect(ox, oy, 1, 1);
+            }
+          }
+          // Center hub glow
+          ctx.fillStyle = "#331f42"; ctx.fillRect(fwX - 4, fwY - 4, 9, 9);
+          ctx.fillStyle = "#ffd68a"; ctx.fillRect(fwX - 2, fwY - 2, 5, 5);
+          ctx.fillStyle = "#fff8dc"; ctx.fillRect(fwX - 1, fwY - 1, 3, 3);
+
+          // 12 hanging gondolas with warm lit windows
+          for (let g = 0; g < 12; g++) {
+            const gang = (g * Math.PI) / 6 + rot;
+            const gx = Math.round(fwX + Math.cos(gang) * fwR);
+            const gy = Math.round(fwY + Math.sin(gang) * fwR);
+            // Hanger bar
+            ctx.fillStyle = "#291b36";
+            ctx.fillRect(gx, gy, 1, 3);
+            // Gondola cabin (always hangs downward)
+            ctx.fillStyle = g % 2 === 0 ? "#4a2c4f" : "#3a345c";
+            ctx.fillRect(gx - 3, gy + 3, 7, 6);
+            ctx.fillStyle = "#ffd787";
+            ctx.fillRect(gx - 2, gy + 4, 5, 3);
+            ctx.fillStyle = "#fff5cc";
+            ctx.fillRect(gx - 1, gy + 5, 3, 1);
+          }
+
+          // 7. Amusement park carousel & illuminated trees at x=168
+          // Mini carousel tent
+          ctx.fillStyle = "#2a1b3d"; ctx.fillRect(156, 108, 28, 20);
+          ctx.fillStyle = "#7a2c48";
+          for (let ty = 0; ty < 8; ty++) {
+            ctx.fillRect(156 + ty * 2, 108 - ty, 28 - ty * 4, 1);
+          }
+          ctx.fillStyle = "#ffd98c"; ctx.fillRect(169, 98, 2, 3);
+          ctx.fillStyle = "#f7b267"; ctx.fillRect(156, 108, 28, 2);
+          // Warm carousel poles & horses
+          for (let ci = 0; ci < 4; ci++) {
+            const cx = 159 + ci * 6;
+            const bob = ((Math.floor(tick / 10) + ci) % 2);
+            ctx.fillStyle = "#e8c47a"; ctx.fillRect(cx, 110, 1, 14);
+            ctx.fillStyle = "#fff0c2"; ctx.fillRect(cx - 1, 116 + bob, 3, 3);
+          }
+          // Illuminated park tree next to carousel
+          ctx.fillStyle = "#171329"; ctx.fillRect(187, 100, 12, 28);
+          ctx.fillRect(191, 95, 4, 5);
+          ["#ffe28a", "#8ad2f0", "#f28da8"].forEach((c, i) => {
+            if ((tick + i * 11) % 32 < 22) {
+              ctx.fillStyle = c;
+              ctx.fillRect(189 + (i * 3) % 9, 103 + i * 5, 2, 2);
+            }
+          });
+
+          // 8. Hilltop terrace & railing overlooking the twilight vista
+          ctx.fillStyle = "#120d1e"; ctx.fillRect(0, 128, 240, 92);
+          ctx.fillStyle = "#2b1f3b"; ctx.fillRect(40, 127, 160, 2);
+          for (let rx = 44; rx < 196; rx += 10) {
+            ctx.fillStyle = "#241933";
+            ctx.fillRect(rx, 123, 2, 5);
+          }
+          ctx.fillStyle = "#3a294d"; ctx.fillRect(42, 123, 156, 1);
+
+          // Warm terrace lamp glow near x=52 & x=184
+          [52, 184].forEach(lx => {
+            ctx.fillStyle = "#261a36"; ctx.fillRect(lx, 112, 2, 16);
+            ctx.fillStyle = "rgba(255, 212, 128, 0.25)"; ctx.fillRect(lx - 4, 108, 10, 10);
+            ctx.fillStyle = "#ffe6a3"; ctx.fillRect(lx - 1, 110, 4, 4);
+          });
+
           drawFox(150, 119, false); drawCharacter(Math.round(charX), 124);
         } else {
           // CH.22 Spirit gate ending: 25:61 clock (74), lanterns (124), shrine gate & fox (168)
