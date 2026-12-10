@@ -6449,38 +6449,183 @@
           drawFox(138, 111, true);
           drawCharacter(Math.round(charX), 116);
         } else if (scene === 1) {
-          // CH.10 Aquarium: big tank (76), jellyfish tank (134), wooden bench (168)
-          ctx.fillStyle = "#081224"; ctx.fillRect(0, 0, 240, 220);
-          ctx.fillStyle = "#0d2645"; ctx.fillRect(46, 18, 148, 130);
-          ctx.fillStyle = "#163b63"; ctx.fillRect(52, 24, 72, 118);
-          ctx.fillStyle = "#112f54"; ctx.fillRect(128, 24, 60, 118);
-          ctx.fillStyle = "#081224"; ctx.fillRect(124, 18, 4, 130);
-          // Big fish silhouette in left tank: swims calmly all the way across & disappears, no back-and-forth warp
+          // CH.10 Midnight Aquarium: big tank (76), jellyfish tank (134), wooden bench (168)
+          // 1. Dark exhibition hall walls & ceiling
+          ctx.fillStyle = "#050a16"; ctx.fillRect(0, 0, 240, 220);
+          ctx.fillStyle = "#081224"; ctx.fillRect(0, 16, 240, 132);
+          // Ceiling beam & subtle cyan indirect lighting
+          ctx.fillStyle = "#030710"; ctx.fillRect(0, 0, 240, 16);
+          ctx.fillStyle = "#102846"; ctx.fillRect(0, 15, 240, 1);
+          [32, 92, 156, 208].forEach(lx => {
+            ctx.fillStyle = "#1b446e"; ctx.fillRect(lx, 12, 8, 2);
+            ctx.fillStyle = "rgba(80, 175, 230, 0.08)"; ctx.fillRect(lx - 4, 16, 16, 8);
+          });
+          // Left & right architectural pillars so hall extends to screen edges
+          ctx.fillStyle = "#040914"; ctx.fillRect(0, 16, 18, 132); ctx.fillRect(222, 16, 18, 132);
+          ctx.fillStyle = "#0b1a30"; ctx.fillRect(18, 16, 2, 132); ctx.fillRect(220, 16, 2, 132);
+          // Subtle exit/guide sign on far right wall
+          ctx.fillStyle = "#0c2238"; ctx.fillRect(204, 54, 10, 6);
+          ctx.fillStyle = "#3ba88f"; ctx.fillRect(206, 56, 6, 2);
+
+          // 2. Left Main Deep-Sea Tank (x=24..122, y=22..144)
+          ctx.fillStyle = "#040913"; ctx.fillRect(22, 20, 102, 126);
+          ctx.fillStyle = "#143559"; ctx.fillRect(23, 21, 100, 124);
+          const tankBands = [
+            { y: 22, h: 24, c: "#164873" },
+            { y: 46, h: 26, c: "#123b61" },
+            { y: 72, h: 26, c: "#0d2e4f" },
+            { y: 98, h: 26, c: "#09223d" },
+            { y: 124, h: 20, c: "#06172b" }
+          ];
+          tankBands.forEach(b => { ctx.fillStyle = b.c; ctx.fillRect(24, b.y, 98, b.h); });
+
           ctx.save();
           ctx.beginPath();
-          ctx.rect(52, 24, 72, 118);
+          ctx.rect(24, 22, 98, 122);
           ctx.clip();
-          const fx = 18 + ((tick * 0.22) % 360);
-          if (fx < 140) {
-            ctx.fillStyle = "#2b638f";
-            ctx.fillRect(fx, 62, 22, 9);
-            ctx.fillRect(fx - 6, 64, 6, 5);
-            ctx.fillRect(fx + 8, 59, 6, 3);
+
+          // Gentle god rays from water surface
+          for (let r = 0; r < 3; r++) {
+            const rx = 38 + r * 26 + Math.round(Math.sin(tick * 0.015 + r) * 2);
+            ctx.fillStyle = "rgba(115, 205, 250, 0.07)";
+            for (let y = 0; y < 88; y += 2) {
+              ctx.fillRect(rx - Math.floor(y * 0.14), 22 + y, 10 + Math.floor(y * 0.12), 2);
+            }
+          }
+
+          // Sandy seabed & distant coral rocks
+          ctx.fillStyle = "#081c30";
+          ctx.fillRect(24, 134, 98, 10);
+          ctx.fillRect(24, 130, 22, 4);
+          ctx.fillRect(92, 128, 30, 6);
+          ctx.fillStyle = "#0c2842";
+          ctx.fillRect(30, 126, 12, 6);
+          ctx.fillRect(98, 124, 18, 6);
+
+          // Swaying kelp / seaweed
+          [32, 37, 104, 111, 116].forEach((kx, idx) => {
+            const h = 16 + (idx % 3) * 7;
+            ctx.fillStyle = idx % 2 === 0 ? "#144b59" : "#1c616b";
+            for (let s = 0; s < h; s += 2) {
+              const sway = Math.round(Math.sin(tick * 0.03 + s * 0.25 + idx) * (s / h) * 2);
+              ctx.fillRect(kx + sway, 134 - s, 2, 2);
+            }
+          });
+
+          // Large graceful fish silhouette (swims left-to-right, no back-and-forth warp)
+          const fx = -14 + ((tick * 0.22) % 420);
+          if (fx < 152) {
+            const fy = 66 + Math.round(Math.sin(tick * 0.03) * 2);
+            ctx.fillStyle = "#1d4f78";
+            // Tail fin
+            ctx.fillRect(fx - 10, fy + 2, 3, 7);
+            ctx.fillRect(fx - 7, fy + 3, 4, 5);
+            // Streamlined body
+            ctx.fillRect(fx - 3, fy + 2, 18, 7);
+            ctx.fillRect(fx + 1, fy + 1, 14, 9);
+            ctx.fillRect(fx + 15, fy + 3, 5, 5);
+            ctx.fillRect(fx + 20, fy + 4, 3, 3);
+            // Dorsal & pectoral fins
+            ctx.fillRect(fx + 4, fy - 2, 5, 3);
+            ctx.fillRect(fx + 3, fy - 3, 2, 1);
+            ctx.fillRect(fx + 7, fy + 10, 4, 2);
+            // Soft belly highlight
+            ctx.fillStyle = "#2b6b99";
+            ctx.fillRect(fx + 3, fy + 7, 12, 2);
+          }
+
+          // School of small silvery fish gliding the opposite way
+          const sxBase = 148 - ((tick * 0.34) % 340);
+          if (sxBase > -10) {
+            ctx.fillStyle = "#5aa8d6";
+            [[0, 0], [8, -4], [12, 3], [19, -2], [24, 4]].forEach(([dx, dy]) => {
+              const sx = Math.round(sxBase + dx);
+              const sy = 46 + dy + Math.round(Math.sin(tick * 0.05 + dx) * 1);
+              ctx.fillRect(sx, sy, 4, 2);
+              ctx.fillRect(sx + 4, sy - 1, 1, 1);
+              ctx.fillRect(sx + 4, sy + 2, 1, 1);
+            });
+          }
+
+          // Rising air bubbles
+          ctx.fillStyle = "#6cc4f0";
+          for (let b = 0; b < 7; b++) {
+            const bx = 36 + ((b * 13) % 74) + Math.round(Math.sin(tick * 0.05 + b) * 1);
+            const by = 132 - ((tick * 0.55 + b * 19) % 106);
+            ctx.fillRect(bx, by, b % 3 === 0 ? 2 : 1, b % 3 === 0 ? 2 : 1);
           }
           ctx.restore();
-          // Bubbles
-          ctx.fillStyle = "#5aa2cf";
-          for (let b = 0; b < 5; b++) ctx.fillRect(62 + b * 12, 130 - ((tick + b * 23) % 96), 2, 2);
-          // Glowing jellyfish in middle tank (x~134)
-          [134, 152, 168].forEach((jx, idx) => {
-            const jy = 46 + Math.round(Math.sin(tick * 0.04 + idx) * 6);
-            ctx.fillStyle = "#88d4f2"; ctx.fillRect(jx, jy, 10, 6);
-            ctx.fillStyle = "#54a2c7"; ctx.fillRect(jx + 2, jy + 6, 1, 8); ctx.fillRect(jx + 7, jy + 6, 1, 7);
+
+          // Tank handrail in front of main tank
+          ctx.fillStyle = "#18283e"; ctx.fillRect(24, 136, 98, 2);
+          ctx.fillStyle = "#0f1c2e"; ctx.fillRect(36, 138, 2, 10); ctx.fillRect(108, 138, 2, 10);
+
+          // 3. Right Jellyfish Tank (x=130..186, y=26..126)
+          ctx.fillStyle = "#040913"; ctx.fillRect(128, 24, 60, 104);
+          ctx.fillStyle = "#1a3c66"; ctx.fillRect(129, 25, 58, 102);
+          ctx.fillStyle = "#081430"; ctx.fillRect(130, 26, 56, 100);
+          // Spotlight cone from top
+          ctx.fillStyle = "rgba(110, 195, 255, 0.08)";
+          ctx.fillRect(138, 26, 40, 32);
+          ctx.fillRect(142, 58, 32, 34);
+          ctx.fillStyle = "#0d1f47"; ctx.fillRect(130, 26, 56, 14);
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(130, 26, 56, 100);
+          ctx.clip();
+          // Glowing Moon Jellyfish
+          [
+            { x: 138, baseY: 50, phase: 0, bell: "#8be0ff", core: "#d8f6ff", tent: "#4ea3cc" },
+            { x: 158, baseY: 72, phase: 2.1, bell: "#9cd6ff", core: "#e3f5ff", tent: "#5a97c9" },
+            { x: 171, baseY: 42, phase: 4.0, bell: "#7ecbf7", core: "#ccf0ff", tent: "#4689b8" }
+          ].forEach(j => {
+            const jy = j.baseY + Math.round(Math.sin(tick * 0.035 + j.phase) * 6);
+            // Soft outer glow
+            ctx.fillStyle = "rgba(135, 220, 255, 0.14)";
+            ctx.fillRect(j.x - 2, jy - 2, 14, 10);
+            // Rounded dome bell
+            ctx.fillStyle = j.bell;
+            ctx.fillRect(j.x + 2, jy, 6, 1);
+            ctx.fillRect(j.x + 1, jy + 1, 8, 2);
+            ctx.fillRect(j.x, jy + 3, 10, 2);
+            // Bright inner core
+            ctx.fillStyle = j.core;
+            ctx.fillRect(j.x + 3, jy + 1, 4, 2);
+            // Wavy tentacles
+            ctx.fillStyle = j.tent;
+            for (let t = 0; t < 8; t += 2) {
+              const sway = Math.round(Math.sin(tick * 0.06 + t * 0.5 + j.phase) * 1);
+              ctx.fillRect(j.x + 2 + sway, jy + 5 + t, 1, 2);
+              ctx.fillRect(j.x + 5 - sway, jy + 5 + t, 1, 2);
+              ctx.fillRect(j.x + 7 + sway, jy + 5 + t, 1, 2);
+            }
           });
-          // Wooden bench at x=168
-          ctx.fillStyle = "#060812"; ctx.fillRect(0, 148, 240, 72);
-          ctx.fillStyle = "#4d382b"; ctx.fillRect(156, 140, 24, 4); ctx.fillRect(158, 144, 3, 6); ctx.fillRect(175, 144, 3, 6);
-          drawFox(176, 139, true);
+          ctx.restore();
+
+          // 4. Hall Floor with Blue Tank Reflections
+          ctx.fillStyle = "#040812"; ctx.fillRect(0, 148, 240, 72);
+          ctx.fillStyle = "#091326"; ctx.fillRect(0, 148, 240, 2);
+          // Blue water reflection on polished floor
+          ctx.fillStyle = "rgba(40, 115, 175, 0.16)";
+          ctx.fillRect(28, 150, 90, 10);
+          ctx.fillRect(132, 150, 52, 8);
+          ctx.fillStyle = "rgba(95, 185, 235, 0.12)";
+          for (let i = 0; i < 6; i++) {
+            const rx = 34 + ((i * 17 + Math.floor(tick * 0.15)) % 80);
+            ctx.fillRect(rx, 152 + (i % 3) * 3, 8, 1);
+          }
+
+          // 5. Wooden Bench at x=168
+          ctx.fillStyle = "#3a271d"; ctx.fillRect(156, 134, 26, 5); // backrest
+          ctx.fillStyle = "#593e2e"; ctx.fillRect(157, 135, 24, 2);
+          ctx.fillStyle = "#4d3527"; ctx.fillRect(154, 140, 30, 3); // seat
+          ctx.fillStyle = "#6b4c39"; ctx.fillRect(155, 140, 28, 1);
+          ctx.fillStyle = "#2b1d15";
+          ctx.fillRect(157, 143, 3, 5); ctx.fillRect(178, 143, 3, 5);
+          ctx.fillRect(158, 139, 2, 1); ctx.fillRect(178, 139, 2, 1);
+
+          drawFox(194, 139, true);
           drawCharacter(Math.round(charX), 144);
         } else if (scene === 2) {
           // Misty shopping street & clock shop
