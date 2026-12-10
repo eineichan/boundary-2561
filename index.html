@@ -527,7 +527,7 @@
         { title: "03. 夕焼けの小川", src: "audio/bgm_sunset.mp3" },
         { title: "04. 街灯と古いブランコ", src: "audio/bgm_10_park.mp3" },
         { title: "05. 白壁と金木犀の迷子", src: "audio/bgm_11_mansion.mp3" },
-        { title: "06. 踏切の赤い点滅", src: "audio/bgm_12_town.mp3" },
+        { title: "06. 踏切の赤い点滅", src: "audio/bgm_06_crossing_2561.mp3" },
         { title: "07. きらめく午後のプールサイド", src: "audio/bgm_13_pool.mp3" },
         { title: "08. 潮風と白い波打ち際", src: "audio/bgm_14_sea.mp3" },
         { title: "09. 木漏れ日の秘密基地", src: "audio/bgm_15_mountain.mp3" },
@@ -4898,6 +4898,9 @@
         }
       }
 
+      function getMinCharX() {
+        return (WORLDS[worldIdx] && WORLDS[worldIdx].scene === 8) ? 74 : 46;
+      }
       function setWorld(idx, syncBgm = true, keepStep = false) {
         worldIdx = (idx + WORLDS.length) % WORLDS.length;
         const rawTag = WORLDS[worldIdx].tag || "";
@@ -4914,11 +4917,12 @@
         if (!keepStep) {
           storyStep = -1;
           dialogBox.classList.remove("visible");
+          const minX = getMinCharX();
           const ds = WORLDS[worldIdx].detours || (WORLDS[worldIdx].detour ? [WORLDS[worldIdx].detour] : []);
-          const candidates = [96, 102, 88, 140, 56, 184];
-          const safeX = candidates.find(cx => ds.every(d => Math.abs(cx - d.x) >= 16)) || 96;
+          const candidates = [96, 102, 88, 140, 184, 56].filter(cx => cx >= minX);
+          const safeX = candidates.find(cx => ds.every(d => Math.abs(cx - d.x) >= 16)) || Math.max(minX, 96);
           charX = safeX;
-          foxX = Math.max(46, Math.min(194, charX - charDir * 22));
+          foxX = Math.max(minX, Math.min(194, charX - charDir * 22));
           balloonReleaseTick = -1;
         }
         labelA.textContent = "物語へ";
@@ -5239,7 +5243,7 @@
         el.addEventListener("pointerdown", () => startMove(dir));
         el.addEventListener("pointerup", stopMove);
         el.addEventListener("pointerleave", stopMove);
-        el.addEventListener("click", () => { powerOn(); pauseDialogForWalk(); charX = Math.max(46, Math.min(194, charX + dir * 10)); charDir = dir; walkTick += 6; });
+        el.addEventListener("click", () => { powerOn(); pauseDialogForWalk(); charX = Math.max(getMinCharX(), Math.min(194, charX + dir * 10)); charDir = dir; walkTick += 6; });
       });
 
       setInterval(() => {
@@ -5312,14 +5316,15 @@
 
       function render() {
         tick++;
+        const minX = getMinCharX();
         if (moveHold !== 0) {
-          charX = Math.max(46, Math.min(194, charX + moveHold * 1.1));
+          charX = Math.max(minX, Math.min(194, charX + moveHold * 1.1));
           walkTick++;
         } else if (tick % 240 === 0) {
           lookAtPlayer = 90;
         }
         if (lookAtPlayer > 0) lookAtPlayer--;
-        const targetFoxX = Math.max(46, Math.min(194, charX - charDir * 22));
+        const targetFoxX = Math.max(minX, Math.min(194, charX - charDir * 22));
         const foxDiff = targetFoxX - foxX;
         if (Math.abs(foxDiff) > 0.7) {
           foxX += foxDiff * 0.06;
@@ -5709,22 +5714,91 @@
           drawFox(148, 119, true);
           drawCharacter(Math.round(charX), 124);
         } else if (scene === 8) {
-          // CH.06 Neighboring town by bike: crossing (68), supermarket (122), clock tower + bike (168)
-          ctx.fillStyle = "#131020"; ctx.fillRect(0, 0, 240, 220);
-          // Crossing at x=68
-          ctx.fillStyle = "#302b3e"; ctx.fillRect(66, 64, 3, 64);
-          ctx.fillStyle = "#e6c84e"; ctx.fillRect(66, 100, 24, 3);
-          ctx.fillStyle = tick % 60 < 30 ? "#d94e5a" : "#44222b"; ctx.fillRect(60, 74, 5, 4);
-          ctx.fillStyle = tick % 60 >= 30 ? "#d94e5a" : "#44222b"; ctx.fillRect(70, 74, 5, 4);
-          // Supermarket glow at x=122
-          ctx.fillStyle = "#1e1a2f"; ctx.fillRect(96, 62, 52, 66);
-          ctx.fillStyle = "#e68a5c"; ctx.fillRect(102, 68, 40, 8);
-          ctx.fillStyle = "#d9ecf5"; ctx.fillRect(104, 90, 36, 38);
+          // CH.06 Neighboring town by bike: railroad crossing barrier at x=62 (player stops at x>=74), supermarket (122), clock tower + bike (168)
+          // Night sky gradient
+          ctx.fillStyle = "#0e0c1a"; ctx.fillRect(0, 0, 240, 72);
+          ctx.fillStyle = "#161328"; ctx.fillRect(0, 72, 240, 56);
+          // Subtle stars
+          ctx.fillStyle = "#9aa8d6";
+          [[22, 18], [52, 26], [88, 16], [134, 22], [186, 18], [214, 30]].forEach(([sx, sy]) => {
+            if ((sx + Math.floor(tick / 40)) % 2 === 0) ctx.fillRect(sx, sy, 1, 1);
+          });
+          // Distant house silhouettes beyond the crossing (left side)
+          ctx.fillStyle = "#121020";
+          ctx.fillRect(8, 92, 22, 36); ctx.fillRect(34, 98, 20, 30);
+          ctx.fillStyle = "#d9a95c";
+          ctx.fillRect(14, 102, 3, 4); ctx.fillRect(42, 108, 3, 3);
+          // Utility pole & power lines
+          ctx.fillStyle = "#1c182c";
+          ctx.fillRect(28, 32, 2, 96); ctx.fillRect(22, 40, 14, 2);
+          ctx.fillStyle = "#252038";
+          ctx.fillRect(0, 41, 240, 1); ctx.fillRect(0, 48, 240, 1);
+
+          // Ground: road & railroad track bed on the left
+          ctx.fillStyle = "#141220"; ctx.fillRect(0, 128, 240, 92);
+          ctx.fillStyle = "#1e1b2d"; ctx.fillRect(0, 128, 62, 14);
+          // Railroad ties & rails (crossing x=0..62)
+          ctx.fillStyle = "#3a2e2a";
+          for (let rx = 4; rx < 60; rx += 8) ctx.fillRect(rx, 130, 4, 8);
+          ctx.fillStyle = "#6c7288";
+          ctx.fillRect(0, 131, 62, 1); ctx.fillRect(0, 136, 62, 1);
+          // Road white stop line right before crossing (x=72)
+          ctx.fillStyle = "#b8bed4"; ctx.fillRect(71, 130, 2, 12);
+
+          // Supermarket glow at x=122 (set back cleanly)
+          ctx.fillStyle = "#1b182c"; ctx.fillRect(98, 66, 48, 62);
+          ctx.fillStyle = "#2b2540"; ctx.fillRect(96, 64, 52, 4);
+          ctx.fillStyle = "#e68a5c"; ctx.fillRect(104, 72, 36, 7);
+          ctx.fillStyle = "#221e33"; ctx.fillRect(102, 92, 40, 36);
+          ctx.fillStyle = "#cde3f0"; ctx.fillRect(105, 95, 16, 26); ctx.fillRect(123, 95, 16, 26);
+          ctx.fillStyle = "#f2c27c"; ctx.fillRect(107, 98, 12, 4); ctx.fillRect(125, 98, 12, 4);
+
           // Arcade clock tower + bike at x=168
-          ctx.fillStyle = "#221e36"; ctx.fillRect(156, 48, 28, 80);
+          ctx.fillStyle = "#201c33"; ctx.fillRect(156, 48, 28, 80);
+          ctx.fillStyle = "#2d2745"; ctx.fillRect(154, 46, 32, 4);
           ctx.fillStyle = "#f4e7cf"; ctx.fillRect(164, 56, 12, 12);
-          ctx.fillStyle = "#8a7f96"; ctx.fillRect(156, 116, 10, 10); ctx.fillRect(172, 116, 10, 10); ctx.fillRect(160, 110, 16, 2);
-          ctx.fillStyle = "#0e0c18"; ctx.fillRect(0, 128, 240, 92);
+          ctx.fillStyle = "#252038"; ctx.fillRect(169, 58, 1, 5); ctx.fillRect(170, 62, 3, 1);
+          // Parked bicycle
+          ctx.fillStyle = "#8a7f96";
+          ctx.fillRect(157, 117, 8, 8); ctx.fillRect(173, 117, 8, 8);
+          ctx.fillStyle = "#141220";
+          ctx.fillRect(159, 119, 4, 4); ctx.fillRect(175, 119, 4, 4);
+          ctx.fillStyle = "#a296b0";
+          ctx.fillRect(161, 113, 14, 2); ctx.fillRect(165, 113, 2, 7); ctx.fillRect(173, 110, 2, 7);
+
+          // Railroad Crossing at x=62 (post, X-sign, blinking red lights, lowered barrier bar)
+          // Striped post
+          for (let py = 62; py < 128; py += 6) {
+            ctx.fillStyle = (Math.floor(py / 6) % 2 === 0) ? "#e6c84e" : "#221e2b";
+            ctx.fillRect(61, py, 4, 6);
+          }
+          // X-mark sign at top
+          ctx.fillStyle = "#e8e8ee";
+          ctx.fillRect(57, 56, 3, 3); ctx.fillRect(66, 56, 3, 3);
+          ctx.fillRect(60, 59, 6, 3);
+          ctx.fillRect(57, 62, 3, 3); ctx.fillRect(66, 62, 3, 3);
+          // Flashing red lamps (left & right alternate)
+          const leftOn = tick % 48 < 24;
+          ctx.fillStyle = "#241d2a"; ctx.fillRect(54, 71, 18, 7);
+          if (leftOn) {
+            ctx.fillStyle = "rgba(235, 72, 92, 0.28)"; ctx.fillRect(52, 69, 10, 11);
+            ctx.fillStyle = "#ff4d63"; ctx.fillRect(55, 72, 5, 5);
+          } else {
+            ctx.fillStyle = "#472129"; ctx.fillRect(55, 72, 5, 5);
+          }
+          if (!leftOn) {
+            ctx.fillStyle = "rgba(235, 72, 92, 0.28)"; ctx.fillRect(64, 69, 10, 11);
+            ctx.fillStyle = "#ff4d63"; ctx.fillRect(66, 72, 5, 5);
+          } else {
+            ctx.fillStyle = "#472129"; ctx.fillRect(66, 72, 5, 5);
+          }
+          // Lowered crossing gate barrier blocking left passage (x=38..68 at y=103)
+          ctx.fillStyle = "#2a2538"; ctx.fillRect(60, 99, 7, 10);
+          for (let bx = 38; bx < 68; bx += 6) {
+            ctx.fillStyle = (Math.floor(bx / 6) % 2 === 0) ? "#e6c84e" : "#1f1b28";
+            ctx.fillRect(bx, 103, 6, 3);
+          }
+
           drawFox(140, 119, false);
           drawCharacter(Math.round(charX), 124);
         } else if (scene === 9) {
