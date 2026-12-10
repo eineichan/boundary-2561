@@ -6547,6 +6547,69 @@
             });
           }
 
+          // Sea turtle (appears at pseudo-random height & direction, swims slowly across without back-and-forth)
+          {
+            const turtlePeriod = 640;
+            const tCycle = Math.floor((tick + 120) / turtlePeriod);
+            const tPhase = (tick + 120) % turtlePeriod;
+            const tSeed = (tCycle * 73 + 19) % 100;
+            const tDir = tSeed % 2 === 0 ? 1 : -1;
+            const tY = 44 + (tSeed % 58) + Math.round(Math.sin(tick * 0.03) * 2);
+            const tDist = tPhase * 0.25; // ~160px over 640 frames
+            if (tDist < 134) {
+              const tx = tDir === 1 ? (12 + tDist) : (134 - tDist);
+              const flap = Math.round(Math.sin(tick * 0.08) * 1.5);
+              ctx.fillStyle = "#2b7064";
+              // Shell
+              ctx.fillRect(tx, tY, 10, 5);
+              ctx.fillRect(tx + 2, tY - 1, 6, 1);
+              ctx.fillStyle = "#4fa88d";
+              ctx.fillRect(tx + 2, tY + 1, 6, 2);
+              // Head & tail
+              ctx.fillStyle = "#3b8c7b";
+              if (tDir === 1) {
+                ctx.fillRect(tx + 10, tY + 1, 3, 3);
+                ctx.fillRect(tx - 2, tY + 3, 2, 1);
+              } else {
+                ctx.fillRect(tx - 3, tY + 1, 3, 3);
+                ctx.fillRect(tx + 10, tY + 3, 2, 1);
+              }
+              // Flippers gently flapping
+              ctx.fillRect(tx + 5, tY + 4 + flap, 3, 2);
+              ctx.fillRect(tx + 1, tY + 4, 2, 2);
+            }
+          }
+
+          // Small tropical fish (6 fish with independent prime periods, random heights & directions)
+          [
+            { period: 373, offset: 20, speed: 0.34, body: "#e88b68", fin: "#f2b89b" },
+            { period: 439, offset: 140, speed: 0.28, body: "#e8cf72", fin: "#f7e7a6" },
+            { period: 503, offset: 270, speed: 0.31, body: "#6ce0e8", fin: "#b5f4f7" },
+            { period: 571, offset: 90, speed: 0.26, body: "#e38cb8", fin: "#f5bfd9" },
+            { period: 617, offset: 330, speed: 0.36, body: "#f0a868", fin: "#f7cfa6" },
+            { period: 683, offset: 410, speed: 0.29, body: "#88d99c", fin: "#c2f0cd" }
+          ].forEach((tf, idx) => {
+            const fCycle = Math.floor((tick + tf.offset) / tf.period);
+            const fPhase = (tick + tf.offset) % tf.period;
+            const fSeed = (fCycle * 97 + idx * 31 + 11) % 100;
+            const fDir = fSeed % 2 === 0 ? 1 : -1;
+            const fy = 36 + (fSeed % 82) + Math.round(Math.sin(tick * 0.05 + idx) * 1.5);
+            const fDist = fPhase * tf.speed;
+            if (fDist < 120) {
+              const fx = Math.round(fDir === 1 ? (16 + fDist) : (130 - fDist));
+              ctx.fillStyle = tf.body;
+              ctx.fillRect(fx, fy, 4, 3);
+              ctx.fillStyle = tf.fin;
+              if (fDir === 1) {
+                ctx.fillRect(fx - 2, fy, 2, 1);
+                ctx.fillRect(fx - 2, fy + 2, 2, 1);
+              } else {
+                ctx.fillRect(fx + 4, fy, 2, 1);
+                ctx.fillRect(fx + 4, fy + 2, 2, 1);
+              }
+            }
+          });
+
           // Rising air bubbles
           ctx.fillStyle = "#6cc4f0";
           for (let b = 0; b < 7; b++) {
