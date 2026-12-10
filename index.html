@@ -6155,13 +6155,22 @@
           // 7.5 Red balloon held by player until storyStep >= 16 ("……あっ！"), then drifts into twilight sky
           if (storyStep < 16) {
             balloonReleaseTick = -1;
-            const hx = Math.round(charX) + (charDir > 0 ? 6 : -9);
-            const sway = Math.round(Math.sin(tick * 0.06) * 1.5);
-            const bx = hx + sway;
-            const by = 96 + Math.round(Math.cos(tick * 0.05) * 1);
-            ctx.fillStyle = "rgba(235, 225, 215, 0.6)";
-            ctx.fillRect(hx, 114, 1, 3);
-            ctx.fillRect(bx + 1, by + 4, 1, 114 - (by + 4));
+            const hx = Math.round(charX) + (charDir > 0 ? 5 : -6);
+            const hy = 117;
+            const sway = Math.sin(tick * 0.055) * 2.4;
+            const bx = Math.round(hx + 2 + sway);
+            const by = 94 + Math.round(Math.cos(tick * 0.045) * 1.2);
+            // Curved slack string with gentle wind bow
+            ctx.fillStyle = "rgba(240, 230, 220, 0.65)";
+            const topX = bx + 1;
+            const topY = by + 5;
+            const steps = Math.max(1, hy - topY);
+            const slackBow = 2.2 + Math.sin(tick * 0.07) * 1.1;
+            for (let sy = 0; sy <= steps; sy++) {
+              const t = sy / steps;
+              const px = Math.round(topX + (hx - topX) * t + Math.sin(t * Math.PI) * slackBow);
+              ctx.fillRect(px, topY + sy, 1, 1);
+            }
             ctx.fillStyle = "#d94b5a";
             ctx.fillRect(bx, by, 4, 5);
             ctx.fillRect(bx - 1, by + 1, 6, 3);
@@ -6172,9 +6181,14 @@
             const dt = tick - balloonReleaseTick;
             if (dt < 540) {
               const bx = Math.round(charX + 6 + Math.sin(dt * 0.05) * 5 + dt * 0.04);
-              const by = Math.round(96 - dt * 0.26);
-              ctx.fillStyle = "rgba(235, 225, 215, 0.55)";
-              ctx.fillRect(bx + 1, by + 5, 1, 7);
+              const by = Math.round(94 - dt * 0.26);
+              // Trailing wavy string fluttering in the breeze
+              ctx.fillStyle = "rgba(240, 230, 220, 0.6)";
+              for (let sy = 0; sy < 11; sy++) {
+                const t = sy / 10;
+                const wx = Math.round(bx + 1 - t * 2.5 + Math.sin(dt * 0.14 - sy * 0.55) * (1.2 + t * 1.3));
+                ctx.fillRect(wx, by + 5 + sy, 1, 1);
+              }
               ctx.fillStyle = "#d94b5a";
               ctx.fillRect(bx, by, 4, 5);
               ctx.fillRect(bx - 1, by + 1, 6, 3);
