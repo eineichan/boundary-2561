@@ -4450,27 +4450,27 @@
       },
       {
         "s": "私",
-        "t": "空を見上げていると、ふいに、昔ここで買ってもらったばかりの赤い風船を思い出してしまった。"
+        "t": "さっき入り口のあたりでいつの間にか手に握っていた、赤い風船の糸が指にくるりと巻きついている。"
       },
       {
         "s": "私",
-        "t": "指に結んだはずの糸がスルリと抜けて、夕焼けの空へどんどん小さくなっていったときの、あの胸がきゅっとなる感じ。"
+        "t": "「……あっ！」"
       },
       {
         "s": "私",
-        "t": "首が痛くなるまで空を見上げて、見えないくらい小さな点になっても、ずっと手を伸ばしていたっけ。"
+        "t": "ゴンドラがわずかに揺れた拍子に、指から糸がスルリと抜けて、赤い風船が夕暮れの空へふわりと昇っていってしまった。"
+      },
+      {
+        "s": "私",
+        "t": "そういえば昔も、この遊園地で買ってもらったばかりの風船をうっかり離してしまって、首が痛くなるまで見上げていたっけ。"
       },
       {
         "s": "白い狐",
-        "t": "「あのとき飛んでいった風船も、もしかしたら今ごろ、この高い空のどこかを旅してるのかもね」"
+        "t": "「あのとき飛んでいった風船も、今飛んでいったこの子も、高い空のどこかで星みたいに浮かんでるのかもね」"
       },
       {
         "s": "私",
         "t": "「……だったらいいな。迷子にならずに、どこか綺麗なところに届いてたらいいな」"
-      },
-      {
-        "s": "私",
-        "t": "窓の外の夕暮れは、あの日の色より少しだけ深く、優しかった。"
       },
       {
         "s": "私",
@@ -4864,6 +4864,7 @@
       let foxX = 74;
       let foxDir = 1;
       let foxWalking = false;
+      let balloonReleaseTick = -1;
       let walkTick = 0;
       let lookAtPlayer = 0;
       let tick = 0;
@@ -4918,6 +4919,7 @@
           const safeX = candidates.find(cx => ds.every(d => Math.abs(cx - d.x) >= 16)) || 96;
           charX = safeX;
           foxX = Math.max(46, Math.min(194, charX - charDir * 22));
+          balloonReleaseTick = -1;
         }
         labelA.textContent = "物語へ";
         labelB.textContent = "PLAY/STOP";
@@ -6150,18 +6152,35 @@
             }
           });
 
-          // 7.5 Drifting lost red balloon rising slowly into twilight sky
-          const bPhase = (tick + 240) % 1600;
-          if (bPhase < 520) {
-            const bx = Math.round(78 + Math.sin(bPhase * 0.045) * 4 + bPhase * 0.025);
-            const by = Math.round(120 - bPhase * 0.24);
+          // 7.5 Red balloon held by player until storyStep >= 16 ("……あっ！"), then drifts into twilight sky
+          if (storyStep < 16) {
+            balloonReleaseTick = -1;
+            const hx = Math.round(charX) + (charDir > 0 ? 6 : -9);
+            const sway = Math.round(Math.sin(tick * 0.06) * 1.5);
+            const bx = hx + sway;
+            const by = 96 + Math.round(Math.cos(tick * 0.05) * 1);
+            ctx.fillStyle = "rgba(235, 225, 215, 0.6)";
+            ctx.fillRect(hx, 114, 1, 3);
+            ctx.fillRect(bx + 1, by + 4, 1, 114 - (by + 4));
             ctx.fillStyle = "#d94b5a";
-            ctx.fillRect(bx, by, 3, 4);
-            ctx.fillRect(bx - 1, by + 1, 5, 2);
+            ctx.fillRect(bx, by, 4, 5);
+            ctx.fillRect(bx - 1, by + 1, 6, 3);
             ctx.fillStyle = "#ff9ea8";
             ctx.fillRect(bx, by + 1, 1, 1);
-            ctx.fillStyle = "rgba(235, 225, 215, 0.55)";
-            ctx.fillRect(bx + 1, by + 4, 1, 5);
+          } else {
+            if (balloonReleaseTick < 0) balloonReleaseTick = tick;
+            const dt = tick - balloonReleaseTick;
+            if (dt < 540) {
+              const bx = Math.round(charX + 6 + Math.sin(dt * 0.05) * 5 + dt * 0.04);
+              const by = Math.round(96 - dt * 0.26);
+              ctx.fillStyle = "rgba(235, 225, 215, 0.55)";
+              ctx.fillRect(bx + 1, by + 5, 1, 7);
+              ctx.fillStyle = "#d94b5a";
+              ctx.fillRect(bx, by, 4, 5);
+              ctx.fillRect(bx - 1, by + 1, 6, 3);
+              ctx.fillStyle = "#ff9ea8";
+              ctx.fillRect(bx, by + 1, 1, 1);
+            }
           }
 
           // 8. Hilltop terrace & railing overlooking the twilight vista
