@@ -485,7 +485,7 @@
         <div style="display:flex; gap:5px; align-items:center;">
           <button class="chip-mini" id="btnAuto" type="button" aria-label="自動送り切替">▶ オート</button>
           <button class="chip-mini" id="btnFontSize" type="button" aria-label="文字サイズ切替">文字: 中</button>
-          <button class="chip-mini" id="btnSfx" type="button" aria-label="文字送り効果音切替">🔇 文字音</button>
+          <button class="chip-mini active" id="btnSfx" type="button" aria-label="文字送り効果音切替">🔊 文字音</button>
         </div>
         <span id="timerLabel">∞</span>
       </div>
@@ -4797,7 +4797,7 @@
       let storyPaused = false;
       let endingShown = false;
       let autoPlayMode = false;
-      let textSfxOn = false;
+      let textSfxOn = true;
       let typeTimer = null;
 
       // Text blip: a short, soft triangle "tick" above the BGM register.
@@ -5113,6 +5113,7 @@
 
       function powerOn() {
         if (powered) return;
+        if (textSfxOn) getSharedCtx(true);
         if (pendingSave) {
           startFromSave(true);
           return;
