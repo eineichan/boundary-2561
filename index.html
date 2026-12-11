@@ -6886,45 +6886,80 @@
         transTick++;
         if (transKind === "mist") {
           let density = 0;
-          if (transTick <= 75) {
-            const p = transTick / 75;
+          if (transTick <= 85) {
+            const p = transTick / 85;
             density = p * p * (3 - 2 * p);
-          } else if (transTick <= 135) {
-            const p = (transTick - 75) / 60;
+          } else if (transTick <= 145) {
+            const p = (transTick - 85) / 60;
             density = 1 - (p * p * (3 - 2 * p));
           } else {
             transActive = false;
             return;
           }
-          if (transTick === 75) {
+          if (transTick === 85) {
             prologueActive = false;
             setWorld(transTargetIdx, true, false, true);
             storyStep = 0;
             dialogBox.classList.remove("visible");
           }
-          if (transTick === 112) {
+          if (transTick === 120) {
             showLine();
             saveProgress();
           }
-          ctx.fillStyle = `rgba(216, 198, 224, ${(density * 0.88).toFixed(3)})`;
+          // 1. Deep twilight vignette creeping in from the edges
+          const edgeAlpha = Math.min(1, density * 1.1) * 0.72;
+          const rg = ctx.createRadialGradient(120, 108, 18 * (1 - density * 0.8), 120, 108, 145);
+          rg.addColorStop(0, `rgba(28, 18, 42, ${(edgeAlpha * 0.45).toFixed(3)})`);
+          rg.addColorStop(0.55, `rgba(54, 34, 68, ${(edgeAlpha * 0.78).toFixed(3)})`);
+          rg.addColorStop(1, `rgba(14, 10, 24, ${(edgeAlpha * 0.96).toFixed(3)})`);
+          ctx.fillStyle = rg;
           ctx.fillRect(0, 0, 240, 220);
-          const wisps = [
-            { y: 18, h: 42, sp: 0.55, off: 0, col: "238,224,242" },
-            { y: 54, h: 48, sp: -0.45, off: 40, col: "202,182,216" },
-            { y: 96, h: 52, sp: 0.4, off: 85, col: "242,226,232" },
-            { y: 138, h: 56, sp: -0.5, off: 20, col: "224,206,230" },
-            { y: 175, h: 48, sp: 0.35, off: 60, col: "240,228,244" },
+
+          // 2. Organic pixelated mist clouds closing in from left, right, top & bottom
+          const drawPuff = (px, py, r, col) => {
+            ctx.fillStyle = col;
+            const x0 = Math.round(px);
+            const y0 = Math.round(py);
+            const rr = Math.round(r);
+            ctx.fillRect(x0 - rr, y0 - Math.round(rr * 0.65), rr * 2, Math.round(rr * 1.3));
+            ctx.fillRect(x0 - Math.round(rr * 0.7), y0 - rr, Math.round(rr * 1.4), rr * 2);
+            ctx.fillRect(x0 - Math.round(rr * 1.15), y0 - Math.round(rr * 0.35), Math.round(rr * 2.3), Math.round(rr * 0.7));
+          };
+          const reach = density;
+          const puffDefs = [
+            { bx: -24, tx: 68, y: 36, r: 44, sp: 0.04, col: "rgba(96, 66, 114, 0.42)" },
+            { bx: 264, tx: 172, y: 46, r: 46, sp: -0.035, col: "rgba(116, 78, 128, 0.40)" },
+            { bx: -30, tx: 88, y: 108, r: 52, sp: 0.03, col: "rgba(162, 124, 168, 0.44)" },
+            { bx: 270, tx: 152, y: 118, r: 50, sp: -0.04, col: "rgba(176, 134, 174, 0.42)" },
+            { bx: -18, tx: 102, y: 178, r: 48, sp: 0.035, col: "rgba(206, 174, 206, 0.45)" },
+            { bx: 258, tx: 138, y: 184, r: 48, sp: -0.03, col: "rgba(218, 188, 214, 0.44)" },
+            { bx: 120, tx: 120, y: -26 + reach * 96, r: 56, sp: 0.025, col: "rgba(140, 102, 152, 0.36)" },
+            { bx: 120, tx: 120, y: 246 - reach * 104, r: 58, sp: -0.025, col: "rgba(226, 202, 224, 0.48)" },
           ];
-          wisps.forEach((w, idx) => {
-            const drift = Math.sin(transTick * 0.045 + idx * 1.3) * 18 + (transTick * w.sp);
-            const a = Math.min(1, density * 1.15) * 0.42;
-            ctx.fillStyle = `rgba(${w.col}, ${a.toFixed(3)})`;
-            for (let k = -1; k < 4; k++) {
-              const wx = ((k * 82 + drift + w.off) % 320 + 320) % 320 - 80;
-              ctx.fillRect(Math.round(wx), w.y, 74, w.h);
-              ctx.fillRect(Math.round(wx + 8), w.y - 6, 58, w.h + 12);
-            }
+          puffDefs.forEach((pf, idx) => {
+            const x = pf.bx + (pf.tx - pf.bx) * reach + Math.sin(transTick * pf.sp + idx) * 8;
+            const y = pf.y + Math.cos(transTick * 0.03 + idx * 1.4) * 5;
+            const scale = 0.72 + reach * 0.48;
+            drawPuff(x, y, pf.r * scale, pf.col);
           });
+
+          // 3. Soft twilight veil peaking cleanly at the scene switch
+          const veilAlpha = Math.pow(density, 1.8) * 0.86;
+          ctx.fillStyle = `rgba(224, 208, 232, ${veilAlpha.toFixed(3)})`;
+          ctx.fillRect(0, 0, 240, 220);
+
+          // 4. Floating golden & lavender light motes drifting upward through the mist
+          for (let i = 0; i < 18; i++) {
+            const mx = Math.round(((i * 37 + Math.sin(transTick * 0.03 + i) * 14) % 232 + 232) % 232 + 4);
+            const my = Math.round(((220 - ((transTick * (0.35 + (i % 4) * 0.12) + i * 29) % 220)) + 220) % 220);
+            const ma = Math.min(1, density * 1.4) * (0.45 + 0.4 * Math.sin(transTick * 0.08 + i));
+            if (ma > 0.05) {
+              ctx.fillStyle = i % 3 === 0
+                ? `rgba(248, 214, 152, ${ma.toFixed(3)})`
+                : `rgba(246, 234, 255, ${ma.toFixed(3)})`;
+              ctx.fillRect(mx, my, i % 4 === 0 ? 2 : 1, i % 4 === 0 ? 2 : 1);
+            }
+          }
           return;
         }
 
