@@ -5674,9 +5674,15 @@
           ctx.fillStyle = "#0e151f"; ctx.fillRect(0, 138, 240, 82);
           ctx.fillStyle = "#222b38"; ctx.fillRect(40, 140, 100, 38); // pond stone rim
           ctx.fillStyle = "#07131e"; ctx.fillRect(43, 143, 94, 32);  // mirror pond surface
-          // Lantern reflection shimmering on water
-          ctx.fillStyle = "rgba(244, 203, 128, 0.28)";
-          ctx.fillRect(72, 148 + Math.round(Math.sin(tick * 0.04)), 5, 8);
+          // Clear mirror reflection of the stone lantern (inverted silhouette + glowing light)
+          const refWave = Math.round(Math.sin(tick * 0.04));
+          ctx.fillStyle = "rgba(59, 66, 76, 0.55)";
+          ctx.fillRect(70, 144, 9, 14);
+          ctx.fillRect(67, 158, 15, 3);
+          ctx.fillStyle = "rgba(244, 203, 128, 0.62)";
+          ctx.fillRect(72, 151 + refWave, 5, 6);
+          ctx.fillStyle = "rgba(244, 203, 128, 0.25)";
+          ctx.fillRect(71, 160 + refWave, 7, 4);
           // Koi fish swimming slowly & gracefully in the pond
           const koi1X = Math.round(82 + Math.sin(tick * 0.012) * 26);
           const koi1Y = Math.round(154 + Math.cos(tick * 0.018) * 3);
