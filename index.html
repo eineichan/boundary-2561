@@ -5473,7 +5473,8 @@
             ctx.fillRect(160, 90, 2, 2);
             ctx.fillRect(160, 97, 2, 2);
           }
-          requestAnimationFrame(draw);
+          tick++;
+          requestAnimationFrame(render);
           return;
         }
         const curW = WORLDS[worldIdx];
