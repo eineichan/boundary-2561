@@ -4905,6 +4905,8 @@
       let prologueActive = false;
       let prologueStep = 0;
       let prologueFlipTick = -1;
+      let mistActive = false;
+      let mistTick = 0;
       const PROLOGUE_LINES = [
         { s: "わたし", t: "深夜1時過ぎ。部屋の明かりを消しても、頭の中だけがまだ静かにならない。" },
         { s: "わたし", t: "返せていないメッセージや、明日の予定が、暗い天井に浮かんで消えない。" },
@@ -4922,7 +4924,8 @@
       function getMinCharX() {
         return (WORLDS[worldIdx] && WORLDS[worldIdx].scene === 8) ? 74 : 46;
       }
-      function setWorld(idx, syncBgm = true, keepStep = false) {
+      function setWorld(idx, syncBgm = true, keepStep = false, keepMist = false) {
+        if (!keepMist) mistActive = false;
         prologueActive = false;
         worldIdx = (idx + WORLDS.length) % WORLDS.length;
         const rawTag = WORLDS[worldIdx].tag || "";
@@ -4982,7 +4985,8 @@
         scheduleAuto();
       }
 
-      function startPrologue() {
+      function startPrologue(keepMist = false) {
+        if (!keepMist) mistActive = false;
         prologueActive = true;
         prologueStep = 0;
         prologueFlipTick = -1;
@@ -5050,16 +5054,16 @@
       }
 
       function advanceStory() {
+        if (mistActive) return;
         if (prologueActive) {
           prologueStep++;
           if (prologueStep < PROLOGUE_LINES.length) {
             showPrologueLine();
           } else {
-            prologueActive = false;
-            setWorld(0, true);
-            storyStep = 0;
-            showLine();
-            saveProgress();
+            mistActive = true;
+            mistTick = 0;
+            dialogBox.classList.remove("visible");
+            if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; }
           }
           return;
         }
@@ -5521,6 +5525,7 @@
             ctx.fillRect(160 + xJitter, 90, 2, 2);
             ctx.fillRect(160 + xJitter, 97, 2, 2);
           }
+          drawPrologueMist();
           tick++;
           requestAnimationFrame(render);
           return;
@@ -6864,7 +6869,57 @@
         ctx.font = "bold 9px monospace";
         ctx.fillText(tick % 160 < 152 ? "25:61" : "25:??", 68, 18);
 
+        drawPrologueMist();
         requestAnimationFrame(render);
+      }
+
+      function drawPrologueMist() {
+        if (!mistActive) return;
+        mistTick++;
+        // Phase 1 (0..75): mist gathers and swirls over the bedroom
+        // Phase 2 (75..135): transitions into CH.01 and mist gently parts
+        let density = 0;
+        if (mistTick <= 75) {
+          const p = mistTick / 75;
+          density = p * p * (3 - 2 * p); // smoothstep 0 -> 1
+        } else if (mistTick <= 135) {
+          const p = (mistTick - 75) / 60;
+          density = 1 - (p * p * (3 - 2 * p)); // smoothstep 1 -> 0
+        } else {
+          mistActive = false;
+          return;
+        }
+        if (mistTick === 75) {
+          prologueActive = false;
+          setWorld(0, true, false, true);
+          storyStep = 0;
+          dialogBox.classList.remove("visible");
+        }
+        if (mistTick === 112) {
+          showLine();
+          saveProgress();
+        }
+        // Soft dreamy twilight haze base
+        ctx.fillStyle = `rgba(216, 198, 224, ${(density * 0.88).toFixed(3)})`;
+        ctx.fillRect(0, 0, 240, 220);
+        // Drifting pixelated mist wisps
+        const wisps = [
+          { y: 18, h: 42, sp: 0.55, off: 0, col: "238,224,242" },
+          { y: 54, h: 48, sp: -0.45, off: 40, col: "202,182,216" },
+          { y: 96, h: 52, sp: 0.4, off: 85, col: "242,226,232" },
+          { y: 138, h: 56, sp: -0.5, off: 20, col: "224,206,230" },
+          { y: 175, h: 48, sp: 0.35, off: 60, col: "240,228,244" },
+        ];
+        wisps.forEach((w, idx) => {
+          const drift = Math.sin(mistTick * 0.045 + idx * 1.3) * 18 + (mistTick * w.sp);
+          const a = Math.min(1, density * 1.15) * 0.42;
+          ctx.fillStyle = `rgba(${w.col}, ${a.toFixed(3)})`;
+          for (let k = -1; k < 4; k++) {
+            const wx = ((k * 82 + drift + w.off) % 320 + 320) % 320 - 80;
+            ctx.fillRect(Math.round(wx), w.y, 74, w.h);
+            ctx.fillRect(Math.round(wx + 8), w.y - 6, 58, w.h + 12);
+          }
+        });
       }
 
       render();
