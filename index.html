@@ -4904,6 +4904,7 @@
 
       let prologueActive = false;
       let prologueStep = 0;
+      let prologueFlipTick = -1;
       const PROLOGUE_LINES = [
         { s: "わたし", t: "深夜1時過ぎ。部屋の明かりを消しても、頭の中だけがまだ静かにならない。" },
         { s: "わたし", t: "返せていないメッセージや、明日の予定が、暗い天井に浮かんで消えない。" },
@@ -4967,6 +4968,7 @@
 
       function showPrologueLine() {
         const line = PROLOGUE_LINES[prologueStep];
+        if (prologueStep === 3) prologueFlipTick = tick;
         storyPaused = false;
         endingShown = false;
         dialogSpeaker.textContent = line.s;
@@ -4983,6 +4985,7 @@
       function startPrologue() {
         prologueActive = true;
         prologueStep = 0;
+        prologueFlipTick = -1;
         worldIdx = 0;
         detourActive = false;
         activeDetourObj = null;
@@ -5452,30 +5455,71 @@
             "1": [0x2,0x6,0x2,0x2,0x7],
             "2": [0x7,0x1,0x7,0x4,0x7],
             "3": [0x7,0x1,0x7,0x1,0x7],
+            "4": [0x5,0x5,0x7,0x1,0x1],
             "5": [0x7,0x4,0x7,0x1,0x7],
             "6": [0x7,0x4,0x7,0x5,0x7],
+            "7": [0x7,0x1,0x1,0x2,0x2],
             "8": [0x7,0x5,0x7,0x5,0x7],
+            "9": [0x7,0x5,0x7,0x1,0x7],
           };
-          const timeStr = is2561 ? "2561" : "0138";
-          const col = is2561 ? "#ff5b6e" : "#b83645";
+          const elapsed = (is2561 && prologueFlipTick >= 0) ? (tick - prologueFlipTick) : 999;
+          const targetStr = "2561";
+          const lockAt = [16, 22, 28, 34];
+          let timeStr = "0138";
+          let flickerHide = false;
+          let xJitter = 0;
+          if (is2561) {
+            if (elapsed < 10) {
+              flickerHide = (elapsed % 3 === 1);
+              xJitter = (elapsed % 2 === 0) ? 1 : -1;
+              timeStr = "0138";
+            } else if (elapsed < 34) {
+              let s = "";
+              for (let di = 0; di < 4; di++) {
+                if (elapsed >= lockAt[di]) {
+                  s += targetStr[di];
+                } else {
+                  const rnd = Math.floor((tick * 3 + di * 7) / 2) % 10;
+                  s += String(rnd);
+                }
+              }
+              timeStr = s;
+            } else {
+              timeStr = targetStr;
+            }
+          }
+          const isBurst = is2561 && elapsed >= 34 && elapsed < 54;
+          const burstAlpha = isBurst ? (0.36 * (1 - (elapsed - 34) / 20)) : 0;
+          const col = is2561 ? (isBurst ? "#ff8a98" : "#ff5b6e") : "#b83645";
           const glow = is2561 ? "rgba(255,91,110,0.22)" : "rgba(184,54,69,0.1)";
+          if (burstAlpha > 0.01) {
+            ctx.fillStyle = `rgba(255,91,110,${burstAlpha.toFixed(3)})`;
+            ctx.fillRect(122, 72, 78, 44);
+          }
           ctx.fillStyle = glow;
           ctx.fillRect(135, 84, 52, 20);
+          if (is2561 && elapsed < 12) {
+            ctx.fillStyle = "rgba(255,91,110,0.55)";
+            ctx.fillRect(132, 87 + (elapsed * 3) % 14, 58, 1);
+            ctx.fillRect(134, 98 - (elapsed * 2) % 10, 54, 1);
+          }
           ctx.fillStyle = col;
           const xs = [139, 149, 165, 175];
-          for (let di = 0; di < 4; di++) {
-            const bm = digits[timeStr[di]];
-            for (let r = 0; r < 5; r++) {
-              for (let c = 0; c < 3; c++) {
-                if ((bm[r] >> (2 - c)) & 1) {
-                  ctx.fillRect(xs[di] + c * 2, 87 + r * 3, 2, 2);
+          if (!flickerHide) {
+            for (let di = 0; di < 4; di++) {
+              const bm = digits[timeStr[di]] || digits["0"];
+              for (let r = 0; r < 5; r++) {
+                for (let c = 0; c < 3; c++) {
+                  if ((bm[r] >> (2 - c)) & 1) {
+                    ctx.fillRect(xs[di] + xJitter + c * 2, 87 + r * 3, 2, 2);
+                  }
                 }
               }
             }
           }
-          if (is2561 || Math.floor(tick / 18) % 2 === 0) {
-            ctx.fillRect(160, 90, 2, 2);
-            ctx.fillRect(160, 97, 2, 2);
+          if (!flickerHide && (is2561 || Math.floor(tick / 18) % 2 === 0)) {
+            ctx.fillRect(160 + xJitter, 90, 2, 2);
+            ctx.fillRect(160 + xJitter, 97, 2, 2);
           }
           tick++;
           requestAnimationFrame(render);
