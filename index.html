@@ -4905,8 +4905,10 @@
       let prologueActive = false;
       let prologueStep = 0;
       let prologueFlipTick = -1;
-      let mistActive = false;
-      let mistTick = 0;
+      let transActive = false;
+      let transKind = "mist"; // "mist" | "vortex"
+      let transTick = 0;
+      let transTargetIdx = 0;
       const PROLOGUE_LINES = [
         { s: "わたし", t: "深夜1時過ぎ。部屋の明かりを消しても、頭の中だけがまだ静かにならない。" },
         { s: "わたし", t: "返せていないメッセージや、明日の予定が、暗い天井に浮かんで消えない。" },
@@ -4924,8 +4926,8 @@
       function getMinCharX() {
         return (WORLDS[worldIdx] && WORLDS[worldIdx].scene === 8) ? 74 : 46;
       }
-      function setWorld(idx, syncBgm = true, keepStep = false, keepMist = false) {
-        if (!keepMist) mistActive = false;
+      function setWorld(idx, syncBgm = true, keepStep = false, keepTrans = false) {
+        if (!keepTrans) transActive = false;
         prologueActive = false;
         worldIdx = (idx + WORLDS.length) % WORLDS.length;
         const rawTag = WORLDS[worldIdx].tag || "";
@@ -4985,8 +4987,8 @@
         scheduleAuto();
       }
 
-      function startPrologue(keepMist = false) {
-        if (!keepMist) mistActive = false;
+      function startPrologue(keepTrans = false) {
+        if (!keepTrans) transActive = false;
         prologueActive = true;
         prologueStep = 0;
         prologueFlipTick = -1;
@@ -5053,17 +5055,23 @@
         dialogBox.classList.add("visible");
       }
 
+      function startTransition(kind, targetIdx) {
+        transActive = true;
+        transKind = kind;
+        transTick = 0;
+        transTargetIdx = targetIdx;
+        dialogBox.classList.remove("visible");
+        if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; }
+      }
+
       function advanceStory() {
-        if (mistActive) return;
+        if (transActive) return;
         if (prologueActive) {
           prologueStep++;
           if (prologueStep < PROLOGUE_LINES.length) {
             showPrologueLine();
           } else {
-            mistActive = true;
-            mistTick = 0;
-            dialogBox.classList.remove("visible");
-            if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; }
+            startTransition("mist", 0);
           }
           return;
         }
@@ -5114,7 +5122,7 @@
           if (worldIdx >= WORLDS.length - 1) {
             showEndingScreen();
           } else {
-            setWorld(worldIdx + 1, true);
+            startTransition("vortex", worldIdx + 1);
           }
         }
       }
@@ -5525,7 +5533,7 @@
             ctx.fillRect(160 + xJitter, 90, 2, 2);
             ctx.fillRect(160 + xJitter, 97, 2, 2);
           }
-          drawPrologueMist();
+          drawTransitionOverlay();
           tick++;
           requestAnimationFrame(render);
           return;
@@ -6869,57 +6877,124 @@
         ctx.font = "bold 9px monospace";
         ctx.fillText(tick % 160 < 152 ? "25:61" : "25:??", 68, 18);
 
-        drawPrologueMist();
+        drawTransitionOverlay();
         requestAnimationFrame(render);
       }
 
-      function drawPrologueMist() {
-        if (!mistActive) return;
-        mistTick++;
-        // Phase 1 (0..75): mist gathers and swirls over the bedroom
-        // Phase 2 (75..135): transitions into CH.01 and mist gently parts
-        let density = 0;
-        if (mistTick <= 75) {
-          const p = mistTick / 75;
-          density = p * p * (3 - 2 * p); // smoothstep 0 -> 1
-        } else if (mistTick <= 135) {
-          const p = (mistTick - 75) / 60;
-          density = 1 - (p * p * (3 - 2 * p)); // smoothstep 1 -> 0
-        } else {
-          mistActive = false;
+      function drawTransitionOverlay() {
+        if (!transActive) return;
+        transTick++;
+        if (transKind === "mist") {
+          let density = 0;
+          if (transTick <= 75) {
+            const p = transTick / 75;
+            density = p * p * (3 - 2 * p);
+          } else if (transTick <= 135) {
+            const p = (transTick - 75) / 60;
+            density = 1 - (p * p * (3 - 2 * p));
+          } else {
+            transActive = false;
+            return;
+          }
+          if (transTick === 75) {
+            prologueActive = false;
+            setWorld(transTargetIdx, true, false, true);
+            storyStep = 0;
+            dialogBox.classList.remove("visible");
+          }
+          if (transTick === 112) {
+            showLine();
+            saveProgress();
+          }
+          ctx.fillStyle = `rgba(216, 198, 224, ${(density * 0.88).toFixed(3)})`;
+          ctx.fillRect(0, 0, 240, 220);
+          const wisps = [
+            { y: 18, h: 42, sp: 0.55, off: 0, col: "238,224,242" },
+            { y: 54, h: 48, sp: -0.45, off: 40, col: "202,182,216" },
+            { y: 96, h: 52, sp: 0.4, off: 85, col: "242,226,232" },
+            { y: 138, h: 56, sp: -0.5, off: 20, col: "224,206,230" },
+            { y: 175, h: 48, sp: 0.35, off: 60, col: "240,228,244" },
+          ];
+          wisps.forEach((w, idx) => {
+            const drift = Math.sin(transTick * 0.045 + idx * 1.3) * 18 + (transTick * w.sp);
+            const a = Math.min(1, density * 1.15) * 0.42;
+            ctx.fillStyle = `rgba(${w.col}, ${a.toFixed(3)})`;
+            for (let k = -1; k < 4; k++) {
+              const wx = ((k * 82 + drift + w.off) % 320 + 320) % 320 - 80;
+              ctx.fillRect(Math.round(wx), w.y, 74, w.h);
+              ctx.fillRect(Math.round(wx + 8), w.y - 6, 58, w.h + 12);
+            }
+          });
           return;
         }
-        if (mistTick === 75) {
-          prologueActive = false;
-          setWorld(0, true, false, true);
+
+        // Vortex warp transition for CH.01 -> CH.02 .. CH.22
+        const cx = 120, cy = 104;
+        if (transTick === 48) {
+          setWorld(transTargetIdx, true, false, true);
           storyStep = 0;
           dialogBox.classList.remove("visible");
         }
-        if (mistTick === 112) {
+        if (transTick === 76) {
           showLine();
           saveProgress();
         }
-        // Soft dreamy twilight haze base
-        ctx.fillStyle = `rgba(216, 198, 224, ${(density * 0.88).toFixed(3)})`;
-        ctx.fillRect(0, 0, 240, 220);
-        // Drifting pixelated mist wisps
-        const wisps = [
-          { y: 18, h: 42, sp: 0.55, off: 0, col: "238,224,242" },
-          { y: 54, h: 48, sp: -0.45, off: 40, col: "202,182,216" },
-          { y: 96, h: 52, sp: 0.4, off: 85, col: "242,226,232" },
-          { y: 138, h: 56, sp: -0.5, off: 20, col: "224,206,230" },
-          { y: 175, h: 48, sp: 0.35, off: 60, col: "240,228,244" },
-        ];
-        wisps.forEach((w, idx) => {
-          const drift = Math.sin(mistTick * 0.045 + idx * 1.3) * 18 + (mistTick * w.sp);
-          const a = Math.min(1, density * 1.15) * 0.42;
-          ctx.fillStyle = `rgba(${w.col}, ${a.toFixed(3)})`;
-          for (let k = -1; k < 4; k++) {
-            const wx = ((k * 82 + drift + w.off) % 320 + 320) % 320 - 80;
-            ctx.fillRect(Math.round(wx), w.y, 74, w.h);
-            ctx.fillRect(Math.round(wx + 8), w.y - 6, 58, w.h + 12);
+        if (transTick > 90) {
+          transActive = false;
+          return;
+        }
+
+        if (transTick <= 48) {
+          const p = transTick / 48; // 0 -> 1 pulling into vortex
+          const ease = p * p;
+          // Darken edges as space bends inward
+          ctx.fillStyle = `rgba(12, 8, 22, ${(ease * 0.86).toFixed(3)})`;
+          ctx.fillRect(0, 0, 240, 220);
+
+          // Swirling spiral arms + particles pulled toward center
+          const numArms = 3;
+          for (let i = 0; i < 42; i++) {
+            const arm = i % numArms;
+            const layer = Math.floor(i / numArms) / 14; // 0..1
+            const rad = (1 - ease * 0.88) * (18 + layer * 125);
+            const ang = arm * ((Math.PI * 2) / numArms) + layer * 4.2 + ease * 8.5;
+            const px = Math.round(cx + Math.cos(ang) * rad);
+            const py = Math.round(cy + Math.sin(ang) * rad * 0.82);
+            const sz = rad < 28 ? 3 : 2;
+            ctx.fillStyle = i % 2 === 0
+              ? `rgba(235, 198, 255, ${(0.35 + ease * 0.6).toFixed(3)})`
+              : `rgba(246, 206, 138, ${(0.3 + ease * 0.65).toFixed(3)})`;
+            ctx.fillRect(px, py, sz, sz);
           }
-        });
+          // Glowing vortex core growing right before warp
+          if (p > 0.35) {
+            const coreP = (p - 0.35) / 0.65;
+            const r = Math.round(2 + coreP * 14);
+            ctx.fillStyle = `rgba(245, 228, 255, ${(coreP * 0.85).toFixed(3)})`;
+            ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+          }
+        } else {
+          // Flash & outward burst revealing the new chapter
+          const p = (transTick - 48) / 42; // 0 -> 1
+          const flashAlpha = Math.max(0, 1 - p * 1.35);
+          ctx.fillStyle = `rgba(238, 224, 248, ${(flashAlpha * 0.92).toFixed(3)})`;
+          ctx.fillRect(0, 0, 240, 220);
+
+          if (p < 0.85) {
+            const spread = p * 155;
+            const pa = (1 - p / 0.85) * 0.85;
+            for (let i = 0; i < 28; i++) {
+              const ang = (i / 28) * Math.PI * 2 + p * 2.4;
+              const rad = 10 + spread * (0.45 + (i % 5) * 0.14);
+              const px = Math.round(cx + Math.cos(ang) * rad);
+              const py = Math.round(cy + Math.sin(ang) * rad * 0.85);
+              ctx.fillStyle = i % 2 === 0
+                ? `rgba(246, 206, 138, ${pa.toFixed(3)})`
+                : `rgba(225, 200, 250, ${pa.toFixed(3)})`;
+              ctx.fillRect(px, py, 2, 2);
+            }
+          }
+        }
       }
 
       render();
