@@ -526,16 +526,16 @@
         { title: "02. 放課後のガードレール", src: "audio/bgm_09_school.mp3" },
         { title: "03. 夕焼けの小川", src: "audio/bgm_sunset.mp3" },
         { title: "04. 街灯と古いブランコ", src: "audio/bgm_10_park.mp3" },
-        { title: "05. 白壁と金木犀の迷子", src: "audio/bgm_11_mansion.mp3" },
+        { title: "05. 白壁と金木犀の迷子", src: "audio/bgm_05_mansion_2561.mp3" },
         { title: "06. 踏切の赤い点滅", src: "audio/bgm_06_crossing_2561.mp3" },
         { title: "07. きらめく午後のプールサイド", src: "audio/bgm_13_pool.mp3" },
         { title: "08. 潮風と白い波打ち際", src: "audio/bgm_14_sea.mp3" },
         { title: "09. 木漏れ日の秘密基地", src: "audio/bgm_15_mountain.mp3" },
         { title: "10. 閉館後の水族館", src: "audio/bgm_aquarium.mp3" },
         { title: "11. 星空ドームのまどろみ", src: "audio/bgm_16_planetarium.mp3" },
-        { title: "12. 鏡面の竹林神社", src: "audio/bgm_gate.mp3" },
+        { title: "12. 鏡面の竹林神社", src: "audio/bgm_12_shrine_2561.mp3" },
         { title: "13. 25時61分の無人駅", src: "audio/bgm_station.mp3" },
-        { title: "14. 提灯の揺れる境内", src: "audio/bgm_17_festival.mp3" },
+        { title: "14. 提灯の揺れる境内", src: "audio/bgm_14_festival_2561.mp3" },
         { title: "15. 夜空に咲く遠い花火", src: "audio/bgm_18_fireworks.mp3" },
         { title: "16. 夕焼け小焼けの帰り道", src: "audio/bgm_19_chime.mp3" },
         { title: "17. 路地裏の駄菓子屋", src: "audio/bgm_boundary.mp3" },
@@ -5625,53 +5625,140 @@
           drawFox(152, 129, false);
           drawCharacter(Math.round(charX), 134);
         } else if (scene === 3) {
-          // CH.12 Mirror bamboo shrine: lantern reflection (74), bamboo grove (134), offering box (168)
-          ctx.fillStyle = "#091018"; ctx.fillRect(0, 0, 240, 220);
-          // Moon
-          ctx.fillStyle = "#efe0c4"; ctx.fillRect(110, 24, 20, 20);
-          // Bamboo stalks (54..184)
-          ctx.fillStyle = "#162d30";
-          [54, 64, 130, 140, 180].forEach(bx => ctx.fillRect(bx, 0, 4, 140));
+          // CH.12 Mirror bamboo shrine on a mountain: stone lantern & koi pond (74), bamboo grove (134), shrine up the slope (168)
+          ctx.fillStyle = "#080f18"; ctx.fillRect(0, 0, 240, 220);
+          // Distant mountain ridges & tiny valley town lights far below (mountain-top feel)
+          ctx.fillStyle = "#0d1a28";
+          ctx.fillRect(0, 96, 240, 44);
+          ctx.fillRect(12, 86, 68, 12);
+          ctx.fillRect(92, 90, 56, 10);
+          ctx.fillStyle = "#122334";
+          ctx.fillRect(0, 106, 140, 34);
+          // Faint distant town lights in the valley below
+          [[24, 114], [34, 118], [52, 112], [96, 116], [108, 120]].forEach(([lx, ly], idx) => {
+            ctx.fillStyle = (tick + idx * 19) % 80 < 60 ? "rgba(244, 203, 128, 0.45)" : "rgba(244, 203, 128, 0.2)";
+            ctx.fillRect(lx, ly, 2, 1);
+          });
+          // Bamboo stalks framing the mountain shrine
+          ctx.fillStyle = "#152e30";
+          [48, 57, 118, 127, 135, 192].forEach(bx => ctx.fillRect(bx, 0, 4, 138));
           ctx.fillStyle = "#224644";
-          [58, 134].forEach(bx => { ctx.fillRect(bx - 4, 34, 10, 2); ctx.fillRect(bx + 2, 56, 9, 2); });
-          // Stone lantern at x=74
-          ctx.fillStyle = "#3b424c"; ctx.fillRect(70, 104, 10, 36); ctx.fillRect(67, 100, 16, 4);
-          ctx.fillStyle = "#f4cb80"; ctx.fillRect(72, 106, 6, 6);
-          // Offering box (saisen-bako) at x=168
-          ctx.fillStyle = "#5c3f2e"; ctx.fillRect(160, 122, 18, 18);
-          ctx.fillStyle = "#332219"; ctx.fillRect(162, 124, 14, 3);
-          ctx.fillStyle = "#d95f6e"; ctx.fillRect(168, 86, 2, 34);
-          ctx.fillStyle = "#f4cb80"; ctx.fillRect(166, 82, 6, 5);
-          // Mirror water & reflections
-          ctx.fillStyle = "#070c14"; ctx.fillRect(0, 140, 240, 80);
-          ctx.fillStyle = "#223b44"; ctx.fillRect(110, 166, 20, 16);
-          ctx.fillStyle = "rgba(244, 203, 128, 0.35)"; ctx.fillRect(72, 152 + Math.round(Math.sin(tick * 0.05)), 6, 8);
+          [52, 122, 131].forEach(bx => {
+            ctx.fillRect(bx - 5, 28, 10, 2);
+            ctx.fillRect(bx + 2, 52, 9, 2);
+            ctx.fillRect(bx - 4, 76, 8, 2);
+          });
+          // Elevated stone slope & stairs rising up to the shrine (right side x=142..192)
+          ctx.fillStyle = "#1d242e";
+          ctx.fillRect(142, 128, 52, 12);
+          ctx.fillRect(148, 120, 46, 10);
+          ctx.fillRect(154, 112, 40, 10);
+          ctx.fillStyle = "#2c3645";
+          ctx.fillRect(144, 128, 8, 2);
+          ctx.fillRect(150, 120, 8, 2);
+          ctx.fillRect(156, 112, 8, 2);
+          // Vermilion torii & shrine building at the top of the slope (x=158..188)
+          ctx.fillStyle = "#a83846";
+          ctx.fillRect(154, 86, 2, 26); ctx.fillRect(166, 86, 2, 26);
+          ctx.fillRect(151, 84, 20, 3); ctx.fillRect(153, 89, 16, 2);
+          // Shrine hall (o-yashiro) behind torii
+          ctx.fillStyle = "#33241d"; ctx.fillRect(168, 80, 22, 32);
+          ctx.fillStyle = "#1b1d26"; ctx.fillRect(165, 74, 28, 7); ctx.fillRect(169, 70, 20, 5);
+          ctx.fillStyle = "#5c3f2e"; ctx.fillRect(171, 100, 14, 12); // offering box
+          ctx.fillStyle = "#f4cb80"; ctx.fillRect(177, 84, 4, 4);   // bell
+          ctx.fillStyle = "#d95f6e"; ctx.fillRect(178, 88, 2, 12);  // bell rope
+          // Stone lantern beside the pond at x=74
+          ctx.fillStyle = "#3b424c"; ctx.fillRect(70, 106, 9, 32); ctx.fillRect(67, 102, 15, 4);
+          ctx.fillStyle = "#f4cb80"; ctx.fillRect(72, 108, 5, 5);
+          // Ground & mirror koi pond (left-center x=42..140, y=140..182)
+          ctx.fillStyle = "#0e151f"; ctx.fillRect(0, 138, 240, 82);
+          ctx.fillStyle = "#222b38"; ctx.fillRect(40, 140, 100, 38); // pond stone rim
+          ctx.fillStyle = "#07131e"; ctx.fillRect(43, 143, 94, 32);  // mirror pond surface
+          // Lantern reflection shimmering on water
+          ctx.fillStyle = "rgba(244, 203, 128, 0.28)";
+          ctx.fillRect(72, 148 + Math.round(Math.sin(tick * 0.04)), 5, 8);
+          // Koi fish swimming slowly & gracefully in the pond
+          const koi1X = Math.round(82 + Math.sin(tick * 0.012) * 26);
+          const koi1Y = Math.round(154 + Math.cos(tick * 0.018) * 3);
+          ctx.fillStyle = "#e8634a"; ctx.fillRect(koi1X, koi1Y, 6, 3);
+          ctx.fillStyle = "#f5efe6"; ctx.fillRect(koi1X + 2, koi1Y, 2, 2);
+          const koi2X = Math.round(98 + Math.cos(tick * 0.010) * 22);
+          const koi2Y = Math.round(164 + Math.sin(tick * 0.015) * 3);
+          ctx.fillStyle = "#f5efe6"; ctx.fillRect(koi2X, koi2Y, 5, 3);
+          ctx.fillStyle = "#e8634a"; ctx.fillRect(koi2X + 1, koi2Y, 2, 2);
+          const koi3X = Math.round(62 + Math.sin(tick * 0.009 + 2) * 14);
+          const koi3Y = Math.round(160 + Math.cos(tick * 0.013) * 2);
+          ctx.fillStyle = "#f2b857"; ctx.fillRect(koi3X, koi3Y, 4, 2);
           drawFox(142, 131, false);
           drawCharacter(Math.round(charX), 136);
         } else if (scene === 4) {
-          // CH.13 Unmanned station: wooden bench (76), timetable board (134), vending machine (168)
-          ctx.fillStyle = "#0c0a16"; ctx.fillRect(0, 0, 240, 220);
-          // Stars
-          ctx.fillStyle = "#6c7699"; [60, 94, 148, 178].forEach((sx, i) => ctx.fillRect(sx, 20 + i * 7, 1, 1));
-          // Station roof & pillars
-          ctx.fillStyle = "#211c32";
-          ctx.fillRect(46, 52, 148, 14);
-          ctx.fillRect(62, 66, 4, 74);
-          ctx.fillRect(178, 66, 4, 74);
-          ctx.fillStyle = "#e6b87d"; ctx.fillRect(110, 74, 20, 8);
-          // Wooden bench at x=76
-          ctx.fillStyle = "#6e4e3a"; ctx.fillRect(66, 122, 24, 5); ctx.fillRect(68, 127, 3, 13); ctx.fillRect(85, 127, 3, 13);
+          // CH.13 Unmanned station platform: wooden bench (76), timetable board (134), vending machine (168)
+          ctx.fillStyle = "#0b0915"; ctx.fillRect(0, 0, 240, 220);
+          // Quiet night stars
+          ctx.fillStyle = "#6c7699";
+          [[52, 22], [88, 16], [146, 20], [182, 28]].forEach(([sx, sy]) => ctx.fillRect(sx, sy, 1, 1));
+          // Platform awning roof & steel pillars
+          ctx.fillStyle = "#231e36"; ctx.fillRect(42, 48, 156, 12);
+          ctx.fillStyle = "#312b4a"; ctx.fillRect(44, 58, 152, 2);
+          ctx.fillRect(60, 60, 4, 78);
+          ctx.fillRect(176, 60, 4, 78);
+          // Hanging station name sign (駅名標)
+          ctx.fillStyle = "#e8eef5"; ctx.fillRect(102, 66, 36, 14);
+          ctx.fillStyle = "#2b4263"; ctx.fillRect(102, 77, 36, 3);
+          ctx.fillStyle = "#222030";
+          ctx.fillRect(110, 70, 4, 4); ctx.fillRect(117, 70, 4, 4); ctx.fillRect(124, 70, 4, 4);
+          // Hanging fluorescent lamp under roof
+          ctx.fillStyle = "#dfe8f5"; ctx.fillRect(74, 60, 14, 2);
+          ctx.fillStyle = "rgba(223, 232, 245, 0.08)"; ctx.fillRect(66, 62, 30, 32);
+          // Wooden bench with backrest at x=76
+          ctx.fillStyle = "#5c3f2e"; ctx.fillRect(64, 114, 26, 7); // backrest
+          ctx.fillStyle = "#7a5640"; ctx.fillRect(63, 122, 28, 4); // seat
+          ctx.fillStyle = "#473024"; ctx.fillRect(66, 126, 3, 12); ctx.fillRect(85, 126, 3, 12);
           // Lit timetable board at x=134
           ctx.fillStyle = "#2a273d"; ctx.fillRect(126, 94, 18, 24);
           ctx.fillStyle = "#f2e6cf"; ctx.fillRect(128, 96, 14, 18);
           ctx.fillStyle = "#3a354f"; ctx.fillRect(130, 100, 10, 2); ctx.fillRect(130, 105, 8, 2); ctx.fillRect(130, 110, 10, 2);
           // Glowing vending machine at x=168
-          ctx.fillStyle = "#263654"; ctx.fillRect(160, 96, 16, 44);
-          ctx.fillStyle = "#cde6ff"; ctx.fillRect(162, 100, 12, 18);
-          ctx.fillStyle = "#e67e73"; ctx.fillRect(164, 122, 8, 4);
-          ctx.fillStyle = "#110d1b"; ctx.fillRect(0, 140, 240, 80);
-          drawFox(140, 131, false);
-          drawCharacter(Math.round(charX), 136);
+          ctx.fillStyle = "#263654"; ctx.fillRect(160, 94, 16, 44);
+          ctx.fillStyle = "#cde6ff"; ctx.fillRect(162, 98, 12, 18);
+          ctx.fillStyle = "#e67e73"; ctx.fillRect(164, 120, 8, 4);
+          // Platform floor + yellow tactile paving line + platform edge + railroad track below
+          ctx.fillStyle = "#1b1929"; ctx.fillRect(0, 138, 240, 14);
+          ctx.fillStyle = "#bfa24e"; ctx.fillRect(0, 146, 240, 2); // yellow warning line
+          ctx.fillStyle = "#2c293d"; ctx.fillRect(0, 150, 240, 3); // platform concrete lip
+          // Dark track bed & rails below the platform edge
+          ctx.fillStyle = "#0e0c17"; ctx.fillRect(0, 153, 240, 67);
+          ctx.fillStyle = "#2a2224";
+          for (let rx = 8; rx < 236; rx += 12) ctx.fillRect(rx, 160, 5, 10);
+          ctx.fillStyle = "#5c647a";
+          ctx.fillRect(0, 162, 240, 1); ctx.fillRect(0, 168, 240, 1);
+          // Sit together on the wooden bench while reading its detour, stand back up after finishing
+          const sittingOnBench = (detourActive && activeDetourObj && activeDetourObj.x === 76);
+          if (sittingOnBench) {
+            // Fox sitting peacefully beside protagonist on bench (x=83)
+            const fx = 79, fy = 113;
+            ctx.fillStyle = "#f2ece4";
+            ctx.fillRect(fx, fy, 8, 8);
+            ctx.fillRect(fx + 1, fy - 3, 2, 3); ctx.fillRect(fx + 5, fy - 3, 2, 3);
+            ctx.fillStyle = "#c94c5b";
+            ctx.fillRect(fx + 2, fy + 3, 1, 1); ctx.fillRect(fx + 5, fy + 3, 1, 1);
+            ctx.fillStyle = "#f2ece4";
+            ctx.fillRect(fx + 8, fy + 5, 3, 3);
+            // Protagonist sitting on bench (x=71)
+            const px = 71, py = 119;
+            ctx.fillStyle = "#ebe3d8";
+            ctx.fillRect(px - 4, py - 10, 8, 7);
+            ctx.fillRect(px - 4, py - 13, 2, 3); ctx.fillRect(px + 2, py - 13, 2, 3);
+            ctx.fillStyle = "#221a28";
+            ctx.fillRect(px - 2, py - 7, 1, 2); ctx.fillRect(px + 1, py - 7, 1, 2);
+            ctx.fillStyle = "#8a2f43";
+            ctx.fillRect(px - 4, py - 3, 8, 5);
+            ctx.fillStyle = "#191522";
+            ctx.fillRect(px - 3, py + 2, 2, 3); ctx.fillRect(px + 1, py + 2, 2, 3);
+          } else {
+            drawFox(140, 129, false);
+            drawCharacter(Math.round(charX), 134);
+          }
         } else if (scene === 6) {
           // CH.04 Sunset park: swing (68), sandbox (116), drinking fountain (162)
           const sky = ["#1f1833", "#402648", "#793a4d", "#be6253"];
@@ -5858,26 +5945,47 @@
           drawFox(150, 119, false);
           drawCharacter(Math.round(charX), 124);
         } else if (scene === 11) {
-          // CH.14 Temple & summer festival: lanterns (74), goldfish scooping (124), candy apple stall (168)
-          ctx.fillStyle = "#0b0916"; ctx.fillRect(0, 0, 240, 220);
-          // Temple roof & pillars
-          ctx.fillStyle = "#221a2a";
-          ctx.fillRect(52, 50, 136, 12); ctx.fillRect(64, 42, 112, 8);
-          ctx.fillRect(78, 62, 6, 66); ctx.fillRect(156, 62, 6, 66);
-          // Lanterns row (x~74..130)
-          const sw = Math.round(Math.sin(tick * 0.04));
-          [68, 86, 104].forEach(lx => {
-            ctx.fillStyle = "#d94e5a"; ctx.fillRect(lx + sw, 68, 8, 12);
-            ctx.fillStyle = "#f4cb80"; ctx.fillRect(lx + 2 + sw, 71, 4, 6);
+          // CH.14 Temple & summer festival: lit empty festival stalls, string lanterns, slow goldfish tank
+          ctx.fillStyle = "#0b0816"; ctx.fillRect(0, 0, 240, 220);
+          // Temple roof & pillars in background
+          ctx.fillStyle = "#201728";
+          ctx.fillRect(54, 42, 132, 10); ctx.fillRect(66, 35, 108, 7);
+          ctx.fillRect(82, 52, 5, 76); ctx.fillRect(153, 52, 5, 76);
+          // Festival string wire & warm glowing red/white lanterns swaying gently across the grounds
+          ctx.fillStyle = "#3a2c38"; ctx.fillRect(42, 62, 156, 1);
+          const sw = Math.round(Math.sin(tick * 0.025));
+          [50, 68, 86, 104, 122, 140, 158, 176].forEach((lx, idx) => {
+            ctx.fillStyle = idx % 2 === 0 ? "#d94e5a" : "#e8d8c3";
+            ctx.fillRect(lx + sw, 63, 7, 10);
+            ctx.fillStyle = "#ffd98a";
+            ctx.fillRect(lx + 2 + sw, 66, 3, 5);
+            ctx.fillStyle = "rgba(255, 217, 138, 0.14)";
+            ctx.fillRect(lx - 2 + sw, 61, 11, 14);
           });
-          // Goldfish scooping tank at x=124
-          ctx.fillStyle = "#2c3d52"; ctx.fillRect(112, 112, 26, 16);
-          ctx.fillStyle = "#4fa4c7"; ctx.fillRect(114, 114, 22, 8);
-          ctx.fillStyle = "#f06a56"; ctx.fillRect(118 + (tick % 8), 116, 3, 2); ctx.fillRect(128 - (tick % 6), 118, 3, 2);
-          // Candy apple stall at x=168
-          ctx.fillStyle = "#5c362e"; ctx.fillRect(156, 86, 26, 42);
-          ctx.fillStyle = "#f4e6cf"; ctx.fillRect(158, 92, 22, 10);
-          ctx.fillStyle = "#d93b4b"; ctx.fillRect(160, 106, 4, 5); ctx.fillRect(167, 106, 4, 5); ctx.fillRect(174, 106, 4, 5);
+          // Empty lit left festival stall (yakisoba / masks feel) at x=50..82
+          ctx.fillStyle = "#4d2f28"; ctx.fillRect(50, 86, 32, 42);
+          ctx.fillStyle = "#c94646"; ctx.fillRect(48, 84, 36, 6); // striped canopy
+          ctx.fillStyle = "#f2e6d0"; ctx.fillRect(54, 84, 6, 6); ctx.fillRect(66, 84, 6, 6);
+          ctx.fillStyle = "rgba(255, 214, 130, 0.25)"; ctx.fillRect(52, 90, 28, 22); // warm empty stall glow
+          ctx.fillStyle = "#ffe394"; ctx.fillRect(64, 91, 4, 4); // bare warm bulb
+          ctx.fillStyle = "#2b1b18"; ctx.fillRect(52, 112, 28, 16); // wooden counter
+          // Goldfish scooping tank at x=124 (slow, calm swimming goldfish)
+          ctx.fillStyle = "#2c3d52"; ctx.fillRect(110, 112, 28, 16);
+          ctx.fillStyle = "#4fa4c7"; ctx.fillRect(112, 114, 24, 9);
+          const gf1X = Math.round(121 + Math.sin(tick * 0.016) * 7);
+          const gf1Y = Math.round(117 + Math.cos(tick * 0.022) * 1.5);
+          const gf2X = Math.round(124 + Math.cos(tick * 0.014 + 1.5) * 6);
+          const gf2Y = Math.round(119 + Math.sin(tick * 0.019) * 1.5);
+          ctx.fillStyle = "#f06a56"; ctx.fillRect(gf1X, gf1Y, 3, 2);
+          ctx.fillStyle = "#f5efe6"; ctx.fillRect(gf2X, gf2Y, 3, 2);
+          // Empty lit right festival stall (candy apples / shaved ice) at x=156..190
+          ctx.fillStyle = "#5c362e"; ctx.fillRect(156, 86, 34, 42);
+          ctx.fillStyle = "#d94e5a"; ctx.fillRect(154, 84, 38, 6);
+          ctx.fillStyle = "#f4e6cf"; ctx.fillRect(160, 84, 6, 6); ctx.fillRect(172, 84, 6, 6);
+          ctx.fillStyle = "rgba(255, 214, 130, 0.26)"; ctx.fillRect(158, 90, 30, 20);
+          ctx.fillStyle = "#ffe394"; ctx.fillRect(171, 91, 4, 4); // bare warm bulb
+          ctx.fillStyle = "#f4e6cf"; ctx.fillRect(158, 96, 30, 8);
+          ctx.fillStyle = "#d93b4b"; ctx.fillRect(161, 106, 4, 5); ctx.fillRect(169, 106, 4, 5); ctx.fillRect(177, 106, 4, 5);
           ctx.fillStyle = "#120f1c"; ctx.fillRect(0, 128, 240, 92);
           drawFox(150, 119, false); drawCharacter(Math.round(charX), 124);
         } else if (scene === 12) {
