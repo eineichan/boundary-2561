@@ -457,12 +457,15 @@
             <span>🌙 章を選ぶ（全22章）</span>
             <button class="chip-mini" id="btnCloseChapters" type="button" aria-label="章一覧を閉じる">閉じる</button>
           </div>
+          <div style="font-size:10px; color:#b8b0cc; padding:4px 2px 6px; border-bottom:1px solid rgba(255,255,255,0.08); line-height:1.5;">
+            操作：◀▶ あるく ／「！」の近くで A 寄り道 ／ A すすむ ／ B おんがく ／ オート 自動再生
+          </div>
           <div class="chapter-list" id="chapterList"></div>
         </div>
 
         <div class="power-overlay" id="powerOverlay">
           <div class="power-title">夜更けの忘れもの</div>
-          <div class="power-sub" id="powerSub">YOFUKE POCKET<br>タップして電源を入れる · 子どもの頃の記憶を巡る旅</div>
+          <div class="power-sub" id="powerSub">YOFUKE POCKET<br>タップして電源を入れる · 子どもの頃の記憶を巡る旅<br><span style="opacity:0.78; font-size:10px;">◀▶ あるく · A すすむ / ！寄り道 · B おんがく</span></div>
           <div id="resumeChoices" style="display:none; gap:10px; margin-top:10px;">
             <button id="btnResume" type="button" style="background:rgba(230,184,125,0.22); border:1px solid rgba(230,184,125,0.65); color:#ffe6c2; padding:8px 14px; border-radius:8px; font-size:12px; cursor:pointer;">つづきから</button>
             <button id="btnRestart" type="button" style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.25); color:#c8c0d8; padding:8px 14px; border-radius:8px; font-size:12px; cursor:pointer;">はじめから</button>
@@ -4898,10 +4901,25 @@
         }
       }
 
+      let prologueActive = false;
+      let prologueStep = 0;
+      const PROLOGUE_LINES = [
+        { s: "わたし", t: "深夜1時過ぎ。部屋の明かりを消しても、頭の中だけがまだ静かにならない。" },
+        { s: "わたし", t: "返せていないメッセージや、明日の予定が、暗い天井に浮かんで消えない。" },
+        { s: "わたし", t: "寝返りを打って、枕元の古いデジタル時計に目をやった。" },
+        { s: "わたし", t: "赤い数字が、音を立てずにふっと切り替わる。" },
+        { s: "わたし", t: "――「25:61」。" },
+        { s: "わたし", t: "存在しないはずの時刻を見つめた瞬間、さっきまでの生活音がすっと遠のいた。" },
+        { s: "わたし", t: "カーテンの隙間から、夜ではない、どこか懐かしい夕焼け色の光が差し込んでいる。" },
+        { s: "わたし", t: "気づくと私は、誰もいない古い木造の校舎のまえに立っていた。" },
+        { s: "📖 操作ガイド", t: "◀▶で歩いて「！」のそばでAを押すと寄り道ができます。Aでこのまま物語へ、下の「オート」で自動読み進めもできます。" }
+      ];
+
       function getMinCharX() {
         return (WORLDS[worldIdx] && WORLDS[worldIdx].scene === 8) ? 74 : 46;
       }
       function setWorld(idx, syncBgm = true, keepStep = false) {
+        prologueActive = false;
         worldIdx = (idx + WORLDS.length) % WORLDS.length;
         const rawTag = WORLDS[worldIdx].tag || "";
         const placeName = rawTag.replace(/^CH\.\d+\s*\/\s*\d+\s*·\s*/, "");
@@ -4942,6 +4960,35 @@
         else if (t.includes("？") || t.includes("かな")) foxMood = "note";
         else foxMood = "sparkle";
         foxMoodUntil = tick + 150;
+      }
+
+      function showPrologueLine() {
+        const line = PROLOGUE_LINES[prologueStep];
+        storyPaused = false;
+        endingShown = false;
+        dialogSpeaker.textContent = line.s;
+        renderDialogText(line.t);
+        dialogHint.textContent = prologueStep < PROLOGUE_LINES.length - 1
+          ? `Aボタンで次へ (${prologueStep + 1}/${PROLOGUE_LINES.length})`
+          : `Aボタンで第1章へ (${prologueStep + 1}/${PROLOGUE_LINES.length})`;
+        labelA.textContent = "すすむ";
+        labelB.textContent = "おんがく";
+        dialogBox.classList.add("visible");
+        scheduleAuto();
+      }
+
+      function startPrologue() {
+        prologueActive = true;
+        prologueStep = 0;
+        worldIdx = 0;
+        detourActive = false;
+        activeDetourObj = null;
+        detourStep = -1;
+        storyPaused = false;
+        endingShown = false;
+        worldTag.textContent = "CH.00 · 25:61の入り口";
+        if (powered) loadTrack(WORLDS[0].bgmIndex, true);
+        showPrologueLine();
       }
 
       function showLine() {
@@ -4997,6 +5044,19 @@
       }
 
       function advanceStory() {
+        if (prologueActive) {
+          prologueStep++;
+          if (prologueStep < PROLOGUE_LINES.length) {
+            showPrologueLine();
+          } else {
+            prologueActive = false;
+            setWorld(0, false);
+            storyStep = 0;
+            showLine();
+            saveProgress();
+          }
+          return;
+        }
         if (endingShown) {
           endingShown = false;
           setWorld(0, true);
@@ -5058,8 +5118,7 @@
         powered = true;
         ledDot.classList.add("on");
         powerOverlay.classList.add("hidden");
-        loadTrack(WORLDS[worldIdx].bgmIndex, true);
-        scheduleAuto();
+        startPrologue();
       }
 
       function startFromSave(useSave) {
@@ -5082,8 +5141,7 @@
         } else {
           localStorage.removeItem(SAVE_KEY);
           visitedDetours = {};
-          loadTrack(WORLDS[0].bgmIndex, true);
-          setWorld(0, false);
+          startPrologue();
         }
       }
 
@@ -5148,10 +5206,19 @@
       function openChapterModal() {
         powerOn();
         chapterList.innerHTML = "";
+        const pBtn = document.createElement("button");
+        pBtn.type = "button";
+        pBtn.className = "chapter-item" + (prologueActive ? " current" : "");
+        pBtn.innerHTML = `<span>CH.00 · 25:61の入り口（プロローグ）</span>`;
+        pBtn.addEventListener("click", () => {
+          chapterModal.classList.remove("open");
+          startPrologue();
+        });
+        chapterList.appendChild(pBtn);
         WORLDS.forEach((w, i) => {
           const btn = document.createElement("button");
           btn.type = "button";
-          btn.className = "chapter-item" + (i === worldIdx ? " current" : "");
+          btn.className = "chapter-item" + (!prologueActive && i === worldIdx ? " current" : "");
           const nm = (w.tag || "").replace(/^CH\.\d+\s*\/\s*\d+\s*·\s*/, "");
           btn.innerHTML = `<span>CH.${String(i + 1).padStart(2, "0")} · ${nm}</span>`;
           btn.addEventListener("click", () => {
@@ -5335,6 +5402,80 @@
         }
 
         ctx.clearRect(0, 0, 240, 220);
+        if (prologueActive) {
+          // Midnight bedroom with digital clock turning 01:38 -> 25:61 and warm sunset light seeping in
+          const is2561 = prologueStep >= 3;
+          const hasSunset = prologueStep >= 6;
+          ctx.fillStyle = hasSunset ? "#1b1322" : "#0b0a14";
+          ctx.fillRect(0, 0, 240, 220);
+          // Window on the left-back wall
+          ctx.fillStyle = hasSunset ? "#4a2434" : "#14182b";
+          ctx.fillRect(36, 22, 64, 56);
+          ctx.fillStyle = hasSunset ? "#b85c48" : "#1d2440";
+          ctx.fillRect(39, 25, 58, 50);
+          if (hasSunset) {
+            ctx.fillStyle = "#f29d5c";
+            ctx.fillRect(54, 25, 28, 50);
+            ctx.fillStyle = "rgba(242,157,92,0.16)";
+            ctx.beginPath();
+            ctx.moveTo(54, 75); ctx.lineTo(82, 75); ctx.lineTo(136, 175); ctx.lineTo(24, 175); ctx.closePath();
+            ctx.fill();
+          } else {
+            ctx.fillStyle = "#c8d4f8";
+            ctx.fillRect(48, 34, 1, 1); ctx.fillRect(78, 42, 1, 1); ctx.fillRect(62, 54, 1, 1);
+          }
+          // Curtains
+          ctx.fillStyle = "#161424";
+          ctx.fillRect(34, 20, 18, 62);
+          ctx.fillRect(84, 20, 18, 62);
+          // Window frame cross
+          ctx.fillStyle = "#0e0c18";
+          ctx.fillRect(67, 22, 2, 56);
+          ctx.fillRect(36, 48, 64, 2);
+          // Bed / desk silhouette at bottom
+          ctx.fillStyle = "#12101e";
+          ctx.fillRect(0, 128, 240, 92);
+          ctx.fillStyle = "#1d1a2e";
+          ctx.fillRect(118, 108, 104, 22);
+          // Retro digital bedside clock
+          ctx.fillStyle = "#090810";
+          ctx.fillRect(130, 80, 62, 28);
+          ctx.fillStyle = "#2b253f";
+          ctx.fillRect(131, 81, 60, 1);
+          ctx.fillRect(131, 106, 60, 1);
+          const digits = {
+            "0": [0x7,0x5,0x5,0x5,0x7],
+            "1": [0x2,0x6,0x2,0x2,0x7],
+            "2": [0x7,0x1,0x7,0x4,0x7],
+            "3": [0x7,0x1,0x7,0x1,0x7],
+            "5": [0x7,0x4,0x7,0x1,0x7],
+            "6": [0x7,0x4,0x7,0x5,0x7],
+            "8": [0x7,0x5,0x7,0x5,0x7],
+          };
+          const timeStr = is2561 ? "2561" : "0138";
+          const col = is2561 ? "#ff5b6e" : "#b83645";
+          const glow = is2561 ? "rgba(255,91,110,0.22)" : "rgba(184,54,69,0.1)";
+          ctx.fillStyle = glow;
+          ctx.fillRect(135, 84, 52, 20);
+          ctx.fillStyle = col;
+          const xs = [139, 149, 165, 175];
+          for (let di = 0; di < 4; di++) {
+            const bm = digits[timeStr[di]];
+            for (let r = 0; r < 5; r++) {
+              for (let c = 0; c < 3; c++) {
+                if ((bm[r] >> (2 - c)) & 1) {
+                  ctx.fillRect(xs[di] + c * 2, 87 + r * 3, 2, 2);
+                }
+              }
+            }
+          }
+          if (is2561 || Math.floor(tick / 18) % 2 === 0) {
+            ctx.fillRect(160, 90, 2, 2);
+            ctx.fillRect(160, 97, 2, 2);
+          }
+          requestAnimationFrame(draw);
+          return;
+        }
         const curW = WORLDS[worldIdx];
         const scene = curW.scene;
 
