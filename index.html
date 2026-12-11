@@ -546,7 +546,8 @@
         { title: "19. 雨音とちいさなバス停", src: "audio/bgm_21_busstop.mp3" },
         { title: "20. 白い息と雪の朝", src: "audio/bgm_22_snow.mp3" },
         { title: "21. 夕暮れの小さな観覧車", src: "audio/bgm_23_ferris_dramatic.mp3" },
-        { title: "22. 帰らなくてもいい夜", src: "audio/bgm_story_3.mp3" }
+        { title: "22. 帰らなくてもいい夜", src: "audio/bgm_story_3.mp3" },
+        { title: "00. 25:61の入り口", src: "audio/bgm_00_prologue_2561.mp3" }
       ];
 
       const WORLDS = [
@@ -4989,7 +4990,7 @@
         storyPaused = false;
         endingShown = false;
         worldTag.textContent = "CH.00 · 25:61の入り口";
-        if (powered) loadTrack(WORLDS[0].bgmIndex, true);
+        if (powered) loadTrack(22, true);
         showPrologueLine();
       }
 
@@ -5052,7 +5053,7 @@
             showPrologueLine();
           } else {
             prologueActive = false;
-            setWorld(0, false);
+            setWorld(0, true);
             storyStep = 0;
             showLine();
             saveProgress();
