@@ -4925,6 +4925,7 @@
       let epilogueStep = 0;
       let epilogueFlipTick = -1;
       let endingMorningStay = false;
+      let endingShownAt = 0;
       let transActive = false;
       let transKind = "mist"; // "mist" | "vortex"
       let transTick = 0;
@@ -5124,8 +5125,9 @@
         epilogueActive = false;
         endingMorningStay = true;
         endingShown = true;
+        endingShownAt = Date.now();
         dialogSpeaker.textContent = "🌙 おわり";
-        currentDialogFullText = "今夜の記憶の旅はここまで。最初から（CH.00）に戻りますか？";
+        currentDialogFullText = "今夜の記憶の旅はここまで。もう一度、最初の夜から始めますか？";
         renderDialogText(currentDialogFullText);
         dialogHint.style.display = "none";
         endingChoices.style.display = "flex";
@@ -5180,6 +5182,7 @@
           return;
         }
         if (endingShown) {
+          if (Date.now() - endingShownAt < 1500) return;
           endingChoices.style.display = "none";
           dialogHint.style.display = "";
           endingShown = false;
