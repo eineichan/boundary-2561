@@ -5125,13 +5125,12 @@
         epilogueActive = false;
         endingMorningStay = true;
         endingShown = true;
-        endingShownAt = Date.now();
         dialogSpeaker.textContent = "🌙 おわり";
         currentDialogFullText = "今夜の記憶の旅はここまで。もう一度、最初の夜から始めますか？";
         renderDialogText(currentDialogFullText);
         dialogHint.style.display = "none";
         endingChoices.style.display = "flex";
-        labelA.textContent = "はい";
+        labelA.textContent = "おわり";
         dialogBox.classList.add("visible");
       }
       document.getElementById("btnEndingYes").addEventListener("click", (e) => {
@@ -5182,12 +5181,6 @@
           return;
         }
         if (endingShown) {
-          if (Date.now() - endingShownAt < 1500) return;
-          endingChoices.style.display = "none";
-          dialogHint.style.display = "";
-          endingShown = false;
-          endingMorningStay = false;
-          startPrologue();
           return;
         }
         if (endingMorningStay) {
