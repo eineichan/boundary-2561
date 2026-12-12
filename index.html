@@ -5788,6 +5788,167 @@ const BGM_WALK = {
       let detourStep = -1;
       let detourJustFinished = false;
       let visitedDetours = {};
+      // ===== 忘れもの（v2）: 章の寄り道を3つとも見ると、その章の忘れものが1つ現れる =====
+      // x は寄り道の位置から20px以上離した場所。lines の本文は作者が書き直す。
+      const WASUREMONO = {
+        1: { x: 190, item: "ちびた鉛筆", lines: [
+          { s: "寄り道", t: "【ちびた鉛筆】教卓の隅に、指でつまめないくらい短くなった鉛筆が転がっている。" }, // TODO: 作者が書き直す
+          { s: "わたし", t: "「まだ使えるかな、って取っておいたやつだ。」" },
+          { s: "白い狐", t: "「削るたびに少しずつ短くなるけれど、それだけ手を動かした証だね。」" },
+          { s: "白い狐", t: "「完璧じゃなくても、毎日ちゃんと書いてきたね」" },
+        ] },
+        2: { x: 190, item: "自販機のあたり券", lines: [
+          { s: "寄り道", t: "【自販機のあたり券】ガードレールの下に、色褪せた紙のあたり券が挟まっていた。" }, // TODO: 作者が書き直す
+          { s: "わたし", t: "「いつも決まった飲み物ばかり選んでたなあ。」" },
+          { s: "白い狐", t: "「迷わなくてすむお気に入りがあるのって、けっこう心強いことだよ。」" },
+          { s: "白い狐", t: "「いつも同じのを選ぶのも、自分をよく知ってるってこと」" },
+        ] },
+        3: { x: 192, item: "押し花の四つ葉", lines: [
+          { s: "寄り道", t: "【押し花の四つ葉】草むらのそばに、ノートの切れ端に挟まった四つ葉が落ちている。" }, // TODO: 作者が書き直す
+          { s: "わたし", t: "「三つ葉ばかりの日も、ずっと下を向いて探してた。」" },
+          { s: "白い狐", t: "「見つからなかった日の夕焼けも、きみはちゃんと覚えてるでしょ。」" },
+          { s: "白い狐", t: "「見つからなかった日も、探した時間はちゃんと残ってる」" },
+        ] },
+        4: { x: 190, item: "ケンケンパのチョーク", lines: [
+          { s: "寄り道", t: "【ケンケンパのチョーク】砂場の縁に、角が丸くなった水色のチョークが置いてある。" }, // TODO: 作者が書き直す
+          { s: "わたし", t: "「夕飯のチャイムが鳴るまで、ここで輪を描いてた。」" },
+          { s: "白い狐", t: "「またあした遊ぼう、って当たり前みたいに手を振れた場所だね。」" },
+          { s: "白い狐", t: "「『また明日ね』が言える場所があったんだよ」" },
+        ] },
+        5: { x: 190, item: "金木犀の小枝", lines: [
+          { s: "寄り道", t: "【金木犀の小枝】石垣の影に、甘い香りをまだ少し残した小さな枝が落ちていた。" }, // TODO: 作者が書き直す
+          { s: "わたし", t: "「知らない道に入って、急に心細くなったのを思い出す。」" },
+          { s: "白い狐", t: "「でも、角を曲がれば家の匂いがした。大丈夫、道はちゃんと繋がってるよ。」" },
+          { s: "白い狐", t: "「迷子になった道も、今はちゃんと帰り道になってる」" },
+        ] },
+        6: { x: 190, item: "自転車のベル", lines: [
+          { s: "寄り道", t: "【自転車のベル】時計台の下に、少し錆びた銀色のベルがころんと落ちている。" }, // TODO: 作者が書き直す
+          { s: "わたし", t: "「どこまで行けるか試したくて、知らない橋まで漕いだっけ。」" },
+          { s: "白い狐", t: "「ちょっと無茶してでも、風を切って走れた日がきみの中にあるんだよ。」" },
+          { s: "白い狐", t: "「遠くまで行けた日の自分を、ときどき思い出して」" },
+        ] },
+        7: { x: 190, item: "名前入りの水泳帽", lines: [
+          { s: "寄り道", t: "【名前入りの水泳帽】プールサイドの隅に、白いメッシュの水泳帽が畳まれていた。" }, // TODO: 作者が書き直す
+          { s: "わたし", t: "「息つぎがうまくできなくて、よく水を飲んじゃったな。」" },
+          { s: "白い狐", t: "「それでも顔を上げて、25メートルの向こうまで泳ぎきってたよ。」" },
+          { s: "白い狐", t: "「息つぎが下手でも、ちゃんと前へ進んでた」" },
+        ] },
+        8: { x: 190, item: "小さな貝殻", lines: [
+          { s: "寄り道", t: "【小さな貝殻】砂浜の乾いたところに、桜色の小さな貝殻がひとつ光っている。" }, // TODO: 作者が書き直す
+          { s: "わたし", t: "「波が引いていくのを見ると、もう終わっちゃうのかなって寂しくなる。」" },
+          { s: "白い狐", t: "「季節が巡ったら、海はまた同じ音で迎えてくれるからね。」" },
+          { s: "白い狐", t: "「夏が終わっても、また来られるよ」" },
+        ] },
+        9: { x: 190, item: "どんぐり", lines: [
+          { s: "寄り道", t: "【どんぐり】草の根元に、帽子をかぶったままのつやつやしたどんぐりがある。" }, // TODO: 作者が書き直す
+          { s: "わたし", t: "「ポケットにいっぱい集めて、宝物みたいに隠してた。」" },
+          { s: "白い狐", t: "「大人になって場所が変わっても、きみだけの秘密基地は消えないよ。」" },
+          { s: "白い狐", t: "「秘密基地は、今も心の中にちゃんとある」" },
+        ] },
+        10: { x: 190, item: "ペンギンのキーホルダー", lines: [
+          { s: "寄り道", t: "【ペンギンのキーホルダー】ベンチの横に、小さな青いペンギンのキーホルダーが落ちている。" }, // TODO: 作者が書き直す
+          { s: "わたし", t: "「おみやげ屋さんで、最後までどれにするか迷ったっけ。」" },
+          { s: "白い狐", t: "「選ばなかったほうも、ちゃんと心の中で大事にできたんだね。」" },
+          { s: "白い狐", t: "「選ばなかったほうも、ちゃんと覚えてるよ」" },
+        ] },
+        11: { x: 190, item: "赤いセロハンの懐中電灯", lines: [
+          { s: "寄り道", t: "【赤いセロハンの懐中電灯】ドームの隅に、赤いセロハンを貼った小さなライトが置いてある。" }, // TODO: 作者が書き直す
+          { s: "わたし", t: "「真っ暗な中でも、星図だけはちゃんと読めたんだよね。」" },
+          { s: "白い狐", t: "「まぶしすぎない優しい明かりがあれば、暗がりでも歩けるものだよ。」" },
+          { s: "白い狐", t: "「暗い中でも、見る方法はちゃんとある」" },
+        ] },
+        12: { x: 190, item: "末広がりのおみくじ", lines: [
+          { s: "寄り道", t: "【末広がりのおみくじ】お社のそばに、丁寧に折りたたまれた「末吉」のおみくじがある。" }, // TODO: 作者が書き直す
+          { s: "わたし", t: "「大吉じゃなくて、ちょっとだけ肩を落とした覚えがある。」" },
+          { s: "白い狐", t: "「末広がりっていうのはね、これからゆっくり良くなっていく印なんだよ。」" },
+          { s: "白い狐", t: "「大吉じゃなくても、これから広がっていく」" },
+        ] },
+        13: { x: 190, item: "行き先「25時61分」の切符", lines: [
+          { s: "寄り道", t: "【行き先「25時61分」の切符】無人駅の隅に、硬い厚紙の切符が一枚だけ落ちていた。" }, // TODO: 作者が書き直す
+          { s: "わたし", t: "「どこへも行かない電車を待つだけのホーム。」" },
+          { s: "白い狐", t: "「急いで乗り換えなくてもいい時間が、人生にひとつくらいあってもいいよね。」" },
+          { s: "白い狐", t: "「通り過ぎるだけじゃない場所があっていい」" },
+        ] },
+        14: { x: 190, item: "水風船", lines: [
+          { s: "寄り道", t: "【水風船】境内の端に、涼しげな水色のヨーヨーがひとつだけ揺れている。" }, // TODO: 作者が書き直す
+          { s: "わたし", t: "「提灯の明かりが消えていくと、急に帰りたくなくなるなあ。」" },
+          { s: "白い狐", t: "「名残惜しいくらい、今夜がきれいだったってことだね。」" },
+          { s: "白い狐", t: "「終わるのが寂しいのは、楽しかった証拠だよ」" },
+        ] },
+        15: { x: 190, item: "ラムネのビー玉", lines: [
+          { s: "寄り道", t: "【ラムネのビー玉】川原の隅に、空色の光を閉じ込めたようなビー玉が転がっている。" }, // TODO: 作者が書き直す
+          { s: "わたし", t: "「人混みの外からでも、花火の音と光はここまで届いてた。」" },
+          { s: "白い狐", t: "「真ん中にいなくたって、きれいなものはちゃんと手元に届くんだよ。」" },
+          { s: "白い狐", t: "「遠くからでも、ちゃんときれいに見えてる」" },
+        ] },
+        16: { x: 190, item: "結び直した靴ひも", lines: [
+          { s: "寄り道", t: "【結び直した靴ひも】縁石のそばに、少しほどけかけた白い靴ひもが落ちている。" }, // TODO: 作者が書き直す
+          { s: "わたし", t: "「5時のチャイムが鳴ったのに、まだ帰りたくなくてしゃがみこんだ。」" },
+          { s: "白い狐", t: "「まっすぐ家に帰る日ばかりじゃなくていい。息抜きも大事だよ。」" },
+          { s: "白い狐", t: "「寄り道したくなる日があっていいんだよ」" },
+        ] },
+        17: { x: 190, item: "あたりのガムの包み", lines: [
+          { s: "寄り道", t: "【あたりのガムの包み】駄菓子屋の軒先に、「あたり」の赤い文字が押された包み紙がある。" }, // TODO: 作者が書き直す
+          { s: "わたし", t: "「もう1個もらえるのが嬉しくて、ポケットに大事にしまってた。」" },
+          { s: "白い狐", t: "「次に来る楽しみがあると、明日もちょっと軽くなるよね。」" },
+          { s: "白い狐", t: "「あたりが出たら、また来る約束だね」" },
+        ] },
+        18: { x: 190, item: "風鈴", lines: [
+          { s: "寄り道", t: "【風鈴】縁側の端に、涼しい音を鳴らしそうな小さなガラスの風鈴が置かれている。" }, // TODO: 作者が書き直す
+          { s: "わたし", t: "「畳の匂いと風の音だけで、いつの間にか眠ってしまってた。」" },
+          { s: "白い狐", t: "「なにも頑張らなくていい場所があるって、すごくあたたかいことだね。」" },
+          { s: "白い狐", t: "「お昼寝していい場所が、ちゃんとあったね」" },
+        ] },
+        19: { x: 190, item: "透明なビニール傘", lines: [
+          { s: "寄り道", t: "【透明なビニール傘】バス停の隅に、雨粒がひとすじ残った透明な傘が立てかけてある。" }, // TODO: 作者が書き直す
+          { s: "わたし", t: "「傘の向こうがぼんやり滲んで、お迎えのライトだけを探してた。」" },
+          { s: "白い狐", t: "「ひとりぼっちに思えた夜も、屋根と傘がちゃんときみを守ってたよ。」" },
+          { s: "白い狐", t: "「迎えを待つ時間も、ちゃんと守られてた」" },
+        ] },
+        20: { x: 190, item: "片方だけの手袋", lines: [
+          { s: "寄り道", t: "【片方だけの手袋】真っ白な雪の上に、毛糸の小さな手袋がぽつんと落ちている。" }, // TODO: 作者が書き直す
+          { s: "わたし", t: "「誰の足跡もない雪を踏みしめるのが、ちょっと誇らしかった。」" },
+          { s: "白い狐", t: "「冷たい朝でも、最初の一歩を踏み出せたきみはすごいよ。」" },
+          { s: "白い狐", t: "「誰も歩いていない道を、最初に歩けたね」" },
+        ] },
+        21: { x: 190, item: "赤い風船の糸", lines: [
+          { s: "寄り道", t: "【赤い風船の糸】テラスの足元に、ほどけたままの細い白い糸がくるんと残っている。" }, // TODO: 作者が書き直す
+          { s: "わたし", t: "「手放してしまったはずなのに、ずっと手のひらに感触が残ってる。」" },
+          { s: "白い狐", t: "「見えなくなっても、大事なものは見えない糸できみと繋がってるよ。」" },
+          { s: "白い狐", t: "「遠くへ来たつもりでも、ちゃんとつながってる」" },
+        ] },
+        22: { x: 190, item: "白い狐からの手紙", lines: [
+          { s: "寄り道", t: "【白い狐からの手紙】時計台の下に、小さな白い封筒がそっと置かれていた。" }, // TODO: 作者が書き直す
+          { s: "わたし", t: "「今夜、25時61分の世界で拾った記憶たち。」" },
+          { s: "白い狐", t: "「眠れない夜も、疲れた夜も、きみが思い出したくなったらまたおいで。」" },
+          { s: "白い狐", t: "「帰らなくてもいい夜が、いつでもここで待ってるからね。」" },
+        ] },
+      };
+      const WASUREMONO_COMPLETE_LINES = [
+        { s: "白い狐", t: "「いつでも、ここにあるよ。あなたの忘れものは、ぜんぶここにある」" }, // TODO: 作者が書き直す
+      ];
+      const wmObjCache = {};
+      function wasuremonoFor(idx) {
+        const wm = WASUREMONO[idx + 1];
+        const w = WORLDS[idx];
+        if (!wm || !w) return null;
+        const ds = w.detours || (w.detour ? [w.detour] : []);
+        if (!ds.every(d => visitedDetours[idx + "_" + d.x])) return null;
+        return wmObjCache[idx] || (wmObjCache[idx] = { x: wm.x, label: "忘れもの · " + wm.item, lines: wm.lines, wm: true });
+      }
+      function pocketCount() {
+        return Object.keys(visitedDetours).filter(k => /^\d+_wm$/.test(k)).length;
+      }
+      function drawWasuremonoMarker(x, state) {
+        const tw = 0.55 + 0.45 * Math.sin(tick * 0.12);
+        ctx.fillStyle = state === "near" ? "#ffe066"
+          : state === "found" ? "rgba(214, 206, 255, 0.55)"
+          : `rgba(248, 244, 255, ${tw.toFixed(2)})`;
+        const y = 97 + Math.round(Math.sin(tick * 0.1 + x) * 2);
+        ctx.fillRect(x, y - 2, 1, 5);
+        ctx.fillRect(x - 2, y, 5, 1);
+        if (state !== "found") ctx.fillRect(x - 1, y - 1, 3, 3);
+      }
       let pendingSave = null;
 
 
@@ -6033,7 +6194,8 @@ const BGM_WALK = {
           storyStep = -1;
           dialogBox.classList.remove("visible");
           const minX = getMinCharX();
-          const ds = WORLDS[worldIdx].detours || (WORLDS[worldIdx].detour ? [WORLDS[worldIdx].detour] : []);
+          const ds = (WORLDS[worldIdx].detours || (WORLDS[worldIdx].detour ? [WORLDS[worldIdx].detour] : [])).slice();
+          if (WASUREMONO[worldIdx + 1]) ds.push({ x: WASUREMONO[worldIdx + 1].x });
           const candidates = [96, 102, 88, 140, 184, 56].filter(cx => cx >= minX);
           const safeX = candidates.find(cx => ds.every(d => Math.abs(cx - d.x) >= 16)) || Math.max(minX, 96);
           charX = safeX;
@@ -6123,6 +6285,8 @@ const BGM_WALK = {
           const dist = Math.abs(charX - d.x);
           if (dist < bestDist) { bestDist = dist; best = d; }
         }
+        const wmo = wasuremonoFor(worldIdx);
+        if (wmo && Math.abs(charX - wmo.x) < bestDist) best = wmo;
         return best;
       }
 
@@ -6135,7 +6299,10 @@ const BGM_WALK = {
         currentDialogFullText = line.t || "";
         renderDialogText(line.t);
         const isLastDetour = detourStep >= d.lines.length - 1;
-        dialogHint.textContent = isLastDetour ? `寄り道 (${detourStep + 1}/${d.lines.length}) · Aで物語に戻る` : `寄り道 (${detourStep + 1}/${d.lines.length}) · Aで次へ`;
+        const kind = d.wm ? "忘れもの" : "寄り道";
+        dialogHint.textContent = isLastDetour
+          ? `${kind} (${detourStep + 1}/${d.lines.length}) · Aで物語に戻る`
+          : `${kind} (${detourStep + 1}/${d.lines.length}) · Aで次へ`;
         labelA.textContent = isLastDetour ? "物語に戻る" : "次へ";
         dialogBox.classList.add("visible");
         scheduleAuto(currentDialogFullText);
@@ -6267,7 +6434,15 @@ const BGM_WALK = {
           activeDetourObj = nearD;
           detourActive = true;
           detourStep = 0;
-          visitedDetours[worldIdx + "_" + nearD.x] = true;
+          if (nearD.wm) {
+            const first = !visitedDetours[worldIdx + "_wm"];
+            visitedDetours[worldIdx + "_wm"] = true;
+            if (first && pocketCount() === WORLDS.length && Object.keys(WASUREMONO).length === WORLDS.length) {
+              activeDetourObj = Object.assign({}, nearD, { lines: nearD.lines.concat(WASUREMONO_COMPLETE_LINES) });
+            }
+          } else {
+            visitedDetours[worldIdx + "_" + nearD.x] = true;
+          }
           saveProgress();
           showDetourLine();
           return;
@@ -8205,6 +8380,9 @@ const BGM_WALK = {
         if (BGM.on && BGM_EXTRAS[worldIdx + 1]) {
           BGM_EXTRAS[worldIdx + 1](ctx, { stage: BGM.stage(), prog: BGM.progress(), sec: BGM.sec(), tick });
         }
+        if (BGM.on && WASUREMONO[worldIdx + 1] && (BGM.stage() === 4 || BGM.clue)) {
+          drawWasuremonoMarker(WASUREMONO[worldIdx + 1].x, "new");
+        }
 
         if (!BGM.on) {
         // detour markers: yellow diamonds + '!' bubble above character when near
@@ -8221,8 +8399,10 @@ const BGM_WALK = {
             ctx.fillRect(dxx - ((w - 1) >> 1), dyy + row, w, 1);
           });
         }
+        const wmo = wasuremonoFor(worldIdx);
+        if (wmo) drawWasuremonoMarker(wmo.x, (nearD && nearD.wm) ? "near" : (visitedDetours[worldIdx + "_wm"] ? "found" : "new"));
         if (nearD && (storyStep < 0 || storyPaused) && !detourActive && detourJustFinished !== nearD.x) {
-          labelA.textContent = "寄り道する";
+          labelA.textContent = nearD.wm ? "拾ってみる" : "寄り道する";
           const bx = Math.round(charX) + 4;
           const by = 104 + Math.round(Math.sin(tick * 0.18) * 1.5);
           ctx.fillStyle = "#161124";
