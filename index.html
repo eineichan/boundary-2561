@@ -4711,24 +4711,6 @@
   }
 ];
 
-const BGM_WALK = { 1: { spots: [{ x: 64, pose: "crouch", react: "q" }, { x: 116, pose: "stand", react: "sparkle" }, { x: 166, pose: "lookUp", react: "note" }], foxReact: ["heart", "note"], finalSpot: 1, finalPose: "sit", foxFinal: "sit", event: { spot: 1, draw: (ctx, t, meX, foxX) => { ... } } }, ... }` として持たせます。spots の x はその章の `detours` の x をそのまま使い、pose・react・event・最後の過ごし方は、この文書の「章ごとのお散歩」の表から決めます。データのない章は detours の x だけで動き、pose は "stand"、react は順番に回します。
-- 予定表：章番号をシードにした乱数（mulberry32 など）で、開始時に一度だけ7200秒ぶんを作ります。段階ごとに作り、各段階はひとつ前の段階の最後の場所から始めます。段階1〜4では「歩く→立ち止まる」をくり返します。同じ場所は続けて選ばず、3回に1回は長い休み（pose は "sit"）にし、5回に1回ほど `lead: true`（狐が先に歩く）を付けます。段階の終わりまでの残りが「次の歩き＋最短の立ち止まり＋EDGE\_REST」より短くなったら、最後の立ち止まりを段階の終わりまで延ばします。段階5は finalSpot まで歩いたら、最後まで finalPose で過ごします。こうすると、24分の切り替わりは必ず休んでいる最中になります。
-- `BGM.walk(sec)` は予定表から今の区間を探し、`{ x, dir, walking, pose, arrivedFor, react, lead }` を返します。歩いている区間は from と to のあいだを直線で補間します。
-- 主人公：`render()` の先頭の `moveHold` の処理の直後で、`BGM.on && BGM.me` のときは `charX`・`charDir` を `BGM.walk(BGM.sec())` から入れ、歩いている間は `walkTick++` します。`drawCharacter` の上下ゆれと足の条件 `moveHold !== 0` を `(moveHold !== 0 || (BGM.on && BGM.walkingNow))` に変えます。歩いている間は `lookAtPlayer` を 0 にし、休んでいる間はそのまま残します。
-- 白い狐も時間から位置を決めます。lead のない区間は `BGM.walk(sec - FOX_LAG)` の x から進む向きと逆へ FOX\_GAP ずらし、lead のある区間は `BGM.walk(sec + FOX_LAG)` の x から進む向きへ FOX\_GAP ずらします。歩いているかどうかも同じ時刻のものを使います。鑑賞モードでは、今の毎フレーム近づく処理（`targetFoxX` と 0.06）は使いません。こうすると `t=` で途中から開いても、狐が正しい位置にいます。
-- しぐさ：`drawCharacter` に pose を足します。"stand"（今のまま）、"lookUp"（目を1ドット上）、"crouch"（体を2ドット下げて足を短く）、"sit"（足を描かず体を3ドット下げる）、"doze"（sit で目を横線にし、ときどき「z」）。`drawFox` には "sit"（今のまま）、"curl"（耳としっぽを体に寄せた横長の形）、"lookUp"、"stretch"（体を横に1ドットのばし、前足を前へ）を足します。"stretch" は段階が変わってから4秒間だけ使います。
-- 吹き出し：`drawFox` の中にある `foxMood` の描き方を `drawBubble(x, y, kind)` として外に出し、"q"（？）と "z" を足して、狐と主人公の両方から使います。主人公は着いてから2〜6秒、狐は狐自身が着いてから1〜4秒だけ出します。
-- できごと：`event.draw` は、その場所に着いてから10〜25秒のあいだだけ、t（経過秒）を渡して呼びます。中身は表の「その章だけのできごと」です。event のない章はそのまま動きます。
-- 確かめ方：`?view=bgm&ch=1&speed=20` で、主人公が3か所を回ってしぐさと吹き出しを見せ、狐が遅れて隣に来ること。`&t=24`・`&t=48` で開いたとき、ふたりが並んで休んでいること。`&t=100` 以降は歩かないこと。同じURLを2回開いて、同じ時刻に同じ場所にいること。`&me=0` で主人公が消えること。
-
-#### 見本：CH.01 放課後の教室のお散歩データ
-
-ほかの章も、この形を写して数字と中身を入れ替えれば作れます。座標は index.html の `} else if (scene === 13) {` の分岐（コメント `// CH.01 After-school classroom`）から取りました。
-
-```js
-// CH.01 放課後の教室（scene 13）
-// 座標の根拠：机 x=64（天板 54〜76）、窓 x=92〜136・y=28〜88、
-// 黒板 x=144〜190、床は y=128 から。主人公は y=124、狐は y=119 で描かれる。
 const BGM_WALK = {
   1: {
     spots: [
@@ -5413,7 +5395,6 @@ const BGM_WALK = {
               pushStay(stayDur, nextIdx, pose, isLong, lead);
             }
           }
-          // Stage 5 (5760..7200)
           pushStay(6, curSpot, "stand", false, false);
           if (curSpot !== finalSpot) pushWalk(finalSpot, false);
           const sObj = spots[finalSpot];
