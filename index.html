@@ -438,6 +438,9 @@
     #dialogText.size-sm { font-size: 11px; line-height: 1.45; }
     #dialogText.size-md { font-size: 12px; line-height: 1.48; }
     #dialogText.size-lg { font-size: 13.5px; line-height: 1.4; }
+    body.bgm-mode .handheld { display: none !important; }
+    #bgmView { position: fixed; inset: 0; width: 100vw; height: 100vh; object-fit: contain; background: #000; display: none; }
+    body.bgm-mode #bgmView { display: block; }
   </style>
 </head>
 <body>
@@ -4708,6 +4711,843 @@
   }
 ];
 
+const BGM_WALK = { 1: { spots: [{ x: 64, pose: "crouch", react: "q" }, { x: 116, pose: "stand", react: "sparkle" }, { x: 166, pose: "lookUp", react: "note" }], foxReact: ["heart", "note"], finalSpot: 1, finalPose: "sit", foxFinal: "sit", event: { spot: 1, draw: (ctx, t, meX, foxX) => { ... } } }, ... }` として持たせます。spots の x はその章の `detours` の x をそのまま使い、pose・react・event・最後の過ごし方は、この文書の「章ごとのお散歩」の表から決めます。データのない章は detours の x だけで動き、pose は "stand"、react は順番に回します。
+- 予定表：章番号をシードにした乱数（mulberry32 など）で、開始時に一度だけ7200秒ぶんを作ります。段階ごとに作り、各段階はひとつ前の段階の最後の場所から始めます。段階1〜4では「歩く→立ち止まる」をくり返します。同じ場所は続けて選ばず、3回に1回は長い休み（pose は "sit"）にし、5回に1回ほど `lead: true`（狐が先に歩く）を付けます。段階の終わりまでの残りが「次の歩き＋最短の立ち止まり＋EDGE\_REST」より短くなったら、最後の立ち止まりを段階の終わりまで延ばします。段階5は finalSpot まで歩いたら、最後まで finalPose で過ごします。こうすると、24分の切り替わりは必ず休んでいる最中になります。
+- `BGM.walk(sec)` は予定表から今の区間を探し、`{ x, dir, walking, pose, arrivedFor, react, lead }` を返します。歩いている区間は from と to のあいだを直線で補間します。
+- 主人公：`render()` の先頭の `moveHold` の処理の直後で、`BGM.on && BGM.me` のときは `charX`・`charDir` を `BGM.walk(BGM.sec())` から入れ、歩いている間は `walkTick++` します。`drawCharacter` の上下ゆれと足の条件 `moveHold !== 0` を `(moveHold !== 0 || (BGM.on && BGM.walkingNow))` に変えます。歩いている間は `lookAtPlayer` を 0 にし、休んでいる間はそのまま残します。
+- 白い狐も時間から位置を決めます。lead のない区間は `BGM.walk(sec - FOX_LAG)` の x から進む向きと逆へ FOX\_GAP ずらし、lead のある区間は `BGM.walk(sec + FOX_LAG)` の x から進む向きへ FOX\_GAP ずらします。歩いているかどうかも同じ時刻のものを使います。鑑賞モードでは、今の毎フレーム近づく処理（`targetFoxX` と 0.06）は使いません。こうすると `t=` で途中から開いても、狐が正しい位置にいます。
+- しぐさ：`drawCharacter` に pose を足します。"stand"（今のまま）、"lookUp"（目を1ドット上）、"crouch"（体を2ドット下げて足を短く）、"sit"（足を描かず体を3ドット下げる）、"doze"（sit で目を横線にし、ときどき「z」）。`drawFox` には "sit"（今のまま）、"curl"（耳としっぽを体に寄せた横長の形）、"lookUp"、"stretch"（体を横に1ドットのばし、前足を前へ）を足します。"stretch" は段階が変わってから4秒間だけ使います。
+- 吹き出し：`drawFox` の中にある `foxMood` の描き方を `drawBubble(x, y, kind)` として外に出し、"q"（？）と "z" を足して、狐と主人公の両方から使います。主人公は着いてから2〜6秒、狐は狐自身が着いてから1〜4秒だけ出します。
+- できごと：`event.draw` は、その場所に着いてから10〜25秒のあいだだけ、t（経過秒）を渡して呼びます。中身は表の「その章だけのできごと」です。event のない章はそのまま動きます。
+- 確かめ方：`?view=bgm&ch=1&speed=20` で、主人公が3か所を回ってしぐさと吹き出しを見せ、狐が遅れて隣に来ること。`&t=24`・`&t=48` で開いたとき、ふたりが並んで休んでいること。`&t=100` 以降は歩かないこと。同じURLを2回開いて、同じ時刻に同じ場所にいること。`&me=0` で主人公が消えること。
+
+#### 見本：CH.01 放課後の教室のお散歩データ
+
+ほかの章も、この形を写して数字と中身を入れ替えれば作れます。座標は index.html の `} else if (scene === 13) {` の分岐（コメント `// CH.01 After-school classroom`）から取りました。
+
+```js
+// CH.01 放課後の教室（scene 13）
+// 座標の根拠：机 x=64（天板 54〜76）、窓 x=92〜136・y=28〜88、
+// 黒板 x=144〜190、床は y=128 から。主人公は y=124、狐は y=119 で描かれる。
+const BGM_WALK = {
+  1: {
+    spots: [
+      { x: 64,  pose: "crouch", react: "q" },       // 自分の机の傷をのぞきこむ
+      { x: 116, pose: "stand",  react: "sparkle" }, // 窓の外の西日を眺める
+      { x: 166, pose: "lookUp", react: "note" },    // 黒板の消えかけた日直の文字を見上げる
+    ],
+    foxReact: ["heart", "note", "sparkle"], // 狐が隣に着いたときの吹き出し（順番に使う）
+    finalSpot: 1,      // 最後の24分は窓辺で過ごす
+    finalPose: "sit",  // 主人公は座って一番星を待つ
+    foxFinal: "curl",  // 狐は隣で丸くなる
+    view: { y: 26 },   // 動画に切り出す 192×108 の上端。窓の上の枠から床の光まで入る
+    event: {
+      spot: 1, // 窓辺に着いたときだけ起こる
+      // t は着いてからの秒数。10〜25秒のあいだだけ呼ばれる。
+      // 戻り値の foxDy（上下のずれ）と foxDir（向き）は、その間だけ drawFox に足す。
+      draw(ctx, t, meX, foxX) {
+        const k = (t - 10) / 15;                               // 0 → 1
+        const a = Math.min(1, k * 4, (1 - k) * 4) * 0.5;       // ふわっと出て、ふわっと消える
+        const px = Math.round(foxX - 10 + Math.sin(t * 1.3) * 8); // 床の西日がゆらゆら動く
+        ctx.fillStyle = `rgba(242, 184, 109, ${a})`;            // 窓のいちばん明るい色と同じ
+        ctx.fillRect(px, 129, 12, 3);
+        ctx.fillRect(px + 2, 132, 12, 2);
+        const near = a > 0.1 && Math.abs(px + 6 - foxX) < 4;               // 光が狐の足元を通るとき
+        return {
+          foxDy: near && t % 1 < 0.5 ? -2 : 0,                  // 小さく跳ねてじゃれる
+          foxDir: px + 6 < foxX ? -1 : 1,                       // 光のほうを向く
+        };
+      },
+    },
+  },
+
+  2: { // 学校からの帰り道（scene 10）FY=119。自販機の明かり x=118〜132・y=93〜109
+    spots: [
+      { x: 72,  pose: "stand",  react: "note" },   // ガードレール（48〜104、y=114）を軽くたたく
+      { x: 124, pose: "stand",  react: "q" },      // 自販機の前
+      { x: 168, pose: "crouch", react: "dots" },   // 用水路（156〜186、水面 y=128）をのぞく
+    ],
+    foxReact: ["note", "sparkle", "dots"],
+    finalSpot: 2, finalPose: "sit", foxFinal: "sit", // 電柱 x=172 の街灯の下
+    view: { y: 30 }, // 電柱の上から道まで
+    event: {
+      spot: 1,
+      draw(ctx, t, meX, foxX) {
+        // 蛾が自販機の明かりのまわりを回る。明るいガラスの上でも見えるよう暗い影で描く
+        const bx = Math.round(125 + Math.cos(t * 3) * 9);
+        const by = Math.round(99 + Math.sin(t * 4.2) * 6);
+        const flap = Math.floor(t * 12) % 2;
+        ctx.fillStyle = "#2a2233";
+        ctx.fillRect(bx - (flap ? 1 : 0), by, flap ? 3 : 1, 1);
+        ctx.fillRect(bx, by + 1, 1, 1);
+        return { foxPose: "lookUp", foxDir: bx < foxX ? -1 : 1 };
+      },
+    },
+  },
+
+  3: { // 夕焼けの河川敷（scene 0）主人公 y=116、FY=111。川は y=120 から、波紋は y=132 より下
+    spots: [
+      { x: 76,  pose: "crouch", react: "q" },       // 石（72〜83、y=115〜120）
+      { x: 130, pose: "lookUp", react: "sparkle" }, // 鉄橋（y=82〜86）。電車が通ると x=((tick*0.85)%2200)-40
+      { x: 172, pose: "crouch", react: "heart" },   // 四つ葉（164〜182、y=114〜120）
+    ],
+    foxReact: ["dots", "sparkle", "heart"],
+    finalSpot: 1, finalPose: "sit", foxFinal: "lookUp",
+    view: { y: 40 }, // 夕日から川面の波紋（y=140）まで
+    event: {
+      spot: 0,
+      draw(ctx, t, meX, foxX) {
+        const lx = Math.min(200, meX + 28), ly = 140;   // 石が落ちる場所
+        if (t < 11.2) {                                  // 1.2秒かけて弧を描いて飛ぶ
+          const k = (t - 10) / 1.2;
+          ctx.fillStyle = "#cfc6b8";
+          ctx.fillRect(Math.round(meX + 28 * k), Math.round(108 + 32 * k - 22 * Math.sin(Math.PI * k)), 2, 2);
+        }
+        [11.2, 12.0, 12.8].forEach((s) => {              // 波紋が3回広がる
+          const k = (t - s) / 3;
+          if (k < 0 || k > 1) return;
+          const r = Math.round(2 + k * 12);
+          ctx.fillStyle = `rgba(240, 214, 170, ${(1 - k) * 0.6})`;
+          ctx.fillRect(lx - r, ly - 1, r * 2, 1);
+          ctx.fillRect(lx - r + 2, ly + 1, r * 2 - 4, 1);
+        });
+        return { meDir: 1, foxDir: 1, foxDy: t > 11.2 && t < 11.6 ? -2 : 0 };
+      },
+    },
+  },
+
+  4: { // 夕暮れの公園（scene 6）FY=119。ブランコの座面 65+sw,112,10×3、sw=round(sin(tick*0.03)*2)
+    spots: [
+      { x: 68,  pose: "sit",   react: "note", seat: { meX: 70, meY: 110, swing: true } }, // swing:true は meX に sw を足す
+      { x: 116, pose: "stand", react: "dots" },     // 砂場（102〜130、y=122）の縁
+      { x: 162, pose: "stand", react: "sparkle" },  // 水飲み場（水は 161,103）
+    ],
+    foxReact: ["heart", "dots", "sparkle"],
+    finalSpot: 0, finalPose: "sit", foxFinal: "curl",
+    event: {
+      spot: 0,
+      draw(ctx, t, meX, foxX) {
+        // 描くものはなし。ブランコの揺れに合わせて狐が首を振る
+        const sw = Math.round(Math.sin(tick * 0.03) * 2);
+        return { foxDir: sw >= 0 ? 1 : -1, foxDy: Math.abs(sw) === 2 ? -1 : 0 };
+      },
+    },
+  },
+
+  5: { // 御屋敷のならぶ住宅街（scene 7）FY=119。金木犀の花 [132,56] [142,62] [136,70] [150,58] [146,72]
+    spots: [
+      { x: 74,  pose: "crouch", react: "q" },       // 石垣（土台 y=114〜128、苔 66,116）
+      { x: 134, pose: "stand",  react: "note" },    // 金木犀
+      { x: 170, pose: "lookUp", react: "sparkle" }, // 塀の上の月（166,26）
+    ],
+    foxReact: ["dots", "heart", "sparkle"],
+    finalSpot: 2, finalPose: "sit", foxFinal: "sit",
+    event: {
+      spot: 1,
+      over: true,
+      draw(ctx, t, meX, foxX) {
+        // 花がひとつ、ゆれながら落ちて狐の頭（耳のあいだ y=116）にのる
+        const k = Math.min(1, (t - 10) / 6);
+        const x = Math.round(142 + (foxX - 1 - 142) * k + Math.sin(t * 3) * 3 * (1 - k));
+        const y = Math.round(62 + (116 - 62) * k);
+        ctx.fillStyle = "#f2a03d";
+        ctx.fillRect(x, y, 2, 2);
+        return { foxPose: k < 1 ? "lookUp" : "sit", foxDy: t > 16 && t < 16.3 ? -1 : 0 };
+      },
+    },
+  },
+
+  6: { // 自転車で行った隣町（scene 8）FY=119。この場面だけ左端が x=74 なので、踏切は 68 ではなく 80 にする
+    spots: [
+      { x: 80,  pose: "stand",  react: "q" },       // 踏切（柱 x=61、ランプ 55,72 と 66,72）
+      { x: 122, pose: "lookUp", react: "sparkle" }, // スーパーの看板（98〜146）
+      { x: 168, pose: "lookUp", react: "note" },    // 時計台（156〜184）
+    ],
+    foxReact: ["dots", "sparkle", "note"],
+    finalSpot: 2, finalPose: "sit", foxFinal: "curl",
+    event: {
+      spot: 0,
+      draw(ctx, t, meX, foxX) {
+        // 警報が鳴り、ランプのまわりが強く光る。鳴りはじめの3秒だけ、点滅のたびに狐の耳がぴくっと動く
+        const left = tick % 48 < 24;
+        ctx.fillStyle = "rgba(255, 90, 80, 0.25)";
+        ctx.fillRect(left ? 50 : 61, 67, 10, 10);
+        const beat = (t % 0.4) < 0.08;
+        return { meDir: -1, foxDir: -1, foxDy: t < 13 && beat ? -1 : 0 };
+      },
+    },
+  },
+
+  7: { // 夏の学校のプール（scene 14）主人公 y=108、FY=103。プール 52,118,136×40
+    spots: [
+      { x: 74,  pose: "stand",  react: "dots" },    // 腰洗い槽（62,102,22×10）の前で身ぶるい
+      { x: 124, pose: "crouch", react: "q" },       // コースロープ
+      { x: 168, pose: "lookUp", react: "sparkle" }, // 監視台（166〜180、y=78〜100）
+    ],
+    foxReact: ["dots", "sparkle", "note"],
+    finalSpot: 1, finalPose: "sit", foxFinal: "sit",
+    event: {
+      spot: 1,
+      draw(ctx, t, meX, foxX) {
+        // 狐が水面をのぞきこむと、ゆれる月が映る
+        const a = Math.min(1, (t - 10) / 2, (25 - t) / 2) * 0.55;
+        const wob = Math.round(Math.sin(t * 2.2));
+        ctx.fillStyle = `rgba(240, 230, 190, ${a})`;
+        ctx.fillRect(foxX + 4 + wob, 124, 6, 1);
+        ctx.fillRect(foxX + 5 - wob, 125, 4, 1);
+        if (t > 14 && t < 17) drawBubble(foxX, 103 - 12, "sparkle");
+        return { foxDy: 1, foxDir: 1 };
+      },
+    },
+  },
+
+  8: { // 夏の終わりの海（scene 15）FY=119。波 waveY=126+round(sin(tick*0.05))、砂浜は y=128 から
+    spots: [
+      { x: 76,  pose: "stand",  react: "note" },    // 波打ち際
+      { x: 134, pose: "crouch", react: "sparkle" }, // 貝殻（130,134 と 138,136）
+      { x: 168, pose: "sit",    react: "heart", seat: { meX: 165, meY: 122, foxX: 175, foxY: 115 } }, // 流木 158,124,24×5
+    ],
+    foxReact: ["note", "sparkle", "heart"],
+    finalSpot: 2, finalPose: "sit", foxFinal: "curl",
+    event: {
+      spot: 0,
+      draw(ctx, t, meX, foxX) {
+        // いつもより大きな波が足元まで来て戻る。狐は跳ねてよける
+        const k = Math.max(0, Math.sin(Math.PI * (t - 10) / 4)); // 10〜14秒で一往復
+        const y = Math.round(126 + k * 6);
+        ctx.fillStyle = "rgba(240, 246, 250, 0.7)";
+        ctx.fillRect(meX - 24, y, 48, 2);
+        ctx.fillStyle = "rgba(160, 200, 220, 0.35)";
+        ctx.fillRect(meX - 24, 128, 48, y - 128);
+        return { foxDy: y >= 130 ? -3 : 0, foxDir: -1 };
+      },
+    },
+  },
+
+  9: { // 山遊びと虫取りの記憶（scene 16）FY=119。切り株 118,114,14×14、ホタル [162,92] [172,104] [180,86]
+    spots: [
+      { x: 74,  pose: "lookUp", react: "q" },       // クヌギ（幹 66,28,18×100）
+      { x: 124, pose: "sit",    react: "note", seat: { meX: 125, meY: 112, foxX: 138 } }, // 切り株の上（狐は地面）
+      { x: 168, pose: "stand",  react: "sparkle" }, // ホタル
+    ],
+    foxReact: ["dots", "heart", "sparkle"],
+    finalSpot: 1, finalPose: "doze", foxFinal: "curl",
+    event: {
+      spot: 2,
+      over: true,
+      draw(ctx, t, meX, foxX) {
+        // ホタルが一匹、ふわふわ飛んで狐の頭（y=114）にとまり、そこで光る
+        const k = Math.min(1, (t - 10) / 7);
+        const x = Math.round(172 + (foxX - 172) * k + Math.sin(t * 2.5) * 4 * (1 - k));
+        const y = Math.round(104 + (114 - 104) * k + Math.cos(t * 3.1) * 3 * (1 - k));
+        if (Math.floor(t * 2) % 3 !== 0) {
+          ctx.fillStyle = "#e8f582";
+          ctx.fillRect(x, y, 1, 1);
+          ctx.fillStyle = "rgba(232, 245, 130, 0.3)";
+          ctx.fillRect(x - 1, y - 1, 3, 3);
+        }
+        return { foxPose: k < 1 ? "lookUp" : "sit" };
+      },
+    },
+  },
+
+  10: { // 深夜の水族館（scene 1）主人公 y=144、FY=139。クラゲの水槽 x=130〜186・y=26〜126
+    spots: [
+      { x: 76,  pose: "stand",  react: "sparkle" }, // 大水槽（24〜122）
+      { x: 134, pose: "crouch", react: "q" },       // クラゲの水槽
+      { x: 168, pose: "sit",    react: "dots", seat: { meX: 164, meY: 138, foxX: 175, foxY: 131 } }, // ベンチの座面 154,140,30×3
+    ],
+    foxReact: ["sparkle", "dots", "heart"],
+    finalSpot: 2, finalPose: "sit", foxFinal: "sit",
+    event: {
+      spot: 1,
+      draw(ctx, t, meX, foxX) {
+        // 新しいクラゲが一匹、水槽の底から上までゆっくり上がる
+        const y = Math.round(120 - (t - 10) * 6);
+        const x = 147 + Math.round(Math.sin(t * 0.8) * 2);
+        const pulse = Math.floor(t * 1.5) % 2;
+        ctx.fillStyle = "rgba(200, 170, 240, 0.7)";
+        ctx.fillRect(x - 3, y, 7, 3 - pulse);
+        ctx.fillStyle = "rgba(200, 170, 240, 0.4)";
+        ctx.fillRect(x - 2, y + 3, 1, 3 + pulse);
+        ctx.fillRect(x + 2, y + 3, 1, 3 + pulse);
+        return { foxPose: "lookUp", foxDir: x < foxX ? -1 : 1 };
+      },
+    },
+  },
+
+  11: { // 古いプラネタリウム（scene 9）FY=119。座席 62,116 と 78,116（12×12）、投影機のレンズ 120,102,8×6
+    spots: [
+      { x: 74,  pose: "sit",    react: "z", seat: { meX: 68, meY: 114, foxX: 84, foxY: 107 } }, // 座席に沈むように座る
+      { x: 124, pose: "stand",  react: "q" },       // 投影機
+      { x: 168, pose: "stand",  react: "sparkle" }, // 星図（パンフレット台 164,108）
+    ],
+    foxReact: ["heart", "dots", "sparkle"],
+    finalSpot: 0, finalPose: "sit", foxFinal: "curl",
+    event: {
+      spot: 1,
+      draw(ctx, t, meX, foxX) {
+        // 投影機の光の筋がゆっくり左から右へ回り、狐が首を合わせる
+        const ang = -Math.PI * 0.85 + (t - 10) / 15 * Math.PI * 0.7;
+        ctx.fillStyle = "rgba(136, 182, 242, 0.3)";
+        for (let d = 8; d < 70; d += 4) {
+          ctx.fillRect(Math.round(124 + Math.cos(ang) * d), Math.round(102 + Math.sin(ang) * d), 2, 2);
+        }
+        return { foxPose: "lookUp", foxDir: Math.cos(ang) < 0 ? -1 : 1 };
+      },
+    },
+  },
+
+  12: { // 鏡面の竹林神社（scene 3）主人公 y=136、FY=131。竹 x=48,57,118,127,135,192、灯籠 70〜79
+    spots: [
+      { x: 74,  pose: "crouch", react: "q" },       // 水盤の灯籠（水面 43,143,94×32）
+      { x: 134, pose: "stand",  react: "note" },    // 竹の葉の音
+      { x: 168, pose: "stand",  react: "heart" },   // お賽銭箱（拝殿 168,80）
+    ],
+    foxReact: ["sparkle", "note", "heart"],
+    finalSpot: 0, finalPose: "sit", foxFinal: "lookUp",
+    event: {
+      spot: 1,
+      draw(ctx, t, meX, foxX) {
+        // 風が吹いて竹の葉が右から流れ、狐のしっぽも同じ周期で揺れる
+        const sway = Math.sin(t * 1.6);
+        ctx.fillStyle = "rgba(120, 170, 120, 0.8)";
+        for (let i = 0; i < 4; i++) {
+          const x = Math.round(200 - ((t - 10) * 14 + i * 37) % 170);
+          const y = Math.round(96 + i * 7 + Math.sin(t * 2 + i) * 3);
+          ctx.fillRect(x, y, 2, 1);
+        }
+        return { foxTail: Math.round(sway), foxDir: 1 };
+      },
+    },
+  },
+
+  13: { // 夜更けの無人駅（scene 4）立つとき主人公 y=134、FY=129。線路は y=153 から
+    spots: [
+      // ベンチ（座面 63,122,28×4）。座る絵は既存の sittingOnBench の描き方（主人公 71,119／狐の左上 79,113）をそのまま使う
+      { x: 76,  pose: "sit",    react: "dots", seat: { meX: 71, meY: 119, foxX: 83, foxY: 113 } },
+      { x: 134, pose: "lookUp", react: "q" },       // 時刻表（126,94,18×24）
+      { x: 168, pose: "stand",  react: "sparkle" }, // 自販機（160,94,16×44）
+    ],
+    foxReact: ["heart", "dots", "sparkle"],
+    finalSpot: 0, finalPose: "sit", foxFinal: "sit",
+    event: {
+      spot: 1,
+      draw(ctx, t, meX, foxX) {
+        // 12〜20秒に、遠くの線路を列車の光が右から左へ通り、ふたり同時にふり向く
+        let lx = 999;
+        if (t >= 12 && t <= 20) {
+          lx = Math.round(250 - (t - 12) * 34);
+          ctx.fillStyle = "rgba(255, 241, 176, 0.9)";
+          ctx.fillRect(lx, 150, 6, 2);
+          ctx.fillStyle = "rgba(255, 230, 160, 0.25)";
+          ctx.fillRect(lx + 6, 149, 34, 3);
+        }
+        const d = lx === 999 ? 0 : (lx < meX ? -1 : 1);
+        return d ? { meDir: d, foxDir: d } : {};
+      },
+    },
+  },
+
+  14: { // お寺の境内と夏祭り（scene 11）FY=119。金魚の水槽 110,112,28×16、水 112,114,24×9
+    spots: [
+      { x: 74,  pose: "lookUp", react: "note" },    // 提灯（x=50〜176、y=63）
+      { x: 124, pose: "crouch", react: "q" },       // 金魚の水槽
+      { x: 168, pose: "stand",  react: "sparkle" }, // りんご飴の屋台（156,86,34×42）
+    ],
+    foxReact: ["note", "sparkle", "heart"],
+    finalSpot: 0, finalPose: "sit", foxFinal: "sit",
+    event: {
+      spot: 1,
+      draw(ctx, t, meX, foxX) {
+        // 14秒に金魚がはねる。狐はびっくりして跳ぶ
+        const k = (t - 14) / 1.2;
+        if (k >= 0 && k <= 1) {
+          ctx.fillStyle = "#f06a4a";
+          ctx.fillRect(Math.round(121 + k * 4), Math.round(116 - Math.sin(Math.PI * k) * 10), 3, 2);
+        }
+        if (k > 1 && k < 1.6) {
+          ctx.fillStyle = "rgba(200, 230, 255, 0.7)";
+          ctx.fillRect(123, 112, 1, 1); ctx.fillRect(127, 111, 1, 1); ctx.fillRect(125, 110, 1, 1);
+        }
+        return { foxDy: t > 14.2 && t < 14.6 ? -4 : 0, foxDir: 124 < foxX ? -1 : 1 };
+      },
+    },
+  },
+
+  15: { // 遠くの花火大会（scene 12）FY=119。花火 phase=(tick%120)/120、色は3色を順番に
+    spots: [
+      { x: 74,  pose: "stand",  react: "dots" },    // 川面（映り込み 70,142）
+      { x: 134, pose: "crouch", react: "sparkle" }, // 線香花火（133,118）
+      { x: 168, pose: "stand",  react: "note" },    // ラムネ（167,111）
+    ],
+    foxReact: ["sparkle", "heart", "note"],
+    finalSpot: 0, finalPose: "sit", foxFinal: "lookUp",
+    event: {
+      spot: 0,
+      over: true,
+      draw(ctx, t, meX, foxX) {
+        // 大きな花火が開くたびに、狐の白い毛がその色に染まって戻る
+        const phase = (tick % 120) / 120;
+        const col = ["244, 203, 128", "242, 141, 168", "138, 210, 240"][Math.floor(tick / 120) % 3];
+        const a = phase < 0.4 ? (0.4 - phase) * 0.9 : 0;
+        if (a > 0) {
+          ctx.fillStyle = `rgba(${col}, ${a})`;
+          ctx.fillRect(foxX - 4, 119, 8, 9);
+          ctx.fillRect(foxX - 3, 116, 2, 3);
+          ctx.fillRect(foxX + 1, 116, 2, 3);
+        }
+        return { foxPose: "lookUp" };
+      },
+    },
+  },
+
+  16: { // 5時のチャイム（scene 17）FY=119。スピーカー 72,34、ラッパ 64,42 と 76,42、カラス [122,46] [134,40] [146,50]
+    spots: [
+      { x: 74,  pose: "lookUp", react: "note" },    // スピーカー
+      { x: 134, pose: "lookUp", react: "q" },       // カラスを数える
+      { x: 168, pose: "crouch", react: "dots" },    // 靴ひも（縁石 156,124）
+    ],
+    foxReact: ["note", "dots", "heart"],
+    finalSpot: 2, finalPose: "sit", foxFinal: "sit",
+    event: {
+      spot: 0,
+      draw(ctx, t, meX, foxX) {
+        // チャイムの音の輪がラッパから広がり、狐が空を見上げる
+        for (let i = 0; i < 3; i++) {
+          const k = ((t - 10) * 0.6 + i / 3) % 1;
+          const r = Math.round(4 + k * 18);
+          ctx.fillStyle = `rgba(255, 224, 150, ${(1 - k) * 0.5})`;
+          ctx.fillRect(64 - r, 44 - r, 1, r * 2);
+          ctx.fillRect(80 + r, 44 - r, 1, r * 2);
+        }
+        return { foxPose: "lookUp", foxDir: 74 < foxX ? -1 : 1 };
+      },
+    },
+  },
+
+  17: { // 路地裏の駄菓子屋（scene 18）FY=119。10円ゲームの画面 119,88,12×14、玉 123,106
+    spots: [
+      { x: 74,  pose: "crouch", react: "sparkle" }, // ガラスケース（58,88,42×40）
+      { x: 124, pose: "stand",  react: "q" },       // 10円ゲーム
+      { x: 168, pose: "stand",  react: "note" },    // 引き戸の鈴（166,70）
+    ],
+    foxReact: ["sparkle", "dots", "note"],
+    finalSpot: 2, finalPose: "sit", foxFinal: "curl",
+    event: {
+      spot: 1,
+      draw(ctx, t, meX, foxX) {
+        // 画面の中を玉がジグザグに転がり落ちる（2回）
+        const k = ((t - 10) % 7.5) / 7.5;
+        const bx = Math.round(120 + Math.abs(((k * 4) % 2) - 1) * 9);
+        const by = Math.round(89 + k * 12);
+        ctx.fillStyle = "#d8dde6";
+        ctx.fillRect(bx, by, 2, 2);
+        return { foxPose: "lookUp", foxDir: bx < foxX ? -1 : 1, foxDy: k > 0.95 ? -1 : 0 };
+      },
+    },
+  },
+
+  18: { // おばあちゃんの家の縁側（scene 19）FY=119。縁側 46,106,112×22（上面 y=106）、風鈴 72+sw,58
+    spots: [
+      { x: 74,  pose: "stand",  react: "note" },    // 風鈴
+      { x: 124, pose: "sit",    react: "dots", seat: { meX: 120, meY: 104, foxX: 132, foxY: 97 } }, // 縁側に腰かける
+      { x: 168, pose: "stand",  react: "q" },       // 灯籠（164,96）と井戸（178,112）
+    ],
+    foxReact: ["note", "heart", "dots"],
+    finalSpot: 1, finalPose: "doze", foxFinal: "curl",
+    event: {
+      spot: 1,
+      over: true,
+      draw(ctx, t, meX, foxX) {
+        // 軒から雨だれが落ちて狐の鼻（y=101）にあたり、くしゃみをする
+        const k = (t - 12) / 2;
+        if (k >= 0 && k < 1) {
+          ctx.fillStyle = "#9cc4e4";
+          ctx.fillRect(foxX + 3, Math.round(52 + k * 49), 1, 2);
+        }
+        if (t > 14 && t < 14.4) {
+          ctx.fillStyle = "rgba(156, 196, 228, 0.7)";
+          ctx.fillRect(foxX + 1, 99, 1, 1); ctx.fillRect(foxX + 6, 99, 1, 1);
+        }
+        return { foxDy: t > 14.6 && t < 15.0 ? -2 : 0, foxPose: k >= 0 && k < 1 ? "lookUp" : "sit" };
+      },
+    },
+  },
+
+  19: { // 雨の日のバス停（scene 20）FY=119。屋根 94,58,60×6、柱 x=100 と 144、水たまり 158,130,22×5
+    spots: [
+      { x: 74,  pose: "stand",  react: "q" },       // お迎えのライト（62,112 と 72,112）を待つ
+      { x: 124, pose: "lookUp", react: "dots" },    // 屋根からの雨だれ
+      { x: 168, pose: "crouch", react: "sparkle" }, // 水たまり
+    ],
+    foxReact: ["dots", "note", "sparkle"],
+    finalSpot: 1, finalPose: "sit", foxFinal: "sit",
+    event: {
+      spot: 0,
+      draw(ctx, t, meX, foxX) {
+        // 12〜18秒に車のライトが左から右へ通り、ふたりの影が地面を流れる
+        if (t < 12 || t > 18) return {};
+        const lx = Math.round(-30 + (t - 12) * 45);
+        ctx.fillStyle = "rgba(255, 240, 200, 0.16)";
+        ctx.fillRect(lx - 20, 100, 40, 32);
+        ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
+        [meX, foxX].forEach((x) => {
+          const len = Math.max(2, Math.min(16, Math.round(Math.abs(x - lx) * 0.25)));
+          ctx.fillRect(x > lx ? x : x - len, 131, len, 2);
+        });
+        return { meDir: lx < meX ? -1 : 1 };
+      },
+    },
+  },
+
+  20: { // 雪の朝の通学路（scene 21）FY=119。生垣 108,112,32×16、足跡 x=66〜84、雪の地面 y=128
+    spots: [
+      { x: 74,  pose: "stand",  react: "note" },    // 足跡をつけて歩く
+      { x: 124, pose: "crouch", react: "q" },       // 生垣
+      { x: 168, pose: "stand",  react: "dots" },    // 白い息
+    ],
+    foxReact: ["sparkle", "heart", "dots"],
+    finalSpot: 0, finalPose: "sit", foxFinal: "curl",
+    event: {
+      spot: 1,
+      over: true,
+      draw(ctx, t, meX, foxX) {
+        // 13秒に狐が雪へ飛びこみ、14〜16秒は雪に埋もれて白い粉が舞う
+        let dy = 0;
+        if (t > 13 && t < 13.6) dy = -Math.round(Math.sin(Math.PI * (t - 13) / 0.6) * 6);
+        if (t >= 13.6 && t < 16) {
+          dy = 3;
+          ctx.fillStyle = "#eef3f8";
+          ctx.fillRect(foxX - 6, 124, 12, 6);           // 体の下半分を雪でかくす
+          for (let i = 0; i < 6; i++) {                  // 舞い上がる粉
+            const k = (t - 13.6) / 2.4;
+            ctx.fillRect(Math.round(foxX - 8 + i * 3), Math.round(122 - k * (6 + (i % 3) * 4)), 1, 1);
+          }
+        }
+        return { foxDy: dy };
+      },
+    },
+  },
+
+  21: { // 夕暮れの小さな観覧車（scene 22）FY=119。観覧車の中心 124,64、テラスは y=128 から
+    // 鑑賞モードでは、この場面の storyStep < 16 の赤い風船は描かない（このできごとが代わりになる）
+    spots: [
+      { x: 74,  pose: "stand",  react: "sparkle" }, // 街の灯り（42〜106）
+      { x: 124, pose: "stand",  react: "dots" },    // 窓枠
+      { x: 168, pose: "lookUp", react: "note" },    // イルミネーション（回転木馬 156,108）
+    ],
+    foxReact: ["sparkle", "dots", "heart"],
+    finalSpot: 1, finalPose: "sit", foxFinal: "sit",
+    event: {
+      spot: 0,
+      draw(ctx, t, meX, foxX) {
+        // 赤い風船が足元から空へ、ゆれながらのぼっていく
+        const k = (t - 10) / 15;
+        const x = Math.round(meX + 10 + Math.sin(t * 1.2) * 4);
+        const y = Math.round(118 - k * 130);
+        ctx.fillStyle = "#d94a4a";
+        ctx.fillRect(x - 2, y, 5, 6);
+        ctx.fillRect(x - 1, y - 1, 3, 1);
+        ctx.fillStyle = "rgba(230, 220, 210, 0.6)";
+        ctx.fillRect(x, y + 6, 1, 5);
+        return { foxPose: "lookUp", foxDir: x < foxX ? -1 : 1 };
+      },
+    },
+  },
+
+  22: { // 帰らなくてもいい夜（scene 5 の else）主人公 y=142、FY=137。時計の文字盤 56,91,10×8
+    spots: [
+      { x: 74,  pose: "lookUp", react: "q" },       // 時計台「25:61」（54〜66）
+      { x: 124, pose: "lookUp", react: "sparkle" }, // 提灯（x=90 と 182）に手を伸ばす
+      { x: 168, pose: "stand",  react: "heart" },   // 狐の頭をなでる
+    ],
+    foxReact: ["dots", "sparkle", "heart"],
+    finalSpot: 1, finalPose: "doze", foxFinal: "curl",
+    event: {
+      spot: 0,
+      draw(ctx, t, meX, foxX) {
+        // 12〜14秒、時計が「25:??」になった合図に文字盤が光り、狐がこちらをふり向く（foxDir: 0 は正面）
+        const on = t > 12 && t < 14;
+        if (on) {
+          ctx.fillStyle = `rgba(255, 220, 150, ${0.5 - Math.abs(t - 13) * 0.4})`;
+          ctx.fillRect(54, 89, 14, 12);
+        }
+        return t > 12.3 && t < 17 ? { foxDir: 0 } : {};
+      },
+    },
+  },
+};
+
+      const BGM = (() => {
+        const sp = new URLSearchParams(location.search);
+        const on = sp.get("view") === "bgm";
+        const ch = Math.max(1, Math.min(22, parseInt(sp.get("ch") || "1", 10) || 1));
+        const tMin = Math.max(0, parseFloat(sp.get("t") || "0") || 0);
+        const speed = Math.max(0.1, parseFloat(sp.get("speed") || "1") || 1);
+        const fox = sp.get("fox") !== "0";
+        const me = sp.get("me") !== "0";
+        const hud = sp.get("hud") === "1";
+        const ev = sp.get("ev") === "1";
+        const clue = sp.get("clue") ? parseInt(sp.get("clue"), 10) : 0;
+        const res = parseInt(sp.get("res") || "1080", 10) === 2160 ? 2160 : 1080;
+        const startMs = performance.now();
+
+        const WALK_PX_PER_SEC = 12;
+        const STAY_BY_STAGE = [[40, 70], [50, 90], [50, 90], [60, 120]];
+        const LONG_REST_EVERY = 3;
+        const LONG_REST = [180, 300];
+        const FOX_LAG = 1.2;
+        const FOX_GAP = 10;
+        const EDGE_REST = 20;
+
+        function mulberry32(a) {
+          return function() {
+            let t = a += 0x6D2B79F5;
+            t = Math.imul(t ^ (t >>> 15), t | 1);
+            t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+          };
+        }
+
+        function getSpots(c) {
+          const w = BGM_WALK[c];
+          if (w && w.spots) return w.spots;
+          const wr = WORLDS[c - 1];
+          const ds = (wr && wr.detours) || [{ x: 74 }, { x: 124 }, { x: 168 }];
+          const reacts = ["q", "sparkle", "note"];
+          return ds.map((d, i) => ({ x: d.x, pose: "stand", react: reacts[i % 3] }));
+        }
+
+        const spots = getSpots(ch);
+        const wData = BGM_WALK[ch] || {};
+        const foxReacts = wData.foxReact || ["heart", "note", "sparkle"];
+        const finalSpot = wData.finalSpot != null ? wData.finalSpot : 1;
+        const finalPose = wData.finalPose || "sit";
+        const foxFinal = wData.foxFinal || "sit";
+
+        const schedule = [];
+        if (on) {
+          const rng = mulberry32(ch * 9973 + 131);
+          const randRange = (lo, hi) => lo + rng() * (hi - lo);
+          let curSpot = 0;
+          let curT = 0;
+          let stayCount = 0;
+          let foxReactIdx = 0;
+
+          const pushStay = (dur, spotIdx, pose, longRest, lead) => {
+            if (dur <= 0) return;
+            const sObj = spots[spotIdx];
+            schedule.push({
+              t0: curT, t1: curT + dur,
+              fromX: sObj.x, toX: sObj.x,
+              dir: spotIdx === 0 ? -1 : 1,
+              walking: false,
+              spotIdx,
+              pose,
+              sitting: pose === "sit" || pose === "doze",
+              seat: (pose === "sit" || pose === "doze") ? (sObj.seat || null) : null,
+              react: sObj.react || "sparkle",
+              foxReact: foxReacts[(foxReactIdx++) % foxReacts.length],
+              longRest,
+              lead,
+              isFinal: false,
+            });
+            curT += dur;
+          };
+
+          const pushWalk = (toIdx, lead) => {
+            const fromX = spots[curSpot].x;
+            const toX = spots[toIdx].x;
+            const dur = Math.max(0.5, Math.abs(toX - fromX) / WALK_PX_PER_SEC);
+            const dir = toX >= fromX ? 1 : -1;
+            schedule.push({
+              t0: curT, t1: curT + dur,
+              fromX, toX, dir,
+              walking: true,
+              spotIdx: toIdx,
+              pose: "stand",
+              sitting: false,
+              seat: null,
+              react: null,
+              foxReact: null,
+              longRest: false,
+              lead,
+              isFinal: false,
+            });
+            curT += dur;
+            curSpot = toIdx;
+          };
+
+          for (let st = 0; st < 4; st++) {
+            const stageEnd = (st + 1) * 1440;
+            if (st > 0) {
+              pushStay(6, curSpot, "stand", false, false);
+            } else {
+              pushStay(randRange(18, 28), curSpot, spots[curSpot].pose || "stand", false, false);
+            }
+            while (curT < stageEnd) {
+              const rem = stageEnd - curT;
+              const candidates = [0, 1, 2].filter(i => i !== curSpot);
+              const nextIdx = candidates[Math.floor(rng() * candidates.length)];
+              const walkDur = Math.abs(spots[nextIdx].x - spots[curSpot].x) / WALK_PX_PER_SEC;
+              const minStay = STAY_BY_STAGE[st][0];
+              if (rem < walkDur + minStay + EDGE_REST) {
+                const lastSeg = schedule[schedule.length - 1];
+                if (lastSeg && !lastSeg.walking) {
+                  lastSeg.t1 = stageEnd;
+                } else {
+                  pushStay(rem, curSpot, "sit", true, false);
+                }
+                curT = stageEnd;
+                break;
+              }
+              const lead = rng() < 0.2;
+              pushWalk(nextIdx, lead);
+              stayCount++;
+              const isLong = (stayCount % LONG_REST_EVERY === 0);
+              const rawStay = isLong ? randRange(LONG_REST[0], LONG_REST[1]) : randRange(STAY_BY_STAGE[st][0], STAY_BY_STAGE[st][1]);
+              const avail = stageEnd - curT;
+              const stayDur = (avail - rawStay < EDGE_REST) ? avail : rawStay;
+              const pose = isLong ? "sit" : (spots[nextIdx].pose || "stand");
+              pushStay(stayDur, nextIdx, pose, isLong, lead);
+            }
+          }
+          // Stage 5 (5760..7200)
+          pushStay(6, curSpot, "stand", false, false);
+          if (curSpot !== finalSpot) pushWalk(finalSpot, false);
+          const sObj = spots[finalSpot];
+          schedule.push({
+            t0: curT, t1: 7200,
+            fromX: sObj.x, toX: sObj.x,
+            dir: finalSpot === 0 ? -1 : 1,
+            walking: false,
+            spotIdx: finalSpot,
+            pose: finalPose,
+            sitting: finalPose === "sit" || finalPose === "doze",
+            seat: (finalPose === "sit" || finalPose === "doze") ? (sObj.seat || null) : null,
+            react: sObj.react || "sparkle",
+            foxReact: foxReacts[0],
+            longRest: true,
+            lead: false,
+            isFinal: true,
+          });
+        }
+
+        function sampleAt(s) {
+          if (!on) return null;
+          if (ev && wData.event) {
+            const spIdx = wData.event.spot != null ? wData.event.spot : 0;
+            const sObj = spots[spIdx] || spots[0];
+            const cyc = s % 25;
+            return {
+              x: sObj.x, dir: spIdx === 0 ? -1 : 1, walking: false,
+              spotIdx: spIdx, pose: sObj.pose || "stand",
+              sitting: sObj.pose === "sit" || sObj.pose === "doze",
+              seat: (sObj.pose === "sit" || sObj.pose === "doze") ? (sObj.seat || null) : null,
+              arrivedFor: cyc, stayRemaining: 25 - cyc,
+              react: sObj.react, foxReact: foxReacts[0],
+              lead: false, isFinal: false,
+            };
+          }
+          const clamped = Math.max(0, Math.min(7199.99, s));
+          let seg = schedule[schedule.length - 1];
+          for (let i = 0; i < schedule.length; i++) {
+            if (clamped >= schedule[i].t0 && clamped < schedule[i].t1) {
+              seg = schedule[i];
+              break;
+            }
+          }
+          const p = seg.t1 > seg.t0 ? (clamped - seg.t0) / (seg.t1 - seg.t0) : 1;
+          const x = seg.walking ? (seg.fromX + (seg.toX - seg.fromX) * p) : seg.fromX;
+          return {
+            x,
+            dir: seg.dir,
+            walking: seg.walking,
+            spotIdx: seg.spotIdx,
+            pose: seg.pose,
+            sitting: seg.sitting,
+            seat: seg.seat,
+            arrivedFor: seg.walking ? 0 : (clamped - seg.t0),
+            stayRemaining: seg.walking ? 0 : (seg.t1 - clamped),
+            react: seg.react,
+            foxReact: seg.foxReact,
+            lead: seg.lead,
+            isFinal: seg.isFinal,
+          };
+        }
+
+        let viewCanvas = null;
+        let viewCtx = null;
+        if (on) {
+          document.body.classList.add("bgm-mode");
+          viewCanvas = document.createElement("canvas");
+          viewCanvas.id = "bgmView";
+          viewCanvas.width = res === 2160 ? 3840 : 1920;
+          viewCanvas.height = res;
+          document.body.appendChild(viewCanvas);
+          viewCtx = viewCanvas.getContext("2d");
+        }
+
+        return {
+          on, ch, fox, me, hud, ev, clue, res,
+          viewCanvas, viewCtx,
+          sec() { return ((performance.now() - startMs) / 1000) * speed + tMin * 60; },
+          stage() { return Math.min(4, Math.floor(this.sec() / 1440)); },
+          progress() { return Math.min(1, this.sec() / 7200); },
+          walk(s) { return sampleAt(s); },
+          foxAt(s) {
+            const cur = sampleAt(s);
+            if (!cur) return null;
+            if (ev) {
+              return { x: Math.max(46, Math.min(194, cur.x - cur.dir * FOX_GAP)), dir: cur.dir, walking: false, arrivedFor: cur.arrivedFor, pose: "sit" };
+            }
+            const ref = sampleAt(cur.lead ? s + FOX_LAG : s - FOX_LAG);
+            const offset = ref.lead ? FOX_GAP : -FOX_GAP;
+            const fx = Math.max(46, Math.min(194, ref.x + offset * ref.dir));
+            let fPose = "sit";
+            const sMod = s >= 1440 ? (s % 1440) : 999;
+            if (sMod < 4) fPose = "stretch";
+            else if (cur.isFinal && cur.arrivedFor >= 30) fPose = foxFinal;
+            else if (cur.longRest && cur.arrivedFor >= 30) fPose = "curl";
+            else if (cur.pose === "lookUp" && !cur.walking) fPose = "lookUp";
+            return {
+              x: fx,
+              dir: ref.dir,
+              walking: ref.walking,
+              arrivedFor: ref.arrivedFor,
+              pose: fPose,
+              react: cur.foxReact,
+            };
+          },
+          getEvent(wState) {
+            if (!wData.event || wState.walking || wState.spotIdx !== wData.event.spot) return null;
+            const t = wState.arrivedFor;
+            if (ev) {
+              if (t >= 10 && t <= 25) return wData.event;
+              return null;
+            }
+            if (t + wState.stayRemaining >= 25 && t >= 10 && t <= 25) return wData.event;
+            return null;
+          }
+        };
+      })();
+
+      const BGM_CROP_W = 192, BGM_CROP_H = 108;
+      function blitBgmView() {
+        if (!BGM.on || !BGM.viewCtx) return;
+        const v = (BGM_WALK[BGM.ch] && BGM_WALK[BGM.ch].view) || {};
+        const sx = v.x != null ? v.x : 24, sy = v.y != null ? v.y : 26;
+        BGM.viewCtx.imageSmoothingEnabled = false;
+        BGM.viewCtx.drawImage(canvas, sx, sy, BGM_CROP_W, BGM_CROP_H, 0, 0, BGM.viewCanvas.width, BGM.viewCanvas.height);
+      }
+
+      let bgmWalkState = null;
+      let bgmFoxState = null;
+      let bgmEventObj = null;
+      let bgmEventRes = null;
+      let bgmEventPreDrawn = false;
+
       const canvas = document.getElementById("lcd");
       const ctx = canvas.getContext("2d");
       const bgm = document.getElementById("bgm");
@@ -5396,6 +6236,21 @@
       });
 
       document.addEventListener("keydown", (e) => {
+        if (BGM.on && (e.key === "p" || e.key === "P")) {
+          e.preventDefault();
+          if (BGM.viewCanvas) {
+            BGM.viewCanvas.toBlob((blob) => {
+              if (!blob) return;
+              const a = document.createElement("a");
+              a.href = URL.createObjectURL(blob);
+              const chStr = String(BGM.ch).padStart(2, "0");
+              a.download = `yofuke_ch${chStr}_stage${BGM.stage() + 1}.png`;
+              a.click();
+              setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+            });
+          }
+          return;
+        }
         if (e.key === "Escape" && chapterModal.classList.contains("open")) {
           chapterModal.classList.remove("open");
           return;
@@ -5457,83 +6312,196 @@
         }
       }, 1000);
 
-      function drawFox(x, y, peek) {
-        const fx = Math.round(foxX) - 4;
-        const talking = (tick < foxMoodUntil && !detourActive && !storyPaused);
-        const hop = foxWalking ? ((tick % 12 < 6) ? -1 : 0) : ((talking && (tick % 24 < 12)) ? -1 : 0);
-        const fy = y + hop;
-        ctx.fillStyle = "#f2ece4";
-        ctx.fillRect(fx, fy, 8, 9);
-        ctx.fillRect(fx + 1, fy - 3, 2, 3);
-        ctx.fillRect(fx + 5, fy - 3, 2, 3);
-        ctx.fillStyle = "#c94c5b";
-        const eyeOff = foxDir > 0 ? 2 : 1;
-        ctx.fillRect(fx + eyeOff, fy + 3, 1, 1);
-        ctx.fillRect(fx + eyeOff + 3, fy + 3, 1, 1);
-        const wag = (talking || foxWalking || tick % 90 < 16) ? ((tick % 16 < 8) ? -1 : 0) : 0;
-        ctx.fillStyle = "#f2ece4";
-        const tailX = foxDir > 0 ? fx - 3 : fx + 8;
-        ctx.fillRect(tailX, fy + 6 + wag, 3, 3);
-        if (talking && foxMood) {
-          const my = fy - 10 + Math.round(Math.sin(tick * 0.14));
-          if (foxMood === "heart") {
-            ctx.fillStyle = "#f07c92";
-            ctx.fillRect(fx + 1, my, 2, 2); ctx.fillRect(fx + 5, my, 2, 2);
-            ctx.fillRect(fx + 1, my + 2, 6, 1); ctx.fillRect(fx + 2, my + 3, 4, 1); ctx.fillRect(fx + 3, my + 4, 2, 1);
-          } else if (foxMood === "note") {
-            ctx.fillStyle = "#ffe082";
-            ctx.fillRect(fx + 3, my, 4, 1); ctx.fillRect(fx + 3, my + 1, 1, 4); ctx.fillRect(fx + 6, my + 1, 1, 3);
-            ctx.fillRect(fx + 1, my + 4, 3, 2);
-          } else if (foxMood === "dots") {
-            ctx.fillStyle = "#cfd8e8";
-            ctx.fillRect(fx + 1, my + 2, 1, 1); ctx.fillRect(fx + 4, my + 2, 1, 1); ctx.fillRect(fx + 7, my + 2, 1, 1);
-          } else {
-            ctx.fillStyle = "#ffe8a6";
-            ctx.fillRect(fx + 4, my, 1, 5); ctx.fillRect(fx + 2, my + 2, 5, 1);
+      function drawBubble(bx, by, kind) {
+        if (!kind) return;
+        const drawShape = (pixels, color) => {
+          ctx.fillStyle = "rgba(20, 15, 28, 0.85)";
+          for (const [px, py, pw, ph] of pixels) {
+            ctx.fillRect(px - 1, py - 1, pw + 2, ph + 2);
           }
+          ctx.fillStyle = color;
+          for (const [px, py, pw, ph] of pixels) {
+            ctx.fillRect(px, py, pw, ph);
+          }
+        };
+        if (kind === "heart") {
+          drawShape([[bx + 1, by, 2, 2], [bx + 5, by, 2, 2], [bx + 1, by + 2, 6, 1], [bx + 2, by + 3, 4, 1], [bx + 3, by + 4, 2, 1]], "#f07c92");
+        } else if (kind === "note") {
+          drawShape([[bx + 3, by, 4, 1], [bx + 3, by + 1, 1, 4], [bx + 6, by + 1, 1, 3], [bx + 1, by + 4, 3, 2]], "#ffe082");
+        } else if (kind === "dots") {
+          drawShape([[bx + 1, by + 2, 1, 1], [bx + 4, by + 2, 1, 1], [bx + 7, by + 2, 1, 1]], "#cfd8e8");
+        } else if (kind === "q") {
+          drawShape([[bx + 2, by, 3, 1], [bx + 4, by + 1, 1, 1], [bx + 3, by + 2, 1, 1], [bx + 3, by + 4, 1, 1]], "#ffe8a6");
+        } else if (kind === "z") {
+          drawShape([[bx + 2, by, 4, 1], [bx + 4, by + 1, 1, 1], [bx + 3, by + 2, 1, 1], [bx + 2, by + 3, 4, 1]], "#b8d0f0");
+        } else {
+          drawShape([[bx + 4, by, 1, 5], [bx + 2, by + 2, 5, 1]], "#ffe8a6");
+        }
+      }
+
+      function drawFox(x, y, peek) {
+        if (BGM.on && !BGM.fox) return;
+        if (BGM.on && !bgmEventPreDrawn && bgmEventObj && !bgmEventObj.over) {
+          bgmEventRes = bgmEventObj.draw(ctx, bgmWalkState.arrivedFor, Math.round(charX), Math.round(foxX)) || {};
+          bgmEventPreDrawn = true;
+        }
+        const evR = (BGM.on && bgmEventRes) ? bgmEventRes : {};
+        let baseX = Math.round(foxX);
+        let baseY = y + (evR.foxDy || 0);
+        if (BGM.on && bgmWalkState && bgmWalkState.sitting && bgmWalkState.seat && bgmWalkState.seat.foxX != null) {
+          const k = Math.min(1, bgmWalkState.arrivedFor);
+          baseX = Math.round(foxX + (bgmWalkState.seat.foxX - foxX) * k);
+          if (bgmWalkState.seat.foxY != null) baseY = Math.round(y + (bgmWalkState.seat.foxY - y) * k) + (evR.foxDy || 0);
+        }
+        const fx = baseX - 4;
+        const fDir = evR.foxDir != null ? evR.foxDir : foxDir;
+        const fPose = evR.foxPose || (BGM.on && bgmFoxState ? bgmFoxState.pose : "sit");
+        const talking = BGM.on
+          ? (bgmFoxState && !bgmFoxState.walking && bgmFoxState.arrivedFor >= 1 && bgmFoxState.arrivedFor <= 4)
+          : (tick < foxMoodUntil && !detourActive && !storyPaused);
+        const hop = foxWalking ? ((tick % 12 < 6) ? -1 : 0) : ((talking && (tick % 24 < 12)) ? -1 : 0);
+        const fy = baseY + hop;
+        const wag = (talking || foxWalking || tick % 90 < 16) ? ((tick % 16 < 8) ? -1 : 0) : 0;
+        const tailDy = wag + (evR.foxTail || 0);
+
+        if (BGM.on && fPose === "curl") {
+          ctx.fillStyle = "#f2ece4";
+          ctx.fillRect(fx - 1, fy + 3, 10, 6);
+          ctx.fillRect(fx, fy + 1, 2, 2);
+          ctx.fillRect(fx + 3, fy + 1, 2, 2);
+          ctx.fillStyle = "#c94c5b";
+          ctx.fillRect(fx + 1, fy + 5, 2, 1);
+        } else if (BGM.on && fPose === "stretch") {
+          ctx.fillStyle = "#f2ece4";
+          ctx.fillRect(fx - 1, fy + 1, 9, 8);
+          ctx.fillRect(fx + 1, fy - 2, 2, 3);
+          ctx.fillRect(fx + 5, fy - 2, 2, 3);
+          ctx.fillRect(fDir >= 0 ? fx + 8 : fx - 3, fy + 7, 3, 2);
+          ctx.fillStyle = "#c94c5b";
+          const eyeOff = fDir === 0 ? 2 : (fDir > 0 ? 2 : 1);
+          ctx.fillRect(fx + eyeOff, fy + 4, 1, 1);
+          ctx.fillRect(fx + eyeOff + 3, fy + 4, 1, 1);
+          ctx.fillStyle = "#f2ece4";
+          const tailX = fDir > 0 ? fx - 4 : fx + 8;
+          ctx.fillRect(tailX, fy + 5 + tailDy, 3, 3);
+        } else {
+          ctx.fillStyle = "#f2ece4";
+          ctx.fillRect(fx, fy, 8, 9);
+          ctx.fillRect(fx + 1, fy - 3, 2, 3);
+          ctx.fillRect(fx + 5, fy - 3, 2, 3);
+          ctx.fillStyle = "#c94c5b";
+          const eyeOff = fDir === 0 ? 2 : (fDir > 0 ? 2 : 1);
+          const eyeY = fPose === "lookUp" ? fy + 2 : fy + 3;
+          ctx.fillRect(fx + eyeOff, eyeY, 1, 1);
+          ctx.fillRect(fx + eyeOff + 3, eyeY, 1, 1);
+          ctx.fillStyle = "#f2ece4";
+          const tailX = fDir > 0 ? fx - 3 : fx + 8;
+          ctx.fillRect(tailX, fy + 6 + tailDy, 3, 3);
+        }
+
+        const moodKind = BGM.on ? (talking ? bgmFoxState.react : null) : (talking ? foxMood : null);
+        if (moodKind) {
+          const my = fy - 10 + Math.round(Math.sin(tick * 0.14));
+          drawBubble(fx, my, moodKind);
         }
       }
 
       function drawCharacter(x, y) {
-        const bob = (walkTick % 12 < 6 && moveHold !== 0) ? -1 : 0;
+        if (BGM.on && !BGM.me) return;
+        const evR = (BGM.on && bgmEventRes) ? bgmEventRes : {};
+        let cx = x;
+        let cy = y;
+        let isSit = false;
+        const pose = (BGM.on && bgmWalkState && !bgmWalkState.walking) ? bgmWalkState.pose : "stand";
+        if (BGM.on && bgmWalkState && bgmWalkState.sitting && bgmWalkState.seat) {
+          const k = Math.min(1, bgmWalkState.arrivedFor);
+          cx = Math.round(x + (bgmWalkState.seat.meX - x) * k);
+          cy = Math.round(y + (bgmWalkState.seat.meY - y) * k);
+          if (bgmWalkState.seat.swing) {
+            cx += Math.round(Math.sin(tick * 0.03) * 2);
+          }
+          isSit = true;
+        } else if (pose === "sit" || pose === "doze") {
+          isSit = true;
+        }
+        const isWalking = (moveHold !== 0) || (BGM.on && bgmWalkState && bgmWalkState.walking);
+        const bob = (walkTick % 12 < 6 && isWalking) ? -1 : (pose === "crouch" ? 2 : 0);
+        const cDir = evR.meDir != null ? evR.meDir : charDir;
+
         ctx.fillStyle = "#ebe3d8";
-        ctx.fillRect(x - 4, y - 10 + bob, 8, 7);
-        ctx.fillRect(x - 4, y - 13 + bob, 2, 3);
-        ctx.fillRect(x + 2, y - 13 + bob, 2, 3);
+        ctx.fillRect(cx - 4, cy - 10 + bob, 8, 7);
+        ctx.fillRect(cx - 4, cy - 13 + bob, 2, 3);
+        ctx.fillRect(cx + 2, cy - 13 + bob, 2, 3);
         ctx.fillStyle = "#221a28";
-        if (lookAtPlayer > 0) {
-          ctx.fillRect(x - 2, y - 7 + bob, 1, 2);
-          ctx.fillRect(x + 1, y - 7 + bob, 1, 2);
+        if (pose === "doze") {
+          ctx.fillRect(cx - 2, cy - 7 + bob, 2, 1);
+          ctx.fillRect(cx + 1, cy - 7 + bob, 2, 1);
+        } else if (lookAtPlayer > 0 && !BGM.on) {
+          ctx.fillRect(cx - 2, cy - 7 + bob, 1, 2);
+          ctx.fillRect(cx + 1, cy - 7 + bob, 1, 2);
         } else {
-          const ex = charDir > 0 ? 1 : -2;
-          ctx.fillRect(x + ex, y - 7 + bob, 2, 2);
+          const ex = cDir > 0 ? 1 : -2;
+          const ey = pose === "lookUp" ? cy - 8 + bob : cy - 7 + bob;
+          ctx.fillRect(cx + ex, ey, 2, 2);
         }
         ctx.fillStyle = "#8a2f43";
-        ctx.fillRect(x - 4, y - 3 + bob, 8, 6);
+        ctx.fillRect(cx - 4, cy - 3 + bob, 8, isSit ? 5 : 6);
         ctx.fillStyle = "#191522";
-        const step = (moveHold !== 0 && walkTick % 12 < 6) ? 1 : 0;
-        ctx.fillRect(x - 3, y + 3, 2, 4 - step);
-        ctx.fillRect(x + 1, y + 3, 2, 4 - (1 - step));
+        if (isSit) {
+          ctx.fillRect(cx - 3, cy + 2 + bob, 2, 3);
+          ctx.fillRect(cx + 1, cy + 2 + bob, 2, 3);
+        } else {
+          const step = (isWalking && walkTick % 12 < 6) ? 1 : 0;
+          const legH = pose === "crouch" ? 2 : 4;
+          ctx.fillRect(cx - 3, cy + 3, 2, Math.max(1, legH - step));
+          ctx.fillRect(cx + 1, cy + 3, 2, Math.max(1, legH - (1 - step)));
+        }
+
+        if (BGM.on && bgmWalkState && !bgmWalkState.walking) {
+          if (pose === "doze" && Math.floor(bgmWalkState.arrivedFor) % 18 < 3) {
+            drawBubble(cx - 4, cy - 22 + Math.round(Math.sin(tick * 0.14)), "z");
+          } else if (bgmWalkState.arrivedFor >= 2 && bgmWalkState.arrivedFor <= 6 && bgmWalkState.react) {
+            drawBubble(cx - 4, cy - 22 + Math.round(Math.sin(tick * 0.14)), bgmWalkState.react);
+          }
+        }
       }
 
       function render() {
         tick++;
         const minX = getMinCharX();
-        if (moveHold !== 0) {
-          charX = Math.max(minX, Math.min(194, charX + moveHold * 1.1));
-          walkTick++;
-        } else if (tick % 240 === 0) {
-          lookAtPlayer = 90;
-        }
-        if (lookAtPlayer > 0) lookAtPlayer--;
-        const targetFoxX = Math.max(minX, Math.min(194, charX - charDir * 22));
-        const foxDiff = targetFoxX - foxX;
-        if (Math.abs(foxDiff) > 0.7) {
-          foxX += foxDiff * 0.06;
-          foxDir = foxDiff >= 0 ? 1 : -1;
-          foxWalking = Math.abs(foxDiff) > 1.8;
+        if (BGM.on) {
+          const s = BGM.sec();
+          bgmWalkState = BGM.walk(s);
+          bgmFoxState = BGM.foxAt(s);
+          bgmEventObj = BGM.getEvent(bgmWalkState);
+          bgmEventRes = null;
+          bgmEventPreDrawn = false;
+          if (BGM.me) {
+            charX = Math.max(minX, Math.min(194, bgmWalkState.x));
+            charDir = bgmWalkState.dir;
+            if (bgmWalkState.walking) walkTick++;
+          }
+          foxX = bgmFoxState.x;
+          foxDir = bgmFoxState.dir;
+          foxWalking = bgmFoxState.walking;
+          lookAtPlayer = 0;
         } else {
-          foxWalking = false;
+          if (moveHold !== 0) {
+            charX = Math.max(minX, Math.min(194, charX + moveHold * 1.1));
+            walkTick++;
+          } else if (tick % 240 === 0) {
+            lookAtPlayer = 90;
+          }
+          if (lookAtPlayer > 0) lookAtPlayer--;
+          const targetFoxX = Math.max(minX, Math.min(194, charX - charDir * 22));
+          const foxDiff = targetFoxX - foxX;
+          if (Math.abs(foxDiff) > 0.7) {
+            foxX += foxDiff * 0.06;
+            foxDir = foxDiff >= 0 ? 1 : -1;
+            foxWalking = Math.abs(foxDiff) > 1.8;
+          } else {
+            foxWalking = false;
+          }
         }
 
         ctx.clearRect(0, 0, 240, 220);
@@ -6089,7 +7057,7 @@
           ctx.fillStyle = "#5c647a";
           ctx.fillRect(0, 162, 240, 1); ctx.fillRect(0, 168, 240, 1);
           // Sit together on the wooden bench while reading its detour, stand back up after finishing
-          const sittingOnBench = (detourActive && activeDetourObj && activeDetourObj.x === 76);
+          const sittingOnBench = (detourActive && activeDetourObj && activeDetourObj.x === 76) || (BGM.on && BGM.ch === 13 && bgmWalkState && bgmWalkState.sitting && bgmWalkState.spotIdx === 0);
           if (sittingOnBench) {
             // Fox sitting peacefully beside protagonist on bench (x=83)
             const fx = 79, fy = 113;
@@ -6733,7 +7701,7 @@
           });
 
           // 7.5 Red balloon held steady (only string gently sways), then drifts away with trailing string
-          if (storyStep < 16) {
+          if (!BGM.on && storyStep < 16) {
             balloonReleaseTick = -1;
             const hx = Math.round(charX) + (charDir > 0 ? 5 : -6);
             const hy = 117;
@@ -6988,6 +7956,7 @@
           }
         }
 
+        if (!BGM.on) {
         // detour markers: yellow diamonds + '!' bubble above character when near
         const dList = curW ? (curW.detours || (curW.detour ? [curW.detour] : [])) : [];
         const nearD = getActiveDetour();
@@ -7020,11 +7989,18 @@
 
         ctx.fillStyle = "rgba(8,7,14,0.68)";
         ctx.fillRect(62, 8, 42, 14);
-        ctx.fillStyle = "#e6b87d";
-        ctx.font = "bold 9px monospace";
-        ctx.fillText(tick % 160 < 152 ? "25:61" : "25:??", 68, 18);
+        }
+        if (!BGM.on || BGM.hud) {
+          ctx.fillStyle = "#e6b87d";
+          ctx.font = "bold 9px monospace";
+          ctx.fillText(tick % 160 < 152 ? "25:61" : "25:??", 68, 18);
+        }
+        if (BGM.on && bgmEventObj && bgmEventObj.over) {
+          bgmEventObj.draw(ctx, bgmWalkState.arrivedFor, Math.round(charX), Math.round(foxX));
+        }
 
         drawTransitionOverlay();
+        if (BGM.on) blitBgmView();
         requestAnimationFrame(render);
       }
 
@@ -7188,6 +8164,7 @@
         }
       }
 
+      if (BGM.on) setWorld(BGM.ch - 1, false);
       render();
     })();
   </script>
