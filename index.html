@@ -4917,10 +4917,20 @@
       let prologueActive = false;
       let prologueStep = 0;
       let prologueFlipTick = -1;
+      let epilogueActive = false;
+      let epilogueStep = 0;
+      let epilogueFlipTick = -1;
       let transActive = false;
       let transKind = "mist"; // "mist" | "vortex"
       let transTick = 0;
       let transTargetIdx = 0;
+      const EPILOGUE_LINES = [
+        { s: "わたし", t: "カーテンの隙間から、朝の白い光が差しこんでいる。" },
+        { s: "わたし", t: "枕元の時計は、ふつうの朝の数字に戻っていた。" },
+        { s: "わたし", t: "…………。" },
+        { s: "わたし", t: "起き上がると、ポケットの中で小さな包みがかさりと鳴った。" },
+        { s: "わたし", t: "カーテンを開ける。" }
+      ];
       const PROLOGUE_LINES = [
         { s: "わたし", t: "深夜1時過ぎ。部屋の明かりを消しても、頭の中だけがまだ静かにならない。" },
         { s: "わたし", t: "返せていないメッセージや、明日の予定が、暗い天井に浮かんで消えない。" },
@@ -4941,6 +4951,7 @@
       function setWorld(idx, syncBgm = true, keepStep = false, keepTrans = false) {
         if (!keepTrans) transActive = false;
         prologueActive = false;
+        epilogueActive = false;
         worldIdx = (idx + WORLDS.length) % WORLDS.length;
         const rawTag = WORLDS[worldIdx].tag || "";
         const placeName = rawTag.replace(/^CH\.\d+\s*\/\s*\d+\s*·\s*/, "");
@@ -5003,6 +5014,7 @@
       function startPrologue(keepTrans = false) {
         if (!keepTrans) transActive = false;
         prologueActive = true;
+        epilogueActive = false;
         prologueStep = 0;
         prologueFlipTick = -1;
         worldIdx = 0;
@@ -5061,11 +5073,44 @@
         scheduleAuto(currentDialogFullText);
       }
 
+      function showEpilogueLine() {
+        const line = EPILOGUE_LINES[epilogueStep];
+        if (epilogueStep === 1) epilogueFlipTick = tick;
+        storyPaused = false;
+        endingShown = false;
+        dialogSpeaker.textContent = line.s;
+        currentDialogFullText = line.t || "";
+        renderDialogText(line.t);
+        dialogHint.textContent = epilogueStep < EPILOGUE_LINES.length - 1
+          ? `Aボタンで次へ (${epilogueStep + 1}/${EPILOGUE_LINES.length})`
+          : `Aボタンでエンディングへ (${epilogueStep + 1}/${EPILOGUE_LINES.length})`;
+        labelA.textContent = "すすむ";
+        labelB.textContent = "おんがく";
+        dialogBox.classList.add("visible");
+        scheduleAuto(currentDialogFullText);
+      }
+
+      function startEpilogue(keepTrans = false) {
+        if (!keepTrans) transActive = false;
+        prologueActive = false;
+        epilogueActive = true;
+        epilogueStep = 0;
+        epilogueFlipTick = -1;
+        detourActive = false;
+        activeDetourObj = null;
+        detourStep = -1;
+        storyPaused = false;
+        endingShown = false;
+        worldTag.textContent = "CH.∞ · 朝";
+        if (!keepTrans) showEpilogueLine();
+      }
+
       function showEndingScreen() {
         endingShown = true;
         dialogSpeaker.textContent = "🌙 おわり";
-        renderDialogText("今夜の記憶の旅はここまで。25時61分の世界は、あなたが眠たくなったらいつでもまた開きます。");
-        dialogHint.textContent = "Aボタンで第1章へ戻る / Bボタンで音楽を聴く";
+        currentDialogFullText = "今夜の記憶の旅はここまで。25時61分の世界は、あなたが眠たくなったらいつでもまた開きます。";
+        renderDialogText(currentDialogFullText);
+        dialogHint.textContent = "Aボタンで最初から（CH.00） / Bボタンで音楽を聴く";
         labelA.textContent = "最初から";
         dialogBox.classList.add("visible");
       }
@@ -5090,9 +5135,18 @@
           }
           return;
         }
+        if (epilogueActive) {
+          epilogueStep++;
+          if (epilogueStep < EPILOGUE_LINES.length) {
+            showEpilogueLine();
+          } else {
+            showEndingScreen();
+          }
+          return;
+        }
         if (endingShown) {
           endingShown = false;
-          setWorld(0, true);
+          startPrologue();
           return;
         }
         if (detourActive && activeDetourObj) {
@@ -5135,7 +5189,7 @@
           saveProgress();
         } else {
           if (worldIdx >= WORLDS.length - 1) {
-            showEndingScreen();
+            startTransition("mist", -1);
           } else {
             startTransition("vortex", worldIdx + 1);
           }
@@ -5252,7 +5306,7 @@
         WORLDS.forEach((w, i) => {
           const btn = document.createElement("button");
           btn.type = "button";
-          btn.className = "chapter-item" + (!prologueActive && i === worldIdx ? " current" : "");
+          btn.className = "chapter-item" + (!prologueActive && !epilogueActive && i === worldIdx ? " current" : "");
           const nm = (w.tag || "").replace(/^CH\.\d+\s*\/\s*\d+\s*·\s*/, "");
           btn.innerHTML = `<span>CH.${String(i + 1).padStart(2, "0")} · ${nm}</span>`;
           btn.addEventListener("click", () => {
@@ -5261,6 +5315,15 @@
           });
           chapterList.appendChild(btn);
         });
+        const eBtn = document.createElement("button");
+        eBtn.type = "button";
+        eBtn.className = "chapter-item" + (epilogueActive ? " current" : "");
+        eBtn.innerHTML = `<span>CH.∞ · 朝（エピローグ）</span>`;
+        eBtn.addEventListener("click", () => {
+          chapterModal.classList.remove("open");
+          startEpilogue();
+        });
+        chapterList.appendChild(eBtn);
         chapterModal.classList.add("open");
       }
       document.getElementById("btnCloseChapters").addEventListener("click", () => chapterModal.classList.remove("open"));
@@ -5436,18 +5499,34 @@
         }
 
         ctx.clearRect(0, 0, 240, 220);
-        if (prologueActive) {
-          // Midnight bedroom with digital clock turning 01:38 -> 25:61 and warm sunset light seeping in
-          const is2561 = prologueStep >= 3;
-          const hasSunset = prologueStep >= 7;
-          ctx.fillStyle = hasSunset ? "#1b1322" : "#0b0a14";
+        if (prologueActive || epilogueActive) {
+          const isEpi = epilogueActive;
+          const epiMorningClock = isEpi && epilogueStep >= 1;
+          const epiOpen = isEpi && epilogueStep >= 4;
+          const is2561 = !isEpi && prologueStep >= 3;
+          const hasSunset = !isEpi && prologueStep >= 7;
+          ctx.fillStyle = isEpi
+            ? (epiOpen ? "#3e485c" : "#222636")
+            : (hasSunset ? "#1b1322" : "#0b0a14");
           ctx.fillRect(0, 0, 240, 220);
           // Window on the left-back wall
-          ctx.fillStyle = hasSunset ? "#4a2434" : "#14182b";
+          ctx.fillStyle = isEpi ? "#98b8d6" : (hasSunset ? "#4a2434" : "#14182b");
           ctx.fillRect(36, 22, 64, 56);
-          ctx.fillStyle = hasSunset ? "#b85c48" : "#1d2440";
+          ctx.fillStyle = isEpi ? (epiOpen ? "#cbe6ff" : "#dceeff") : (hasSunset ? "#b85c48" : "#1d2440");
           ctx.fillRect(39, 25, 58, 50);
-          if (hasSunset) {
+          if (isEpi) {
+            // Soft morning white light beam
+            ctx.fillStyle = epiOpen ? "#eef7ff" : "#e8f2fc";
+            ctx.fillRect(epiOpen ? 39 : 54, 25, epiOpen ? 58 : 28, 50);
+            ctx.fillStyle = epiOpen ? "rgba(235,246,255,0.26)" : "rgba(232,242,252,0.16)";
+            ctx.beginPath();
+            ctx.moveTo(epiOpen ? 39 : 54, 75);
+            ctx.lineTo(epiOpen ? 97 : 82, 75);
+            ctx.lineTo(epiOpen ? 168 : 136, 175);
+            ctx.lineTo(epiOpen ? 8 : 24, 175);
+            ctx.closePath();
+            ctx.fill();
+          } else if (hasSunset) {
             ctx.fillStyle = "#f29d5c";
             ctx.fillRect(54, 25, 28, 50);
             ctx.fillStyle = "rgba(242,157,92,0.16)";
@@ -5459,17 +5538,22 @@
             ctx.fillRect(48, 34, 1, 1); ctx.fillRect(78, 42, 1, 1); ctx.fillRect(62, 54, 1, 1);
           }
           // Curtains
-          ctx.fillStyle = "#161424";
-          ctx.fillRect(34, 20, 18, 62);
-          ctx.fillRect(84, 20, 18, 62);
+          ctx.fillStyle = isEpi ? "#32384c" : "#161424";
+          if (epiOpen) {
+            ctx.fillRect(30, 20, 10, 62);
+            ctx.fillRect(96, 20, 10, 62);
+          } else {
+            ctx.fillRect(34, 20, 18, 62);
+            ctx.fillRect(84, 20, 18, 62);
+          }
           // Window frame cross
-          ctx.fillStyle = "#0e0c18";
+          ctx.fillStyle = isEpi ? "#4f5870" : "#0e0c18";
           ctx.fillRect(67, 22, 2, 56);
           ctx.fillRect(36, 48, 64, 2);
           // Bed / desk silhouette at bottom
-          ctx.fillStyle = "#12101e";
+          ctx.fillStyle = isEpi ? "#2a2e40" : "#12101e";
           ctx.fillRect(0, 128, 240, 92);
-          ctx.fillStyle = "#1d1a2e";
+          ctx.fillStyle = isEpi ? "#383e54" : "#1d1a2e";
           ctx.fillRect(118, 108, 104, 22);
           // Retro digital bedside clock
           ctx.fillStyle = "#090810";
@@ -5489,17 +5573,20 @@
             "8": [0x7,0x5,0x7,0x5,0x7],
             "9": [0x7,0x5,0x7,0x1,0x7],
           };
-          const elapsed = (is2561 && prologueFlipTick >= 0) ? (tick - prologueFlipTick) : 999;
-          const targetStr = "2561";
+          const flipActive = isEpi ? epiMorningClock : is2561;
+          const flipStart = isEpi ? epilogueFlipTick : prologueFlipTick;
+          const elapsed = (flipActive && flipStart >= 0) ? (tick - flipStart) : 999;
+          const startStr = isEpi ? "2561" : "0138";
+          const targetStr = isEpi ? "0612" : "2561";
           const lockAt = [16, 22, 28, 34];
-          let timeStr = "0138";
+          let timeStr = startStr;
           let flickerHide = false;
           let xJitter = 0;
-          if (is2561) {
+          if (flipActive) {
             if (elapsed < 10) {
               flickerHide = (elapsed % 3 === 1);
               xJitter = (elapsed % 2 === 0) ? 1 : -1;
-              timeStr = "0138";
+              timeStr = startStr;
             } else if (elapsed < 34) {
               let s = "";
               for (let di = 0; di < 4; di++) {
@@ -5515,18 +5602,25 @@
               timeStr = targetStr;
             }
           }
-          const isBurst = is2561 && elapsed >= 34 && elapsed < 54;
+          const isBurst = flipActive && elapsed >= 34 && elapsed < 54;
           const burstAlpha = isBurst ? (0.36 * (1 - (elapsed - 34) / 20)) : 0;
-          const col = is2561 ? (isBurst ? "#ff8a98" : "#ff5b6e") : "#b83645";
-          const glow = is2561 ? "rgba(255,91,110,0.22)" : "rgba(184,54,69,0.1)";
+          const isMorningColor = isEpi && epiMorningClock && elapsed >= 16;
+          const col = isMorningColor
+            ? (isBurst ? "#bdf7e0" : "#8de8c8")
+            : ((is2561 || (isEpi && !isMorningColor)) ? (isBurst ? "#ff8a98" : "#ff5b6e") : "#b83645");
+          const glow = isMorningColor
+            ? "rgba(141,232,200,0.20)"
+            : ((is2561 || isEpi) ? "rgba(255,91,110,0.22)" : "rgba(184,54,69,0.1)");
           if (burstAlpha > 0.01) {
-            ctx.fillStyle = `rgba(255,91,110,${burstAlpha.toFixed(3)})`;
+            ctx.fillStyle = isMorningColor
+              ? `rgba(141,232,200,${burstAlpha.toFixed(3)})`
+              : `rgba(255,91,110,${burstAlpha.toFixed(3)})`;
             ctx.fillRect(122, 72, 78, 44);
           }
           ctx.fillStyle = glow;
           ctx.fillRect(135, 84, 52, 20);
-          if (is2561 && elapsed < 12) {
-            ctx.fillStyle = "rgba(255,91,110,0.55)";
+          if (flipActive && elapsed < 12) {
+            ctx.fillStyle = isEpi ? "rgba(141,232,200,0.45)" : "rgba(255,91,110,0.55)";
             ctx.fillRect(132, 87 + (elapsed * 3) % 14, 58, 1);
             ctx.fillRect(134, 98 - (elapsed * 2) % 10, 54, 1);
           }
@@ -6912,14 +7006,23 @@
             return;
           }
           if (transTick === 85) {
-            prologueActive = false;
-            setWorld(transTargetIdx, true, false, true);
-            storyStep = 0;
-            dialogBox.classList.remove("visible");
+            if (transTargetIdx < 0) {
+              startEpilogue(true);
+            } else {
+              prologueActive = false;
+              epilogueActive = false;
+              setWorld(transTargetIdx, true, false, true);
+              storyStep = 0;
+              dialogBox.classList.remove("visible");
+            }
           }
           if (transTick === 120) {
-            showLine();
-            saveProgress();
+            if (epilogueActive) {
+              showEpilogueLine();
+            } else {
+              showLine();
+              saveProgress();
+            }
           }
           // 1. Deep twilight vignette creeping in from the edges
           const edgeAlpha = Math.min(1, density * 1.1) * 0.72;
