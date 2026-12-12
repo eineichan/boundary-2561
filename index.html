@@ -6571,29 +6571,39 @@ const BGM_WALK = {
         const tailDy = wag + (evR.foxTail || 0);
 
         if (BGM.on && fPose === "curl") {
+          // 丸くなってしっぽを体にくるんと巻く
+          const breath = Math.floor(tick / 45) % 2;
           ctx.fillStyle = "#f2ece4";
-          ctx.fillRect(fx - 1, fy + 3, 10, 6);
-          ctx.fillRect(fx, fy + 1, 2, 2);
-          ctx.fillRect(fx + 3, fy + 1, 2, 2);
+          ctx.fillRect(fx - 1, fy + 3 + breath, 10, 6 - breath);
+          ctx.fillRect(fx, fy + 1 + breath, 2, 2);
+          ctx.fillRect(fx + 3, fy + 1 + breath, 2, 2);
+          ctx.fillStyle = "#faf6f0";
+          ctx.fillRect(fx + 5, fy + 6, 4, 3); // 巻いたしっぽの先
           ctx.fillStyle = "#c94c5b";
-          ctx.fillRect(fx + 1, fy + 5, 2, 1);
+          ctx.fillRect(fx + 1, fy + 5 + breath, 2, 1); // 閉じた目
         } else if (BGM.on && fPose === "stretch") {
+          // 前足をぐーっと伸ばしてお尻を上げる可愛い伸び
           ctx.fillStyle = "#f2ece4";
-          ctx.fillRect(fx - 1, fy + 1, 9, 8);
-          ctx.fillRect(fx + 1, fy - 2, 2, 3);
-          ctx.fillRect(fx + 5, fy - 2, 2, 3);
-          ctx.fillRect(fDir >= 0 ? fx + 8 : fx - 3, fy + 7, 3, 2);
+          ctx.fillRect(fx - 1, fy + 2, 9, 7);
+          ctx.fillRect(fx, fy - 1, 2, 3);
+          ctx.fillRect(fx + 4, fy - 1, 2, 3);
+          // 伸ばした前足
+          const pawX = fDir >= 0 ? fx + 8 : fx - 4;
+          ctx.fillRect(pawX, fy + 7, 4, 2);
           ctx.fillStyle = "#c94c5b";
           const eyeOff = fDir === 0 ? 2 : (fDir > 0 ? 2 : 1);
           ctx.fillRect(fx + eyeOff, fy + 4, 1, 1);
           ctx.fillRect(fx + eyeOff + 3, fy + 4, 1, 1);
+          // しっぽをピンと上げる
           ctx.fillStyle = "#f2ece4";
-          const tailX = fDir > 0 ? fx - 4 : fx + 8;
-          ctx.fillRect(tailX, fy + 5 + tailDy, 3, 3);
+          const tailX = fDir > 0 ? fx - 3 : fx + 8;
+          ctx.fillRect(tailX, fy + 2, 3, 4);
         } else {
+          // 通常・見上げ：ときどき耳がぴくっと動く
+          const earTwitch = (tick % 140 >= 132 && tick % 140 <= 136) ? 1 : 0;
           ctx.fillStyle = "#f2ece4";
           ctx.fillRect(fx, fy, 8, 9);
-          ctx.fillRect(fx + 1, fy - 3, 2, 3);
+          ctx.fillRect(fx + 1, fy - 3 + earTwitch, 2, 3 - earTwitch);
           ctx.fillRect(fx + 5, fy - 3, 2, 3);
           ctx.fillStyle = "#c94c5b";
           const eyeOff = fDir === 0 ? 2 : (fDir > 0 ? 2 : 1);
@@ -6631,17 +6641,22 @@ const BGM_WALK = {
           isSit = true;
         }
         const isWalking = (moveHold !== 0) || (BGM.on && bgmWalkState && bgmWalkState.walking);
-        const bob = (walkTick % 12 < 6 && isWalking) ? -1 : (pose === "crouch" ? 2 : 0);
+        const dozeNod = (pose === "doze" && tick % 180 >= 145 && tick % 180 <= 170) ? 1 : 0;
+        const bob = (walkTick % 12 < 6 && isWalking) ? -1 : (pose === "crouch" ? 3 : dozeNod);
         const cDir = evR.meDir != null ? evR.meDir : charDir;
+        const earFlick = (!isWalking && tick % 170 >= 160 && tick % 170 <= 165) ? 1 : 0;
+        const blink = (!isWalking && pose !== "doze" && tick % 210 >= 205);
 
         ctx.fillStyle = "#ebe3d8";
         ctx.fillRect(cx - 4, cy - 10 + bob, 8, 7);
-        ctx.fillRect(cx - 4, cy - 13 + bob, 2, 3);
-        ctx.fillRect(cx + 2, cy - 13 + bob, 2, 3);
+        // うさ耳：見上げるときは少し後ろへ、待機中はときどき片耳ぴょこっ
+        const earBack = pose === "lookUp" ? (cDir > 0 ? -1 : 1) : 0;
+        ctx.fillRect(cx - 4 + earBack, cy - 13 + bob + earFlick, 2, 3 - earFlick);
+        ctx.fillRect(cx + 2 + earBack, cy - 13 + bob, 2, 3);
         ctx.fillStyle = "#221a28";
-        if (pose === "doze") {
-          ctx.fillRect(cx - 2, cy - 7 + bob, 2, 1);
-          ctx.fillRect(cx + 1, cy - 7 + bob, 2, 1);
+        if (pose === "doze" || blink) {
+          const ex = cDir > 0 ? 1 : -2;
+          ctx.fillRect(cx + ex, cy - 7 + bob, 2, 1);
         } else if (lookAtPlayer > 0 && !BGM.on) {
           ctx.fillRect(cx - 2, cy - 7 + bob, 1, 2);
           ctx.fillRect(cx + 1, cy - 7 + bob, 1, 2);
@@ -6650,12 +6665,25 @@ const BGM_WALK = {
           const ey = pose === "lookUp" ? cy - 8 + bob : cy - 7 + bob;
           ctx.fillRect(cx + ex, ey, 2, 2);
         }
+        // ほっぺのほんのりピンク（見上げ・座り・しゃがみのとき）
+        if (BGM.on && (pose === "lookUp" || isSit || pose === "crouch")) {
+          ctx.fillStyle = "rgba(240, 140, 160, 0.45)";
+          ctx.fillRect(cx + (cDir > 0 ? -1 : 0), cy - 5 + bob, 1, 1);
+        }
         ctx.fillStyle = "#8a2f43";
-        ctx.fillRect(cx - 4, cy - 3 + bob, 8, isSit ? 5 : 6);
+        if (pose === "crouch") {
+          // しゃがむとスカートがふんわり横に広がる
+          ctx.fillRect(cx - 5, cy - 3 + bob, 10, 5);
+        } else {
+          ctx.fillRect(cx - 4, cy - 3 + bob, 8, isSit ? 5 : 6);
+        }
         ctx.fillStyle = "#191522";
         if (isSit) {
-          ctx.fillRect(cx - 3, cy + 2 + bob, 2, 3);
-          ctx.fillRect(cx + 1, cy + 2 + bob, 2, 3);
+          // 座ってちょこんと足をパタパタ揺らす
+          const footA = (pose !== "doze" && tick % 48 < 24) ? 1 : 0;
+          const footB = (pose !== "doze" && tick % 48 >= 24) ? 1 : 0;
+          ctx.fillRect(cx - 3, cy + 2 + bob - footA, 2, 3);
+          ctx.fillRect(cx + 1, cy + 2 + bob - footB, 2, 3);
         } else {
           const step = (isWalking && walkTick % 12 < 6) ? 1 : 0;
           const legH = pose === "crouch" ? 2 : 4;
