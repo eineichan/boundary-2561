@@ -455,6 +455,10 @@
           <div class="dialog-speaker" id="dialogSpeaker">白い狐</div>
           <div id="dialogText" class="size-md"></div>
           <div class="dialog-hint" id="dialogHint">Aボタンで次へ</div>
+          <div id="endingChoices" style="display:none; gap:8px; justify-content:flex-end; margin-top:6px;">
+            <button id="btnEndingNo" type="button" style="background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.28); color:#d8d0e8; padding:5px 12px; border-radius:6px; font-size:11px; cursor:pointer;">いいえ</button>
+            <button id="btnEndingYes" type="button" style="background:rgba(230,184,125,0.24); border:1px solid rgba(230,184,125,0.7); color:#ffe6c2; padding:5px 12px; border-radius:6px; font-size:11px; cursor:pointer;">はい</button>
+          </div>
         </div>
 
         <div class="chapter-modal" id="chapterModal" aria-label="章一覧">
@@ -4920,6 +4924,7 @@
       let epilogueActive = false;
       let epilogueStep = 0;
       let epilogueFlipTick = -1;
+      let endingMorningStay = false;
       let transActive = false;
       let transKind = "mist"; // "mist" | "vortex"
       let transTick = 0;
@@ -4952,6 +4957,9 @@
         if (!keepTrans) transActive = false;
         prologueActive = false;
         epilogueActive = false;
+        endingMorningStay = false;
+        endingChoices.style.display = "none";
+        dialogHint.style.display = "";
         worldIdx = (idx + WORLDS.length) % WORLDS.length;
         const rawTag = WORLDS[worldIdx].tag || "";
         const placeName = rawTag.replace(/^CH\.\d+\s*\/\s*\d+\s*·\s*/, "");
@@ -5015,6 +5023,9 @@
         if (!keepTrans) transActive = false;
         prologueActive = true;
         epilogueActive = false;
+        endingMorningStay = false;
+        endingChoices.style.display = "none";
+        dialogHint.style.display = "";
         prologueStep = 0;
         prologueFlipTick = -1;
         worldIdx = 0;
@@ -5094,6 +5105,9 @@
         if (!keepTrans) transActive = false;
         prologueActive = false;
         epilogueActive = true;
+        endingMorningStay = false;
+        endingChoices.style.display = "none";
+        dialogHint.style.display = "";
         epilogueStep = 0;
         epilogueFlipTick = -1;
         detourActive = false;
@@ -5105,15 +5119,36 @@
         if (!keepTrans) showEpilogueLine();
       }
 
+      const endingChoices = document.getElementById("endingChoices");
       function showEndingScreen() {
+        epilogueActive = false;
+        endingMorningStay = true;
         endingShown = true;
         dialogSpeaker.textContent = "🌙 おわり";
-        currentDialogFullText = "今夜の記憶の旅はここまで。25時61分の世界は、あなたが眠たくなったらいつでもまた開きます。";
+        currentDialogFullText = "今夜の記憶の旅はここまで。最初から（CH.00）に戻りますか？";
         renderDialogText(currentDialogFullText);
-        dialogHint.textContent = "Aボタンで最初から（CH.00） / Bボタンで音楽を聴く";
-        labelA.textContent = "最初から";
+        dialogHint.style.display = "none";
+        endingChoices.style.display = "flex";
+        labelA.textContent = "はい";
         dialogBox.classList.add("visible");
       }
+      document.getElementById("btnEndingYes").addEventListener("click", (e) => {
+        e.stopPropagation();
+        endingChoices.style.display = "none";
+        dialogHint.style.display = "";
+        endingShown = false;
+        endingMorningStay = false;
+        startPrologue();
+      });
+      document.getElementById("btnEndingNo").addEventListener("click", (e) => {
+        e.stopPropagation();
+        endingChoices.style.display = "none";
+        dialogHint.style.display = "";
+        endingShown = false;
+        endingMorningStay = true;
+        dialogBox.classList.remove("visible");
+        labelA.textContent = "おわり";
+      });
 
       function startTransition(kind, targetIdx) {
         transActive = true;
@@ -5145,8 +5180,15 @@
           return;
         }
         if (endingShown) {
+          endingChoices.style.display = "none";
+          dialogHint.style.display = "";
           endingShown = false;
+          endingMorningStay = false;
           startPrologue();
+          return;
+        }
+        if (endingMorningStay) {
+          showEndingScreen();
           return;
         }
         if (detourActive && activeDetourObj) {
@@ -5499,10 +5541,10 @@
         }
 
         ctx.clearRect(0, 0, 240, 220);
-        if (prologueActive || epilogueActive) {
-          const isEpi = epilogueActive;
-          const epiMorningClock = isEpi && epilogueStep >= 1;
-          const epiOpen = isEpi && epilogueStep >= 4;
+        if (prologueActive || epilogueActive || endingMorningStay) {
+          const isEpi = epilogueActive || endingMorningStay;
+          const epiMorningClock = isEpi && (endingMorningStay || epilogueStep >= 1);
+          const epiOpen = isEpi && (endingMorningStay || epilogueStep >= 4);
           const is2561 = !isEpi && prologueStep >= 3;
           const hasSunset = !isEpi && prologueStep >= 7;
           ctx.fillStyle = isEpi
@@ -6976,7 +7018,7 @@
           ctx.fillStyle = "#d94f5c";
           ctx.fillRect(bx, by - 9, 2, 5);
           ctx.fillRect(bx, by - 3, 2, 2);
-        } else if (!detourActive && !endingShown) {
+        } else if (!detourActive && !endingShown && !endingMorningStay) {
           labelA.textContent = (storyStep >= 0 && !storyPaused) ? "すすむ" : "物語へ";
         }
 
