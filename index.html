@@ -8,6 +8,11 @@
   <meta property="og:title" content="夜更けの忘れもの — YOFUKE POCKET" />
   <meta property="og:description" content="25時61分の世界を白い狐と歩く、全22章・22曲8bit BGMのノベル音楽プレイヤー。" />
   <meta property="og:type" content="website" />
+  <meta property="og:image" content="https://eineichan.github.io/boundary-2561/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://eineichan.github.io/boundary-2561/og-image.png" />
   <title>夜更けの忘れもの — YOFUKE POCKET</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23120d16'/%3E%3Ccircle cx='15' cy='15' r='8' fill='%23e6b87d'/%3E%3Ccircle cx='19' cy='12' r='7' fill='%23120d16'/%3E%3Crect x='10' y='24' width='12' height='2' fill='%238a2f43'/%3E%3C/svg%3E" />
   <style>
@@ -440,7 +445,7 @@
     <div class="bezel">
       <div class="bezel-top">
         <div class="power-led"><span class="led-dot" id="ledDot"></span><span>POWER</span></div>
-        <span id="worldTag">CH.01 / 22 · 放課後の教室</span>
+        <span id="worldTag">CH.00 · 25:61の入り口</span>
       </div>
 
       <div class="lcd-wrap">
@@ -480,7 +485,7 @@
     </div>
 
     <div class="bgm-strip">
-      <div class="bgm-title" id="bgmTitle">01. 夕暮れの境界・迷い込み (Story 1)</div>
+      <div class="bgm-title" id="bgmTitle">00. 25:61の入り口</div>
       <div class="bgm-meta">
         <div style="display:flex; gap:5px; align-items:center;">
           <button class="chip-mini" id="btnAuto" type="button" aria-label="自動送り切替">▶ オート</button>
@@ -4394,7 +4399,11 @@
     "story": [
       {
         "s": "私",
-        "t": "丘の上の乗り場でゴンドラに乗り込むと、カタンと扉が閉まり、小さな箱がゆっくりと地上を離れていった。"
+        "t": "丘の上の乗り場で、白い狐がどこからか持ってきた赤い風船を手渡してくれた。"
+      },
+      {
+        "s": "私",
+        "t": "ゴンドラに乗り込むと、カタンと扉が閉まり、小さな箱がゆっくりと地上を離れていった。"
       },
       {
         "s": "私",
@@ -4454,7 +4463,7 @@
       },
       {
         "s": "私",
-        "t": "さっき入り口のあたりでいつの間にか手に握っていた、赤い風船の糸が指にくるりと巻きついている。"
+        "t": "さっき乗り場で受け取った、赤い風船の糸が指にくるりと巻きついている。"
       },
       {
         "s": "私",
@@ -4876,11 +4885,14 @@
       let timerLeft = 0;
       const TIMERS = [0, 15 * 60, 30 * 60, 60 * 60];
 
-      function scheduleAuto() {
+      let currentDialogFullText = "";
+      function scheduleAuto(fullText) {
         if (autoTimer) clearTimeout(autoTimer);
         if (!autoPlayMode || !powered) return;
         if (dialogBox.classList.contains("visible") && !endingShown) {
-          const curTxt = (dialogText.textContent || "").trim();
+          const curTxt = (typeof fullText === "string"
+            ? fullText
+            : (currentDialogFullText || dialogText.textContent || "")).trim();
           const waitMs = (curTxt === "…………。")
             ? 12000
             : Math.max(3800, Math.min(13000, 3000 + curTxt.length * 130));
@@ -4977,6 +4989,7 @@
         storyPaused = false;
         endingShown = false;
         dialogSpeaker.textContent = line.s;
+        currentDialogFullText = line.t || "";
         renderDialogText(line.t);
         dialogHint.textContent = prologueStep < PROLOGUE_LINES.length - 1
           ? `Aボタンで次へ (${prologueStep + 1}/${PROLOGUE_LINES.length})`
@@ -4984,7 +4997,7 @@
         labelA.textContent = "すすむ";
         labelB.textContent = "おんがく";
         dialogBox.classList.add("visible");
-        scheduleAuto();
+        scheduleAuto(currentDialogFullText);
       }
 
       function startPrologue(keepTrans = false) {
@@ -5010,6 +5023,7 @@
         endingShown = false;
         updateFoxMood(line);
         dialogSpeaker.textContent = line.s;
+        currentDialogFullText = line.t || "";
         renderDialogText(line.t);
         dialogHint.textContent = storyStep < lines.length - 1
           ? `Aボタンで次へ (${storyStep + 1}/${lines.length})`
@@ -5017,7 +5031,7 @@
         labelA.textContent = "すすむ";
         labelB.textContent = "おんがく";
         dialogBox.classList.add("visible");
-        scheduleAuto();
+        scheduleAuto(currentDialogFullText);
       }
 
       function getActiveDetour() {
@@ -5038,12 +5052,13 @@
         if (!d) return;
         const line = d.lines[detourStep];
         dialogSpeaker.textContent = line.s + " · " + d.label;
+        currentDialogFullText = line.t || "";
         renderDialogText(line.t);
         const isLastDetour = detourStep >= d.lines.length - 1;
         dialogHint.textContent = isLastDetour ? `寄り道 (${detourStep + 1}/${d.lines.length}) · Aで物語に戻る` : `寄り道 (${detourStep + 1}/${d.lines.length}) · Aで次へ`;
         labelA.textContent = isLastDetour ? "物語に戻る" : "次へ";
         dialogBox.classList.add("visible");
-        scheduleAuto();
+        scheduleAuto(currentDialogFullText);
       }
 
       function showEndingScreen() {
@@ -5257,7 +5272,7 @@
         autoPlayMode = !autoPlayMode;
         btnAuto.classList.toggle("active", autoPlayMode);
         btnAuto.textContent = autoPlayMode ? "⏸ オート中" : "▶ オート";
-        if (autoPlayMode) scheduleAuto();
+        if (autoPlayMode) scheduleAuto(currentDialogFullText);
         else if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; }
       });
 
