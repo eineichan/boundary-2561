@@ -4722,21 +4722,32 @@ const BGM_WALK = {
     finalSpot: 1,      // 最後の24分は窓辺で過ごす
     finalPose: "sit",  // 主人公は座って一番星を待つ
     foxFinal: "curl",  // 狐は隣で丸くなる
-    view: { y: 26 },   // 動画に切り出す 192×108 の上端。窓の上の枠から床の光まで入る
+    view: { y: 30 },   // 動画に切り出す 192×108 の上端。窓の上の枠から床の光まで余裕をもって入る
     event: {
       spot: 1, // 窓辺に着いたときだけ起こる
       // t は着いてからの秒数。10〜25秒のあいだだけ呼ばれる。
       // 戻り値の foxDy（上下のずれ）と foxDir（向き）は、その間だけ drawFox に足す。
       draw(ctx, t, meX, foxX) {
         const k = (t - 10) / 15;                               // 0 → 1
-        const a = Math.min(1, k * 4, (1 - k) * 4) * 0.5;       // ふわっと出て、ふわっと消える
-        const px = Math.round(foxX - 10 + Math.sin(t * 1.3) * 8); // 床の西日がゆらゆら動く
-        ctx.fillStyle = `rgba(242, 184, 109, ${a})`;            // 窓のいちばん明るい色と同じ
-        ctx.fillRect(px, 129, 12, 3);
-        ctx.fillRect(px + 2, 132, 12, 2);
-        const near = a > 0.1 && Math.abs(px + 6 - foxX) < 4;               // 光が狐の足元を通るとき
+        const fade = Math.min(1, k * 4, (1 - k) * 4);          // ふわっと出て、ふわっと消える
+        const px = Math.round(foxX - 14 + Math.sin(t * 1.4) * 10); // 床の西日が左右にゆらゆら動く
+        // 窓から床へ斜めに差し込む西日の筋
+        for (let step = 0; step < 5; step++) {
+          const sx = Math.round(98 + (px - 98) * (step / 4));
+          const sy = 88 + step * 8;
+          ctx.fillStyle = `rgba(255, 218, 138, ${(fade * 0.14).toFixed(3)})`;
+          ctx.fillRect(sx, sy, 14, 9);
+        }
+        // 床に落ちた明るい四角い光だまり
+        ctx.fillStyle = `rgba(255, 224, 148, ${(fade * 0.72).toFixed(3)})`;
+        ctx.fillRect(px, 128, 13, 4);
+        ctx.fillStyle = `rgba(255, 242, 196, ${(fade * 0.85).toFixed(3)})`;
+        ctx.fillRect(px + 2, 129, 9, 2);
+        const near = fade > 0.2 && Math.abs(px + 6 - foxX) < 7; // 光が狐の足元を通るとき
+        const jump = near ? ((t * 3.2) % 1 < 0.45 ? -3 : 0) : 0;
+        if (near && jump < 0) drawBubble(foxX - 4, 108, "sparkle");
         return {
-          foxDy: near && t % 1 < 0.5 ? -2 : 0,                  // 小さく跳ねてじゃれる
+          foxDy: jump,                                          // ぴょんと跳ねてじゃれる
           foxDir: px + 6 < foxX ? -1 : 1,                       // 光のほうを向く
         };
       },
