@@ -4722,33 +4722,39 @@ const BGM_WALK = {
     finalSpot: 1,      // 最後の24分は窓辺で過ごす
     finalPose: "sit",  // 主人公は座って一番星を待つ
     foxFinal: "curl",  // 狐は隣で丸くなる
-    view: { y: 30 },   // 動画に切り出す 192×108 の上端。窓の上の枠から床の光まで余裕をもって入る
+    view: { y: 30 },   // 動画に切り出す 192×108 の上端。窓の上の枠から床まで余裕をもって入る
     event: {
-      spot: 1, // 窓辺に着いたときだけ起こる
-      // t は着いてからの秒数。10〜25秒のあいだだけ呼ばれる。
-      // 戻り値の foxDy（上下のずれ）と foxDir（向き）は、その間だけ drawFox に足す。
+      spot: 1, // 窓辺に着いたときだけ起こる：夕焼けの窓の外を小さな鳥の影が横切り、光の粒が舞う
       draw(ctx, t, meX, foxX) {
-        const k = (t - 10) / 15;                               // 0 → 1
-        const fade = Math.min(1, k * 4, (1 - k) * 4);          // ふわっと出て、ふわっと消える
-        const px = Math.round(foxX - 14 + Math.sin(t * 1.4) * 10); // 床の西日が左右にゆらゆら動く
-        // 窓から床へ斜めに差し込む西日の筋
-        for (let step = 0; step < 5; step++) {
-          const sx = Math.round(98 + (px - 98) * (step / 4));
-          const sy = 88 + step * 8;
-          ctx.fillStyle = `rgba(255, 218, 138, ${(fade * 0.14).toFixed(3)})`;
-          ctx.fillRect(sx, sy, 14, 9);
+        const k = (t - 10) / 15; // 0 → 1
+        // 窓の中（x=94..134, y=30..86）を横切る2羽の小さな鳥のシルエット
+        const bx1 = Math.round(92 + k * 46);
+        const by1 = Math.round(54 - Math.sin(k * Math.PI) * 6);
+        if (bx1 >= 94 && bx1 <= 132) {
+          ctx.fillStyle = "rgba(42, 22, 48, 0.72)";
+          ctx.fillRect(bx1, by1, 2, 1);
+          ctx.fillRect(bx1 - 1, by1 - (Math.floor(t * 6) % 2), 1, 1);
+          ctx.fillRect(bx1 + 2, by1 - (Math.floor(t * 6) % 2), 1, 1);
         }
-        // 床に落ちた明るい四角い光だまり
-        ctx.fillStyle = `rgba(255, 224, 148, ${(fade * 0.72).toFixed(3)})`;
-        ctx.fillRect(px, 128, 13, 4);
-        ctx.fillStyle = `rgba(255, 242, 196, ${(fade * 0.85).toFixed(3)})`;
-        ctx.fillRect(px + 2, 129, 9, 2);
-        const near = fade > 0.2 && Math.abs(px + 6 - foxX) < 7; // 光が狐の足元を通るとき
-        const jump = near ? ((t * 3.2) % 1 < 0.45 ? -3 : 0) : 0;
-        if (near && jump < 0) drawBubble(foxX - 4, 108, "sparkle");
+        const bx2 = Math.round(86 + k * 48);
+        const by2 = Math.round(62 - Math.sin(k * Math.PI) * 5);
+        if (bx2 >= 94 && bx2 <= 132) {
+          ctx.fillStyle = "rgba(42, 22, 48, 0.55)";
+          ctx.fillRect(bx2, by2, 2, 1);
+        }
+        // 窓辺にふわりと舞う夕焼けのほこり（1x1の光の粒）
+        const fade = Math.min(1, k * 4, (1 - k) * 4);
+        for (let i = 0; i < 6; i++) {
+          const px = 94 + ((i * 11 + Math.round(Math.sin(t * 0.9 + i) * 6)) % 42);
+          const py = 90 + ((i * 7 + Math.round(t * 2 + i * 3)) % 32);
+          if ((tick + i * 17) % 50 < 36) {
+            ctx.fillStyle = `rgba(255, 228, 170, ${(fade * 0.65).toFixed(2)})`;
+            ctx.fillRect(px, py, 1, 1);
+          }
+        }
         return {
-          foxDy: jump,                                          // ぴょんと跳ねてじゃれる
-          foxDir: px + 6 < foxX ? -1 : 1,                       // 光のほうを向く
+          foxPose: "lookUp",
+          foxDir: (bx1 >= 94 && bx1 <= 132) ? (bx1 < foxX ? -1 : 1) : 1,
         };
       },
     },
@@ -5106,13 +5112,15 @@ const BGM_WALK = {
     event: {
       spot: 0,
       draw(ctx, t, meX, foxX) {
-        // チャイムの音の輪がラッパから広がり、狐が空を見上げる
-        for (let i = 0; i < 3; i++) {
-          const k = ((t - 10) * 0.6 + i / 3) % 1;
-          const r = Math.round(4 + k * 18);
-          ctx.fillStyle = `rgba(255, 224, 150, ${(1 - k) * 0.5})`;
-          ctx.fillRect(64 - r, 44 - r, 1, r * 2);
-          ctx.fillRect(80 + r, 44 - r, 1, r * 2);
+        // チャイムの音の粒がラッパからふわっと広がり、狐が空を見上げる
+        for (let i = 0; i < 4; i++) {
+          const k = ((t - 10) * 0.55 + i / 4) % 1;
+          const r = Math.round(3 + k * 16);
+          ctx.fillStyle = `rgba(255, 224, 150, ${(1 - k) * 0.6})`;
+          ctx.fillRect(63 - r, 44 - Math.round(r * 0.3), 1, 1);
+          ctx.fillRect(63 - r, 44 + Math.round(r * 0.3), 1, 1);
+          ctx.fillRect(80 + r, 44 - Math.round(r * 0.3), 1, 1);
+          ctx.fillRect(80 + r, 44 + Math.round(r * 0.3), 1, 1);
         }
         return { foxPose: "lookUp", foxDir: 74 < foxX ? -1 : 1 };
       },
@@ -5182,8 +5190,10 @@ const BGM_WALK = {
         // 12〜18秒に車のライトが左から右へ通り、ふたりの影が地面を流れる
         if (t < 12 || t > 18) return {};
         const lx = Math.round(-30 + (t - 12) * 45);
-        ctx.fillStyle = "rgba(255, 240, 200, 0.16)";
-        ctx.fillRect(lx - 20, 100, 40, 32);
+        ctx.fillStyle = "rgba(255, 240, 200, 0.12)";
+        ctx.fillRect(lx - 18, 122, 36, 7);
+        ctx.fillStyle = "rgba(255, 244, 210, 0.22)";
+        ctx.fillRect(lx - 12, 125, 24, 4);
         ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
         [meX, foxX].forEach((x) => {
           const len = Math.max(2, Math.min(16, Math.round(Math.abs(x - lx) * 0.25)));
