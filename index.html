@@ -5514,11 +5514,225 @@ const BGM_WALK = {
         };
       })();
 
+      const BGM_EXTRAS = {
+        1: (ctx, st) => {
+          const a = [0, 0.12, 0.24, 0.36, 0.48][st.stage];
+          if (a > 0) {
+            ctx.fillStyle = `rgba(62, 34, 98, ${a})`;
+            ctx.fillRect(92, 28, 44, 60);
+          }
+          if (st.stage >= 4 && st.tick % 90 < 72) {
+            ctx.fillStyle = "#fff4d2";
+            ctx.fillRect(118, 38, 1, 1);
+          }
+        },
+        2: (ctx, st) => {
+          const lamps = [[56, 62], [116, 60], [172, 62]];
+          lamps.forEach(([lx, ly], i) => {
+            if (st.stage >= i + 1) {
+              ctx.fillStyle = "rgba(255, 220, 140, 0.22)";
+              ctx.fillRect(lx - 8, ly - 2, 16, 14);
+              ctx.fillStyle = "rgba(255, 236, 170, 0.65)";
+              ctx.fillRect(lx - 2, ly, 4, 2);
+            }
+          });
+        },
+        3: (ctx, st) => {
+          const a = [0, 0.08, 0.16, 0.24, 0.32][st.stage];
+          if (a > 0) {
+            ctx.fillStyle = `rgba(18, 16, 44, ${a})`;
+            ctx.fillRect(24, 40, 192, 42);
+          }
+          for (let i = 0; i < st.stage * 3; i++) {
+            const sx = 34 + (i * 41) % 172, sy = 44 + (i * 17) % 28;
+            if ((st.tick + i * 13) % 80 < 60) {
+              ctx.fillStyle = "rgba(255, 244, 210, 0.7)";
+              ctx.fillRect(sx, sy, 1, 1);
+            }
+          }
+          if (st.stage >= 1 && st.tick % 420 < 90) {
+            const tx = Math.round(24 + (st.tick % 420) * 2.5);
+            ctx.fillStyle = "rgba(255, 226, 150, 0.55)";
+            ctx.fillRect(tx, 83, 18, 2);
+          }
+        },
+        4: (ctx, st) => {
+          const a = [0, 0.08, 0.16, 0.24, 0.30][st.stage];
+          if (a > 0) {
+            ctx.fillStyle = `rgba(14, 14, 34, ${a})`;
+            ctx.fillRect(24, 30, 192, 90);
+          }
+          for (let i = 0; i < st.stage + 1; i++) {
+            const mx = 148 + Math.round(Math.cos(st.tick * 0.08 + i * 2) * 5);
+            const my = 62 + Math.round(Math.sin(st.tick * 0.11 + i) * 4);
+            ctx.fillStyle = "rgba(255, 232, 166, 0.6)";
+            ctx.fillRect(mx, my, 1, 1);
+          }
+        },
+        5: (ctx, st) => {
+          const mx = 152 + st.stage * 7;
+          const my = 44 - st.stage * 2;
+          ctx.fillStyle = "rgba(255, 242, 198, 0.85)";
+          ctx.fillRect(mx, my, 5, 5);
+          ctx.fillStyle = "rgba(255, 242, 198, 0.2)";
+          ctx.fillRect(mx - 2, my - 2, 9, 9);
+        },
+        6: (ctx, st) => {
+          const a = [0, 0.07, 0.14, 0.22, 0.28][st.stage];
+          if (a > 0) {
+            ctx.fillStyle = `rgba(12, 14, 36, ${a})`;
+            ctx.fillRect(24, 30, 192, 65);
+          }
+          if (st.stage >= 2) {
+            ctx.fillStyle = "rgba(255, 224, 150, 0.25)";
+            ctx.fillRect(162, 62, 16, 14);
+          }
+        },
+        7: (ctx, st) => {
+          if (st.stage >= 2) {
+            const a = [0, 0, 0.25, 0.45, 0.65][st.stage];
+            const wob = Math.round(Math.sin(st.tick * 0.04));
+            ctx.fillStyle = `rgba(244, 234, 194, ${a})`;
+            ctx.fillRect(110 + wob, 122, 6, 2);
+            ctx.fillRect(111 - wob, 124, 4, 1);
+          }
+        },
+        8: (ctx, st) => {
+          const rise = st.stage * 2;
+          if (rise > 0) {
+            ctx.fillStyle = "rgba(70, 118, 156, 0.35)";
+            ctx.fillRect(24, 126 - rise, 192, rise);
+          }
+        },
+        9: (ctx, st) => {
+          const cnt = 2 + st.stage * 2;
+          for (let i = 0; i < cnt; i++) {
+            const fx = 50 + ((i * 29 + Math.round(Math.sin(st.tick * 0.03 + i) * 10)) % 140);
+            const fy = 68 + ((i * 17) % 44) + Math.round(Math.cos(st.tick * 0.04 + i) * 3);
+            if ((st.tick + i * 19) % 70 < 48) {
+              ctx.fillStyle = "#e8f582";
+              ctx.fillRect(fx, fy, 1, 1);
+            }
+          }
+        },
+        10: (ctx, st) => {
+          const a = [0, 0.08, 0.16, 0.24, 0.32][st.stage];
+          if (a > 0) {
+            ctx.fillStyle = `rgba(170, 210, 255, ${a})`;
+            ctx.fillRect(136, 56, 44, 62);
+          }
+        },
+        11: (ctx, st) => {
+          for (let i = 0; i < st.stage * 4; i++) {
+            const sx = 32 + (i * 37) % 176, sy = 34 + (i * 19) % 46;
+            if ((st.tick + i * 11) % 75 < 55) {
+              ctx.fillStyle = "rgba(220, 236, 255, 0.75)";
+              ctx.fillRect(sx, sy, 1, 1);
+            }
+          }
+          if (st.stage >= 4 && st.tick % 240 < 18) {
+            const p = st.tick % 240;
+            ctx.fillStyle = "rgba(255, 248, 220, 0.85)";
+            ctx.fillRect(170 - p * 4, 38 + p * 2, 3, 1);
+          }
+        },
+        12: (ctx, st) => {
+          const w = Math.min(6, 2 + st.stage);
+          ctx.fillStyle = "rgba(255, 244, 200, 0.75)";
+          ctx.fillRect(88, 148, w, 3);
+        },
+        13: (ctx, st) => {
+          if (st.tick % 180 > 172) {
+            ctx.fillStyle = "rgba(18, 20, 36, 0.35)";
+            ctx.fillRect(24, 48, 192, 60);
+          }
+        },
+        14: (ctx, st) => {
+          for (let i = 0; i < st.stage; i++) {
+            const lx = 54 + i * 28;
+            ctx.fillStyle = "rgba(16, 12, 26, 0.65)";
+            ctx.fillRect(lx, 58, 10, 12);
+          }
+        },
+        15: (ctx, st) => {
+          const a = [0, 0.08, 0.14, 0.2, 0.25][st.stage];
+          if (a > 0) {
+            ctx.fillStyle = `rgba(10, 12, 30, ${a})`;
+            ctx.fillRect(24, 32, 192, 68);
+          }
+        },
+        16: (ctx, st) => {
+          const a = [0, 0.1, 0.2, 0.3, 0.4][st.stage];
+          if (a > 0) {
+            ctx.fillStyle = `rgba(16, 14, 38, ${a})`;
+            ctx.fillRect(24, 30, 192, 70);
+          }
+          const wins = [[46, 84], [84, 88], [150, 86], [186, 82]];
+          wins.forEach(([wx, wy], i) => {
+            if (st.stage >= i + 1) {
+              ctx.fillStyle = "rgba(255, 214, 128, 0.85)";
+              ctx.fillRect(wx, wy, 5, 5);
+            }
+          });
+        },
+        17: (ctx, st) => {
+          const a = [0, 0.07, 0.14, 0.2, 0.26][st.stage];
+          if (a > 0) {
+            ctx.fillStyle = `rgba(12, 10, 22, ${a})`;
+            ctx.fillRect(24, 30, 192, 55);
+          }
+        },
+        18: (ctx, st) => {
+          const drops = 6 + st.stage * 5;
+          ctx.fillStyle = "rgba(160, 200, 232, 0.45)";
+          for (let i = 0; i < drops; i++) {
+            const rx = 28 + (i * 23 + st.tick) % 184;
+            const ry = 32 + (i * 19 + st.tick * 3) % 96;
+            ctx.fillRect(rx, ry, 1, 3);
+          }
+        },
+        19: (ctx, st) => {
+          const isSnow = st.stage >= 3;
+          ctx.fillStyle = isSnow ? "rgba(232, 240, 250, 0.75)" : "rgba(160, 200, 232, 0.45)";
+          for (let i = 0; i < 14; i++) {
+            const rx = 28 + (i * 29 + (isSnow ? Math.round(Math.sin(st.tick * 0.03 + i) * 6) : 0)) % 184;
+            const ry = 32 + (i * 17 + st.tick * (isSnow ? 1 : 3)) % 98;
+            ctx.fillRect(rx, ry, 1, isSnow ? 1 : 3);
+          }
+        },
+        20: (ctx, st) => {
+          const a = [0, 0.12, 0.24, 0.36, 0.48][st.stage];
+          if (a > 0) {
+            ctx.fillStyle = `rgba(235, 242, 250, ${a})`;
+            ctx.fillRect(24, 128, 192, 10);
+          }
+        },
+        21: (ctx, st) => {
+          const a = [0, 0.1, 0.2, 0.32, 0.42][st.stage];
+          if (a > 0) {
+            ctx.fillStyle = `rgba(14, 16, 44, ${a})`;
+            ctx.fillRect(24, 30, 192, 74);
+          }
+        },
+        22: (ctx, st) => {
+          const a = [0, 0.06, 0.12, 0.18, 0.24][st.stage];
+          if (a > 0) {
+            ctx.fillStyle = `rgba(255, 236, 180, ${a})`;
+            ctx.fillRect(96, 52, 48, 22);
+          }
+        },
+      };
+
       const BGM_CROP_W = 192, BGM_CROP_H = 108;
+      const BGM_VIEW_Y = {
+        1: 26, 2: 30, 3: 40, 4: 30, 5: 30, 6: 30, 7: 20, 8: 32, 9: 30, 10: 48, 11: 30,
+        12: 46, 13: 48, 14: 30, 15: 32, 16: 30, 17: 30, 18: 30, 19: 32, 20: 30, 21: 30, 22: 48
+      };
       function blitBgmView() {
         if (!BGM.on || !BGM.viewCtx) return;
         const v = (BGM_WALK[BGM.ch] && BGM_WALK[BGM.ch].view) || {};
-        const sx = v.x != null ? v.x : 24, sy = v.y != null ? v.y : 26;
+        const sx = v.x != null ? v.x : 24;
+        const sy = v.y != null ? v.y : (BGM_VIEW_Y[BGM.ch] != null ? BGM_VIEW_Y[BGM.ch] : 30);
         BGM.viewCtx.imageSmoothingEnabled = false;
         BGM.viewCtx.drawImage(canvas, sx, sy, BGM_CROP_W, BGM_CROP_H, 0, 0, BGM.viewCanvas.width, BGM.viewCanvas.height);
       }
@@ -7914,8 +8128,11 @@ const BGM_WALK = {
         }
 
         // Gentle ambient progression as the chapter unfolds (stars/light motes)
-        if (storyStep >= 0 && curW && curW.story && curW.story.length > 1) {
-          const prog = storyStep / (curW.story.length - 1);
+        const ambProg = BGM.on
+          ? BGM.progress()
+          : (storyStep >= 0 && curW && curW.story && curW.story.length > 1 ? storyStep / (curW.story.length - 1) : -1);
+        if (ambProg >= 0) {
+          const prog = ambProg;
           const sc = curW.scene;
           const isOutdoor = ![1, 9, 13, 18].includes(sc);
           if (prog >= 0.35 && isOutdoor) {
@@ -7935,6 +8152,9 @@ const BGM_WALK = {
               ctx.fillRect(mx, my, 1, 1);
             }
           }
+        }
+        if (BGM.on && BGM_EXTRAS[worldIdx + 1]) {
+          BGM_EXTRAS[worldIdx + 1](ctx, { stage: BGM.stage(), prog: BGM.progress(), sec: BGM.sec(), tick });
         }
 
         if (!BGM.on) {
