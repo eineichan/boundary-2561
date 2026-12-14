@@ -5288,6 +5288,9 @@ const BGM_WALK = {
         const ch = Math.max(1, Math.min(22, parseInt(sp.get("ch") || "1", 10) || 1));
         const tMin = Math.max(0, parseFloat(sp.get("t") || "0") || 0);
         const speed = Math.max(0.1, parseFloat(sp.get("speed") || "1") || 1);
+        const lenMin = parseFloat(sp.get("len") || "0") || 0;
+        const TOTAL_SEC = lenMin > 0 ? Math.max(10, Math.min(120, lenMin)) * 60 : 7200;
+        const STAGE_SEC = TOTAL_SEC / 5;
         const fox = sp.get("fox") !== "0";
         const me = sp.get("me") !== "0";
         const hud = sp.get("hud") === "1";
@@ -5383,7 +5386,7 @@ const BGM_WALK = {
           };
 
           for (let st = 0; st < 4; st++) {
-            const stageEnd = (st + 1) * 1440;
+            const stageEnd = (st + 1) * STAGE_SEC;
             if (st > 0) {
               pushStay(6, curSpot, "stand", false, false);
             } else {
@@ -5420,7 +5423,7 @@ const BGM_WALK = {
           if (curSpot !== finalSpot) pushWalk(finalSpot, false);
           const sObj = spots[finalSpot];
           schedule.push({
-            t0: curT, t1: 7200,
+            t0: curT, t1: TOTAL_SEC,
             fromX: sObj.x, toX: sObj.x,
             dir: finalSpot === 0 ? -1 : 1,
             walking: false,
@@ -5452,7 +5455,7 @@ const BGM_WALK = {
               lead: false, isFinal: false,
             };
           }
-          const clamped = Math.max(0, Math.min(7199.99, s));
+          const clamped = Math.max(0, Math.min(TOTAL_SEC - 0.01, s));
           let seg = schedule[schedule.length - 1];
           for (let i = 0; i < schedule.length; i++) {
             if (clamped >= schedule[i].t0 && clamped < schedule[i].t1) {
@@ -5495,8 +5498,8 @@ const BGM_WALK = {
           on, ch, fox, me, hud, ev, clue, res,
           viewCanvas, viewCtx,
           sec() { return ((performance.now() - startMs) / 1000) * speed + tMin * 60; },
-          stage() { return Math.min(4, Math.floor(this.sec() / 1440)); },
-          progress() { return Math.min(1, this.sec() / 7200); },
+          stage() { return Math.min(4, Math.floor(this.sec() / STAGE_SEC)); },
+          progress() { return Math.min(1, this.sec() / TOTAL_SEC); },
           walk(s) { return sampleAt(s); },
           foxAt(s) {
             const cur = sampleAt(s);
@@ -5508,7 +5511,7 @@ const BGM_WALK = {
             const offset = ref.lead ? FOX_GAP : -FOX_GAP;
             const fx = Math.max(46, Math.min(194, ref.x + offset * ref.dir));
             let fPose = "sit";
-            const sMod = s >= 1440 ? (s % 1440) : 999;
+            const sMod = s >= STAGE_SEC ? (s % STAGE_SEC) : 999;
             if (sMod < 4) fPose = "stretch";
             else if (cur.isFinal && cur.arrivedFor >= 30) fPose = foxFinal;
             else if (cur.longRest && cur.arrivedFor >= 30) fPose = "curl";
