@@ -430,6 +430,17 @@
       justify-content: space-between;
       align-items: center;
     }
+    .chapter-prog {
+      font-size: 11px;
+      color: #b8b0cc;
+      white-space: nowrap;
+      margin-left: 8px;
+      font-variant-numeric: tabular-nums;
+    }
+    .chapter-prog .wm-mark { margin-left: 4px; }
+    .chapter-prog .wm-mark.ready { color: #d6ceff; opacity: 0.6; }
+    .chapter-prog .wm-mark.found { color: #d6ceff; }
+    .chapter-prog.done { color: #d6ceff; }
     .chapter-item.current {
       border-color: rgba(230, 184, 125, 0.8);
       background: rgba(230, 184, 125, 0.25);
@@ -470,7 +481,8 @@
             <button class="chip-mini" id="btnCloseChapters" type="button" aria-label="章一覧を閉じる">閉じる</button>
           </div>
           <div style="font-size:10px; color:#b8b0cc; padding:4px 2px 6px; border-bottom:1px solid rgba(255,255,255,0.08); line-height:1.5;">
-            操作：◀▶ あるく ／「！」の近くで A 寄り道 ／ A すすむ ／ B おんがく ／ オート 自動再生
+            操作：◀▶ あるく ／「！」の近くで A 寄り道 ／ A すすむ ／ B おんがく ／ オート 自動再生<br>
+            寄り道を3つ見ると忘れものが現れます（✧ 現れた ／ ✦ 見つけた）
           </div>
           <div class="chapter-list" id="chapterList"></div>
         </div>
@@ -6580,7 +6592,16 @@ const BGM_WALK = {
           btn.type = "button";
           btn.className = "chapter-item" + (!prologueActive && !epilogueActive && i === worldIdx ? " current" : "");
           const nm = (w.tag || "").replace(/^CH\.\d+\s*\/\s*\d+\s*·\s*/, "");
-          btn.innerHTML = `<span>CH.${String(i + 1).padStart(2, "0")} · ${nm}</span>`;
+          const ds = w.detours || (w.detour ? [w.detour] : []);
+          const nSeen = ds.filter((d) => visitedDetours[i + "_" + d.x]).length;
+          const hasWm = !!WASUREMONO[i + 1];
+          const wmFound = !!visitedDetours[i + "_wm"];
+          const wmReady = hasWm && !wmFound && ds.length > 0 && nSeen === ds.length;
+          const done = nSeen === ds.length && (!hasWm || wmFound);
+          const wmMark = wmFound ? `<span class="wm-mark found" aria-label="忘れものを見つけた">✦</span>`
+            : wmReady ? `<span class="wm-mark ready" aria-label="忘れものが現れた">✧</span>` : "";
+          const prog = ds.length ? `<span class="chapter-prog${done ? " done" : ""}">寄り道 ${nSeen}/${ds.length}${wmMark}</span>` : "";
+          btn.innerHTML = `<span>CH.${String(i + 1).padStart(2, "0")} · ${nm}</span>${prog}`;
           btn.addEventListener("click", () => {
             chapterModal.classList.remove("open");
             setWorld(i, true);
