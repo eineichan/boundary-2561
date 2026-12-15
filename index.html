@@ -6917,7 +6917,13 @@ const BGM_WALK = {
       ];
 
       function getMinCharX() {
-        return (WORLDS[worldIdx] && WORLDS[worldIdx].scene === 8) ? 74 : 46;
+        // scene 8（踏切）: 通常モードは自転車の前輪（中心から12px）が遮断棒にめり込まないよう 84、鑑賞モードは歩きなので 74
+        if (WORLDS[worldIdx] && WORLDS[worldIdx].scene === 8) return BGM.on ? 74 : 84;
+        return 46;
+      }
+      function getMinFoxX() {
+        // scene 8（踏切）: 狐のしっぽ（中心から左へ7px）が遮断棒にめり込まないよう 80
+        return (WORLDS[worldIdx] && WORLDS[worldIdx].scene === 8) ? 80 : getMinCharX();
       }
       function setWorld(idx, syncBgm = true, keepStep = false, keepTrans = false) {
         if (!keepTrans) transActive = false;
@@ -6948,7 +6954,7 @@ const BGM_WALK = {
           const candidates = [96, 102, 88, 140, 184, 56].filter(cx => cx >= minX);
           const safeX = candidates.find(cx => ds.every(d => Math.abs(cx - d.x) >= 16)) || Math.max(minX, 96);
           charX = safeX;
-          foxX = Math.max(minX, Math.min(194, charX - charDir * 22));
+          foxX = Math.max(getMinFoxX(), Math.min(194, charX - charDir * 22));
           balloonReleaseTick = -1;
         }
         labelA.textContent = "物語へ";
@@ -7685,11 +7691,12 @@ const BGM_WALK = {
             charDir = bgmWalkState.dir;
             if (bgmWalkState.walking) walkTick++;
           }
-          foxX = bgmFoxState.x;
+          foxX = Math.max(getMinFoxX(), bgmFoxState.x);
           foxDir = bgmFoxState.dir;
           foxWalking = bgmFoxState.walking;
           lookAtPlayer = 0;
         } else {
+          if (charX < minX) charX = minX;
           if (moveHold !== 0) {
             charX = Math.max(minX, Math.min(194, charX + moveHold * 1.1));
             walkTick++;
@@ -7697,7 +7704,7 @@ const BGM_WALK = {
             lookAtPlayer = 90;
           }
           if (lookAtPlayer > 0) lookAtPlayer--;
-          const targetFoxX = Math.max(minX, Math.min(194, charX - charDir * 22));
+          const targetFoxX = Math.max(getMinFoxX(), Math.min(194, charX - charDir * 22));
           const foxDiff = targetFoxX - foxX;
           if (Math.abs(foxDiff) > 0.7) {
             foxX += foxDiff * 0.06;
@@ -8440,7 +8447,10 @@ const BGM_WALK = {
             ctx.fillRect(bx - 8, 124, 16, 2);
             ctx.fillRect(bx + bd * 8 - 1, 117, 2, 8);
             ctx.fillRect(bx + bd * 6 - 1, 116, 4, 2);
-            drawCharacter(bx, 119);
+            // 本文の「自転車を降りて押しながら歩くと…」から先は、降りて自転車の横を歩く
+            const pushLine = WORLDS[worldIdx].story.findIndex(l => l.t.indexOf("自転車を降りて") >= 0);
+            const pushingBike = pushLine >= 0 && storyStep >= pushLine;
+            drawCharacter(bx, pushingBike ? 124 : 119);
           } else {
             drawCharacter(Math.round(charX), 124);
           }
