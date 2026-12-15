@@ -151,7 +151,7 @@
     .dialog-box.visible { display: block; }
 
     .dialog-speaker {
-      font-size: 10px;
+      font-size: clamp(10px, min(2.52vw, 1.39vh), 15.5px);
       color: var(--amber);
       letter-spacing: 0.08em;
       margin-bottom: 2px;
@@ -165,7 +165,7 @@
 
     .dialog-hint {
       margin-top: 3px;
-      font-size: 9.5px;
+      font-size: clamp(9.5px, min(2.4vw, 1.32vh), 14.5px);
       color: var(--ink-dim);
       text-align: right;
     }
@@ -452,9 +452,10 @@
       background: rgba(230, 184, 125, 0.25);
       color: #ffe6c2;
     }
-    #dialogText.size-sm { font-size: 11px; line-height: 1.45; }
-    #dialogText.size-md { font-size: 12px; line-height: 1.48; }
-    #dialogText.size-lg { font-size: 13.5px; line-height: 1.4; }
+    /* 文字は本体の大きさに合わせて伸びる（スマホは今までと同じ、PCの大画面では大きく） */
+    #dialogText.size-sm { font-size: clamp(11px, min(2.77vw, 1.53vh), 17px); line-height: 1.45; }
+    #dialogText.size-md { font-size: clamp(12px, min(3.02vw, 1.67vh), 18.5px); line-height: 1.48; }
+    #dialogText.size-lg { font-size: clamp(13.5px, min(3.4vw, 1.88vh), 21px); line-height: 1.4; }
     body.bgm-mode .handheld { display: none !important; }
     #bgmView { position: fixed; inset: 0; width: 100vw; height: 100vh; object-fit: contain; background: #000; display: none; }
     body.bgm-mode #bgmView { display: block; }
