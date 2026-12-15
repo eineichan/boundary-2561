@@ -8383,11 +8383,11 @@ const BGM_WALK = {
           } else {
             ctx.fillStyle = "#472129"; ctx.fillRect(66, 72, 5, 5);
           }
-          // Lowered crossing gate barrier blocking left passage (x=38..68 at y=103)
-          ctx.fillStyle = "#2a2538"; ctx.fillRect(60, 99, 7, 10);
-          for (let bx = 38; bx < 68; bx += 6) {
-            ctx.fillStyle = (Math.floor(bx / 6) % 2 === 0) ? "#e6c84e" : "#1f1b28";
-            ctx.fillRect(bx, 103, 6, 3);
+          // Lowered crossing gate: blocks the ROAD (runs toward the viewer, parallel to the track), waist height
+          ctx.fillStyle = "#2a2538"; ctx.fillRect(60, 110, 7, 8);
+          for (let i = 0; i < 6; i++) {
+            ctx.fillStyle = (i % 2 === 0) ? "#e6c84e" : "#1f1b28";
+            ctx.fillRect(64 + i, 114 + i * 5, 3, 5);
           }
 
           drawFox(140, 119, false);
