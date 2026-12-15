@@ -4912,9 +4912,9 @@ const BGM_WALK = {
     },
   },
 
-  6: { // 自転車で行った隣町（scene 8）FY=119。この場面だけ左端が x=74 なので、踏切は 68 ではなく 80 にする
+  6: { // 自転車で行った隣町（scene 8）FY=119。この場面だけ左端が x=84（自転車が遮断棒にめり込まない位置）なので、踏切は 68 ではなく 86 にする
     spots: [
-      { x: 80,  pose: "stand",  react: "q" },       // 踏切（柱 x=61、ランプ 55,72 と 66,72）
+      { x: 86,  pose: "stand",  react: "q" },       // 踏切（柱 x=61、ランプ 55,72 と 66,72）
       { x: 122, pose: "lookUp", react: "sparkle" }, // スーパーの看板（98〜146）
       { x: 168, pose: "lookUp", react: "note" },    // 時計台（156〜184）
     ],
@@ -6917,8 +6917,8 @@ const BGM_WALK = {
       ];
 
       function getMinCharX() {
-        // scene 8（踏切）: 通常モードは自転車の前輪（中心から12px）が遮断棒にめり込まないよう 84、鑑賞モードは歩きなので 74
-        if (WORLDS[worldIdx] && WORLDS[worldIdx].scene === 8) return BGM.on ? 74 : 84;
+        // scene 8（踏切）: 自転車の前輪（中心から12px）が遮断棒にめり込まないよう 84
+        if (WORLDS[worldIdx] && WORLDS[worldIdx].scene === 8) return 84;
         return 46;
       }
       function getMinFoxX() {
@@ -8392,8 +8392,8 @@ const BGM_WALK = {
           ctx.fillStyle = "#201c33"; ctx.fillRect(156, 48, 28, 80);
           ctx.fillStyle = "#2d2745"; ctx.fillRect(154, 46, 32, 4);
           ctx.fillStyle = "#f4e7cf"; ctx.fillRect(164, 56, 12, 12);
-          // 通常モードでは主人公が自転車に乗る。鑑賞モードでは時計台の下に停めたまま
-          const ridingBike = !BGM.on;
+          // 主人公は自転車と一緒に動く。鑑賞モードで主人公を非表示（me=0）にしたときだけ、時計台の下に停めたまま
+          const ridingBike = !BGM.on || BGM.me;
           // Parked bicycle
           if (!ridingBike) {
             ctx.fillStyle = "#8a7f96";
@@ -8435,7 +8435,18 @@ const BGM_WALK = {
             // Bicycle under the character: wheels turn while moving, handlebar on the facing side
             const bx = Math.round(charX);
             const bd = charDir >= 0 ? 1 : -1;
-            const turn = (moveHold !== 0 && walkTick % 8 < 4);
+            // 通常モード: 本文の「自転車を降りて押しながら歩くと…」から先は、降りて自転車の横を歩く
+            // 鑑賞モード: スーパーへ向かうときは押して歩き、踏切・時計台へ向かうときは乗る。立ち止まっている間は降りている
+            let bikeMoving, pushingBike;
+            if (BGM.on) {
+              bikeMoving = !!(bgmWalkState && bgmWalkState.walking);
+              pushingBike = !bikeMoving || (bgmWalkState.spotIdx % 2 === 1);
+            } else {
+              const pushLine = WORLDS[worldIdx].story.findIndex(l => l.t.indexOf("自転車を降りて") >= 0);
+              bikeMoving = moveHold !== 0;
+              pushingBike = pushLine >= 0 && storyStep >= pushLine;
+            }
+            const turn = (bikeMoving && walkTick % 8 < 4);
             ctx.fillStyle = "#8a7f96";
             ctx.fillRect(bx - 12, 123, 8, 8); ctx.fillRect(bx + 4, 123, 8, 8);
             ctx.fillStyle = "#141220";
@@ -8447,9 +8458,6 @@ const BGM_WALK = {
             ctx.fillRect(bx - 8, 124, 16, 2);
             ctx.fillRect(bx + bd * 8 - 1, 117, 2, 8);
             ctx.fillRect(bx + bd * 6 - 1, 116, 4, 2);
-            // 本文の「自転車を降りて押しながら歩くと…」から先は、降りて自転車の横を歩く
-            const pushLine = WORLDS[worldIdx].story.findIndex(l => l.t.indexOf("自転車を降りて") >= 0);
-            const pushingBike = pushLine >= 0 && storyStep >= pushLine;
             drawCharacter(bx, pushingBike ? 124 : 119);
           } else {
             drawCharacter(Math.round(charX), 124);
