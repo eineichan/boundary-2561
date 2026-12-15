@@ -6105,6 +6105,14 @@ const BGM_WALK = {
           }
         }, 38);
       }
+      // 文字送り中なら、その行を最後まで一気に表示して true を返す（次の行には進まない）
+      function finishTyping() {
+        if (!typeTimer) return false;
+        clearInterval(typeTimer);
+        typeTimer = null;
+        dialogText.textContent = currentDialogFullText;
+        return true;
+      }
       let autoTimer = null;
       let fontIdx = 2; // 0:sm, 1:md, 2:lg（デフォルトは大）
       const FONT_CLASSES = ["size-sm", "size-md", "size-lg"];
@@ -6127,7 +6135,7 @@ const BGM_WALK = {
       const AUTO_SPEEDS = [
         { label: "ゆっくり", mul: 1.7 },
         { label: "ふつう", mul: 1.0 },
-        { label: "はやい", mul: 0.6 },
+        { label: "はやい", mul: 0.45 },
       ];
       const AUTO_SPEED_KEY = "yorufuke_pocket_auto_speed_v1";
       let autoSpeedIdx = 1;
@@ -6222,6 +6230,7 @@ const BGM_WALK = {
         endingShown = false;
         if (!keepStep) {
           storyStep = -1;
+          finishTyping();
           dialogBox.classList.remove("visible");
           const minX = getMinCharX();
           const ds = (WORLDS[worldIdx].detours || (WORLDS[worldIdx].detour ? [WORLDS[worldIdx].detour] : [])).slice();
@@ -6409,6 +6418,7 @@ const BGM_WALK = {
         transKind = kind;
         transTick = 0;
         transTargetIdx = targetIdx;
+        finishTyping();
         dialogBox.classList.remove("visible");
         if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; }
       }
@@ -6560,7 +6570,10 @@ const BGM_WALK = {
       });
 
       document.getElementById("btnA").addEventListener("click", () => {
-        powerOn();
+        // 電源が入っていないときは電源を入れるだけ（1行目を飛ばさない）
+        if (!powered) { powerOn(); return; }
+        // 文字送り中なら、まずその行を最後まで表示する
+        if (finishTyping()) return;
         advanceStory();
       });
 
@@ -6726,6 +6739,7 @@ const BGM_WALK = {
       function pauseDialogForWalk() {
         if (storyStep >= 0 && dialogBox.classList.contains("visible") && !detourActive && !endingShown) {
           storyPaused = true;
+          finishTyping();
           dialogBox.classList.remove("visible");
           if (autoTimer) clearTimeout(autoTimer);
         }
