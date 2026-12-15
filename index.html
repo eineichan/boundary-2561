@@ -8385,13 +8385,17 @@ const BGM_WALK = {
           ctx.fillStyle = "#201c33"; ctx.fillRect(156, 48, 28, 80);
           ctx.fillStyle = "#2d2745"; ctx.fillRect(154, 46, 32, 4);
           ctx.fillStyle = "#f4e7cf"; ctx.fillRect(164, 56, 12, 12);
+          // 通常モードでは主人公が自転車に乗る。鑑賞モードでは時計台の下に停めたまま
+          const ridingBike = !BGM.on;
           // Parked bicycle
-          ctx.fillStyle = "#8a7f96";
-          ctx.fillRect(157, 117, 8, 8); ctx.fillRect(173, 117, 8, 8);
-          ctx.fillStyle = "#141220";
-          ctx.fillRect(159, 119, 4, 4); ctx.fillRect(175, 119, 4, 4);
-          ctx.fillStyle = "#a296b0";
-          ctx.fillRect(161, 113, 14, 2); ctx.fillRect(165, 113, 2, 7); ctx.fillRect(173, 110, 2, 7);
+          if (!ridingBike) {
+            ctx.fillStyle = "#8a7f96";
+            ctx.fillRect(157, 117, 8, 8); ctx.fillRect(173, 117, 8, 8);
+            ctx.fillStyle = "#141220";
+            ctx.fillRect(159, 119, 4, 4); ctx.fillRect(175, 119, 4, 4);
+            ctx.fillStyle = "#a296b0";
+            ctx.fillRect(161, 113, 14, 2); ctx.fillRect(165, 113, 2, 7); ctx.fillRect(173, 110, 2, 7);
+          }
 
           // Railroad Crossing at x=62 (post, X-sign, blinking red lights, lowered barrier bar)
           // Striped post
@@ -8419,15 +8423,34 @@ const BGM_WALK = {
           } else {
             ctx.fillStyle = "#472129"; ctx.fillRect(66, 72, 5, 5);
           }
-          // Lowered crossing gate: blocks the ROAD (runs toward the viewer, parallel to the track), waist height
+          drawFox(140, 119, false);
+          if (ridingBike) {
+            // Bicycle under the character: wheels turn while moving, handlebar on the facing side
+            const bx = Math.round(charX);
+            const bd = charDir >= 0 ? 1 : -1;
+            const turn = (moveHold !== 0 && walkTick % 8 < 4);
+            ctx.fillStyle = "#8a7f96";
+            ctx.fillRect(bx - 12, 123, 8, 8); ctx.fillRect(bx + 4, 123, 8, 8);
+            ctx.fillStyle = "#141220";
+            ctx.fillRect(bx - 10, 125, 4, 4); ctx.fillRect(bx + 6, 125, 4, 4);
+            ctx.fillStyle = "#8a7f96";
+            if (turn) { ctx.fillRect(bx - 10, 126, 4, 1); ctx.fillRect(bx + 6, 126, 4, 1); }
+            else { ctx.fillRect(bx - 9, 125, 1, 4); ctx.fillRect(bx + 7, 125, 1, 4); }
+            ctx.fillStyle = "#a296b0";
+            ctx.fillRect(bx - 8, 124, 16, 2);
+            ctx.fillRect(bx + bd * 8 - 1, 117, 2, 8);
+            ctx.fillRect(bx + bd * 6 - 1, 116, 4, 2);
+            drawCharacter(bx, 119);
+          } else {
+            drawCharacter(Math.round(charX), 124);
+          }
+          // Lowered crossing gate: blocks the ROAD (runs toward the viewer, parallel to the track), waist height.
+          // Drawn after the character so the bicycle stops behind the bar.
           ctx.fillStyle = "#2a2538"; ctx.fillRect(60, 110, 7, 8);
           for (let i = 0; i < 6; i++) {
             ctx.fillStyle = (i % 2 === 0) ? "#e6c84e" : "#1f1b28";
             ctx.fillRect(64 + i, 114 + i * 5, 3, 5);
           }
-
-          drawFox(140, 119, false);
-          drawCharacter(Math.round(charX), 124);
         } else if (scene === 9) {
           // CH.11 Planetarium: reclining seats (74), center projector (124), pamphlet stand (168)
           ctx.fillStyle = "#060814"; ctx.fillRect(0, 0, 240, 220);
