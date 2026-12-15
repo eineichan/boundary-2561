@@ -508,6 +508,7 @@
       <div class="bgm-meta">
         <div style="display:flex; gap:5px; align-items:center;">
           <button class="chip-mini" id="btnAuto" type="button" aria-label="自動送り切替">▶ オート</button>
+          <button class="chip-mini" id="btnAutoSpeed" type="button" aria-label="オートの速さ切替">速さ: ふつう</button>
           <button class="chip-mini" id="btnFontSize" type="button" aria-label="文字サイズ切替">文字: 中</button>
           <button class="chip-mini active" id="btnSfx" type="button" aria-label="文字送り効果音切替">🔊 文字音</button>
         </div>
@@ -6122,6 +6123,19 @@ const BGM_WALK = {
       const TIMERS = [0, 15 * 60, 30 * 60, 60 * 60];
 
       let currentDialogFullText = "";
+      // オートの速さ: 待ち時間に掛ける倍率（ゆっくり＝眠る前向け）
+      const AUTO_SPEEDS = [
+        { label: "ゆっくり", mul: 1.7 },
+        { label: "ふつう", mul: 1.0 },
+        { label: "はやい", mul: 0.6 },
+      ];
+      const AUTO_SPEED_KEY = "yorufuke_pocket_auto_speed_v1";
+      let autoSpeedIdx = 1;
+      try {
+        const v = parseInt(localStorage.getItem(AUTO_SPEED_KEY), 10);
+        if (v >= 0 && v < AUTO_SPEEDS.length) autoSpeedIdx = v;
+      } catch (e) {}
+
       function scheduleAuto(fullText) {
         if (autoTimer) clearTimeout(autoTimer);
         if (!autoPlayMode || !powered) return;
@@ -6129,9 +6143,10 @@ const BGM_WALK = {
           const curTxt = (typeof fullText === "string"
             ? fullText
             : (currentDialogFullText || dialogText.textContent || "")).trim();
-          const waitMs = (curTxt === "…………。")
+          const baseMs = (curTxt === "…………。")
             ? 12000
             : Math.max(3800, Math.min(13000, 3000 + curTxt.length * 130));
+          const waitMs = Math.round(baseMs * AUTO_SPEEDS[autoSpeedIdx].mul);
           autoTimer = setTimeout(() => {
             if (autoPlayMode && powered && dialogBox.classList.contains("visible") && !endingShown) {
               advanceStory();
@@ -6622,6 +6637,14 @@ const BGM_WALK = {
       document.getElementById("btnCloseChapters").addEventListener("click", () => chapterModal.classList.remove("open"));
 
       const btnAuto = document.getElementById("btnAuto");
+      const btnAutoSpeed = document.getElementById("btnAutoSpeed");
+      btnAutoSpeed.textContent = "速さ: " + AUTO_SPEEDS[autoSpeedIdx].label;
+      btnAutoSpeed.addEventListener("click", () => {
+        autoSpeedIdx = (autoSpeedIdx + 1) % AUTO_SPEEDS.length;
+        btnAutoSpeed.textContent = "速さ: " + AUTO_SPEEDS[autoSpeedIdx].label;
+        try { localStorage.setItem(AUTO_SPEED_KEY, String(autoSpeedIdx)); } catch (e) {}
+        if (autoPlayMode) scheduleAuto(currentDialogFullText);
+      });
       btnAuto.addEventListener("click", () => {
         powerOn();
         autoPausedByBgm = false;
