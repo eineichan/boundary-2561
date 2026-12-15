@@ -7352,11 +7352,19 @@ const BGM_WALK = {
       // Keep shared AudioContext awake on any tap/pointer interaction
       document.addEventListener("pointerdown", () => { if (powered && textSfxOn) getSharedCtx(); }, { passive: true });
 
+      const FONT_KEY = "yorufuke_pocket_font_v1";
       const btnFontSize = document.getElementById("btnFontSize");
+      try {
+        const v = parseInt(localStorage.getItem(FONT_KEY), 10);
+        if (v >= 0 && v < FONT_CLASSES.length) fontIdx = v;
+      } catch (e) {}
+      dialogText.className = FONT_CLASSES[fontIdx];
+      btnFontSize.textContent = FONT_LABELS[fontIdx];
       btnFontSize.addEventListener("click", () => {
         fontIdx = (fontIdx + 1) % FONT_CLASSES.length;
         dialogText.className = FONT_CLASSES[fontIdx];
         btnFontSize.textContent = FONT_LABELS[fontIdx];
+        try { localStorage.setItem(FONT_KEY, String(fontIdx)); } catch (e) {}
       });
 
       document.addEventListener("keydown", (e) => {
