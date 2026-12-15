@@ -136,7 +136,7 @@
       left: 6px;
       right: 6px;
       bottom: 5px;
-      max-height: 37%;
+      max-height: 46%;
       background: rgba(8, 7, 15, 0.92);
       border: 2px solid rgba(236, 228, 216, 0.74);
       border-radius: 6px;
@@ -161,6 +161,7 @@
       max-height: 4.6em;
       overflow-y: auto;
     }
+    #dialogText.size-lg { max-height: 5.7em; }
 
     .dialog-hint {
       margin-top: 3px;
@@ -235,6 +236,11 @@
       color: var(--ink-dim);
       display: flex;
       justify-content: space-between;
+    }
+    .bgm-meta .chip-mini {
+      white-space: nowrap;
+      padding: 6px 8px;
+      letter-spacing: 0.02em;
     }
 
     .controls-area {
@@ -508,8 +514,8 @@
       <div class="bgm-meta">
         <div style="display:flex; gap:5px; align-items:center;">
           <button class="chip-mini" id="btnAuto" type="button" aria-label="自動送り切替">▶ オート</button>
-          <button class="chip-mini" id="btnAutoSpeed" type="button" aria-label="オートの速さ切替">速さ: ふつう</button>
-          <button class="chip-mini" id="btnFontSize" type="button" aria-label="文字サイズ切替">文字: 大</button>
+          <button class="chip-mini" id="btnAutoSpeed" type="button" aria-label="オートの速さ切替">⏩ ふつう</button>
+          <button class="chip-mini" id="btnFontSize" type="button" aria-label="文字サイズ切替">文字 大</button>
           <button class="chip-mini active" id="btnSfx" type="button" aria-label="文字送り効果音切替">🔊 文字音</button>
         </div>
         <span id="timerLabel">∞</span>
@@ -6098,6 +6104,7 @@ const BGM_WALK = {
         typeTimer = setInterval(() => {
           idx += 2;
           dialogText.textContent = fullText.slice(0, idx);
+          dialogText.scrollTop = dialogText.scrollHeight;
           if (idx % 4 === 2) play8bitBlip(idx % 8 === 2 ? 1320 : 1480, 0.02, 0.19);
           if (idx >= fullText.length) {
             clearInterval(typeTimer);
@@ -6108,7 +6115,7 @@ const BGM_WALK = {
       let autoTimer = null;
       let fontIdx = 2; // 0:sm, 1:md, 2:lg（デフォルトは大）
       const FONT_CLASSES = ["size-sm", "size-md", "size-lg"];
-      const FONT_LABELS = ["文字: 小", "文字: 中", "文字: 大"];
+      const FONT_LABELS = ["文字 小", "文字 中", "文字 大"];
       let charX = 96;
       let charDir = 1;
       let foxX = 74;
@@ -6638,10 +6645,10 @@ const BGM_WALK = {
 
       const btnAuto = document.getElementById("btnAuto");
       const btnAutoSpeed = document.getElementById("btnAutoSpeed");
-      btnAutoSpeed.textContent = "速さ: " + AUTO_SPEEDS[autoSpeedIdx].label;
+      btnAutoSpeed.textContent = "⏩ " + AUTO_SPEEDS[autoSpeedIdx].label;
       btnAutoSpeed.addEventListener("click", () => {
         autoSpeedIdx = (autoSpeedIdx + 1) % AUTO_SPEEDS.length;
-        btnAutoSpeed.textContent = "速さ: " + AUTO_SPEEDS[autoSpeedIdx].label;
+        btnAutoSpeed.textContent = "⏩ " + AUTO_SPEEDS[autoSpeedIdx].label;
         try { localStorage.setItem(AUTO_SPEED_KEY, String(autoSpeedIdx)); } catch (e) {}
         if (autoPlayMode) scheduleAuto(currentDialogFullText);
       });
