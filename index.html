@@ -467,7 +467,7 @@
 
         <div class="dialog-box" id="dialogBox">
           <div class="dialog-speaker" id="dialogSpeaker">白い狐</div>
-          <div id="dialogText" class="size-md"></div>
+          <div id="dialogText" class="size-lg"></div>
           <div class="dialog-hint" id="dialogHint">Aボタンで次へ</div>
           <div id="endingChoices" style="display:none; gap:8px; justify-content:flex-end; margin-top:6px;">
             <button id="btnEndingNo" type="button" style="background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.28); color:#d8d0e8; padding:5px 12px; border-radius:6px; font-size:11px; cursor:pointer;">いいえ</button>
@@ -509,7 +509,7 @@
         <div style="display:flex; gap:5px; align-items:center;">
           <button class="chip-mini" id="btnAuto" type="button" aria-label="自動送り切替">▶ オート</button>
           <button class="chip-mini" id="btnAutoSpeed" type="button" aria-label="オートの速さ切替">速さ: ふつう</button>
-          <button class="chip-mini" id="btnFontSize" type="button" aria-label="文字サイズ切替">文字: 中</button>
+          <button class="chip-mini" id="btnFontSize" type="button" aria-label="文字サイズ切替">文字: 大</button>
           <button class="chip-mini active" id="btnSfx" type="button" aria-label="文字送り効果音切替">🔊 文字音</button>
         </div>
         <span id="timerLabel">∞</span>
@@ -6106,7 +6106,7 @@ const BGM_WALK = {
         }, 38);
       }
       let autoTimer = null;
-      let fontIdx = 1; // 0:sm, 1:md, 2:lg
+      let fontIdx = 2; // 0:sm, 1:md, 2:lg（デフォルトは大）
       const FONT_CLASSES = ["size-sm", "size-md", "size-lg"];
       const FONT_LABELS = ["文字: 小", "文字: 中", "文字: 大"];
       let charX = 96;
