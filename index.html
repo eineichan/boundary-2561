@@ -8700,21 +8700,21 @@ const BGM_WALK = {
           // Waterway fence & shimmer at x=168
           ctx.fillStyle = "#3a4559"; ctx.fillRect(156, 110, 28, 2);
           ctx.fillStyle = "#14111d"; ctx.fillRect(0, 128, 240, 92);
-          // 道の手前を流れる用水路を少し見下ろす。コンクリートの蓋が続き、x=154〜188 だけ開いていて水面が見える
-          ctx.fillStyle = "#2b2738"; ctx.fillRect(0, 132, 240, 6);
-          ctx.fillStyle = "#3d384c"; ctx.fillRect(0, 132, 240, 1);
+          // 道の手前を流れる用水路を少し見下ろす。穴ではなく、道に沿ってずっと続く開いた水路
+          ctx.fillStyle = "#4b4560"; ctx.fillRect(0, 132, 240, 1);   // 道側のふち
+          ctx.fillStyle = "#224d6e"; ctx.fillRect(0, 133, 240, 5);   // 水面
+          ctx.fillStyle = "#183a56"; ctx.fillRect(0, 133, 240, 1);   // ふちの影
+          // 夕焼けの映りこみが、ゆっくり下流へ流れていく
+          for (let i = 0; i < 7; i++) {
+            ctx.fillStyle = (i % 2 === 0) ? "#d47957" : "#e9a06f";
+            const rx = ((i * 37 + Math.floor(tick / 6)) % 260) - 10;
+            ctx.fillRect(rx, 135 + (i % 3), (i % 2 === 0) ? 5 : 3, 1);
+          }
+          // 自販機の前だけ、網目の蓋（グレーチング）が小さな橋のようにかかっている
+          ctx.fillStyle = "#2b2738"; ctx.fillRect(112, 132, 26, 6);
+          ctx.fillStyle = "#3d384c"; ctx.fillRect(112, 132, 26, 1);
           ctx.fillStyle = "#1b1825";
-          for (let lx = 10; lx < 240; lx += 16) ctx.fillRect(lx, 133, 1, 5);
-          // 開いた所の手前どなりは網目の蓋（グレーチング）
-          for (let gx = 139; gx < 153; gx += 2) ctx.fillRect(gx, 133, 1, 5);
-          // 水面：ふちの影、夕焼けの映りこみがゆっくり流れる
-          ctx.fillStyle = "#4b4560"; ctx.fillRect(153, 132, 36, 1);
-          ctx.fillStyle = "#224d6e"; ctx.fillRect(154, 133, 34, 5);
-          ctx.fillStyle = "#183a56"; ctx.fillRect(154, 133, 34, 1);
-          ctx.fillStyle = "#d47957";
-          ctx.fillRect(156 + Math.floor(tick / 6) % 26, 135, 5, 1);
-          ctx.fillStyle = "#e9a06f";
-          ctx.fillRect(158 + Math.floor(tick / 9 + 11) % 24, 137, 3, 1);
+          for (let gx = 114; gx < 137; gx += 2) ctx.fillRect(gx, 133, 1, 5);
           // Guardrail at x=72
           ctx.fillStyle = "#dcd3c6"; ctx.fillRect(48, 114, 56, 4);
           [56, 72, 92].forEach(gx => ctx.fillRect(gx, 114, 2, 14));
