@@ -4910,23 +4910,6 @@ const BGM_WALK = {
         return { foxPose: "lookUp", foxDir: cx < foxX ? -1 : 1 };
       } },
       { spot: 2, draw(ctx, t, meX, foxX) {
-        // のぞき込むと、草の陰からメダカみたいな影が一匹だけ、ひゅっと顔を出してまた隠れる（2回）
-        let fx = null;
-        [[12.5, 3.2], [19, 2.4]].forEach(([t0, stay], n) => {
-          const k = t - t0;
-          if (k < 0 || k > stay + 0.6) return;
-          const out = Math.min(1, k / 0.25), back = Math.max(0, (k - stay) / 0.3);
-          const home = n === 0 ? 198 : 146, reach = n === 0 ? -12 : 9;   // 草（x=198〜206 / 142〜146）の陰から
-          fx = Math.round(home + reach * (out - back));
-          if (back >= 1) { fx = null; return; }
-          ctx.fillStyle = "#0b1c2c";
-          ctx.fillRect(fx, 137, 2, 1);
-          ctx.fillRect(reach < 0 ? fx + 2 : fx - 1, 137, 1, 1);
-        });
-        if (fx == null) return { meDir: 1 };
-        return { meDir: fx < meX ? -1 : 1, foxDir: fx < foxX ? -1 : 1, foxDy: (t > 12.5 && t < 12.8) ? -1 : 0 };
-      } },
-      { spot: 2, draw(ctx, t, meX, foxX) {
         // 道端の猫じゃらしが風に揺れて、狐がぴょんとじゃれる
         const fade = Math.min(1, (t - 10) / 1.2, (25 - t) / 1.2);
         const sway = Math.sin(t * 2.2) * 2;
