@@ -4772,7 +4772,7 @@ let ch2FoxtailUntil = -1;
 // CH.02 本編：読んでいる行（または寄り道）に合わせて、背景で同じ出来事を起こす
 const CH2_LINE_EVENTS = [
   ["猫じゃらし", "foxtail"], ["夕ご飯", "dinner"], ["自動販売機の白い灯り", "moth"], ["どのボタンを押そうか", "drink"],
-  ["ガードレールに寄りかかる", "tap"], ["小石を並べて", "pebbles"], ["一羽のカラス", "crow"], ["カーブミラー", "mirror"],
+  ["ガードレールに寄りかかる", "tap"], ["小石を並べて", "pebbles"], ["一羽のカラス", "crow"],
 ];
 const CH2_DETOUR_EVENTS = { 72: "tap", 124: "drink" };
 const ch2Story = { trig: null, key: null, tick: 0 };
@@ -4904,17 +4904,6 @@ const BGM_WALK = {
           ctx.fillStyle = `rgba(233, 255, 240, ${fade.toFixed(2)})`; ctx.fillRect(canX, canY, 3, 1);
         }
         return { foxPose: "lookUp", foxDir: 124 < foxX ? -1 : 1, foxDy: (t >= 18.2 && t < 18.5) ? -2 : 0 };
-      } },
-      { spot: 1, key: "mirror", draw(ctx, t, meX, foxX) {
-        // カーブミラーをのぞくと、丸い鏡の中に少しだけ幼い頃の自分が映った気がする
-        const a = Math.min(1, (t - 10) / 1.5, (25 - t) / 1.5);
-        ctx.fillStyle = `rgba(235, 227, 216, ${(a * 0.9).toFixed(2)})`;
-        ctx.fillRect(100, 97, 3, 2); ctx.fillRect(100, 96, 1, 1); ctx.fillRect(102, 96, 1, 1);
-        ctx.fillStyle = `rgba(138, 47, 67, ${(a * 0.9).toFixed(2)})`;
-        ctx.fillRect(100, 99, 3, 1);
-        const g = (t * 0.8) % 3;
-        if (g < 1) { ctx.fillStyle = "rgba(255, 255, 255, 0.85)"; ctx.fillRect(99 + Math.round(g * 4), 96, 1, 1); }
-        return { foxPose: "lookUp", foxDir: 101 < foxX ? -1 : 1 };
       } },
       { spot: 2, key: "dinner", draw(ctx, t, meX, foxX) {
         // どこかの家から夕ご飯の匂い。屋根の上に、湯気がほそく立ちのぼる
@@ -8803,11 +8792,6 @@ const BGM_WALK = {
           ctx.fillStyle = "#a9a56e";
           ctx.fillRect(86 + (ftSway > 0 ? 1 : 0), 122, 1, 2); ctx.fillRect(86 + ftSway, 121, 1, 1);
           ctx.fillRect(89 + (ftSway < 0 ? -1 : 0), 123, 1, 2);
-          // カーブミラー（ガードレールの端、門柱の手前）
-          ctx.fillStyle = "#c8763f"; ctx.fillRect(101, 102, 1, 26);
-          ctx.fillStyle = "#d9853f"; ctx.fillRect(99, 95, 5, 7); ctx.fillRect(98, 96, 7, 5);
-          ctx.fillStyle = "#9fc3d6"; ctx.fillRect(99, 96, 5, 5);
-          ctx.fillStyle = "#7fa6bd"; ctx.fillRect(99, 99, 5, 2);
           // 街灯を3本立てる（x=30, 146, 206）。灯る瞬間に一度だけ瞬く。
           // 鑑賞モード：始まって6秒後から2.5秒おきに、左から「ぽつっ、ぽつっ、ぽつっ」と灯る。
           // 本編：はじめは左の1本だけ。町の夕方が進む（townLv）たびに、次の1本が灯る
