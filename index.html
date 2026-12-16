@@ -4772,8 +4772,22 @@ let ch2FoxtailUntil = -1;
 // CH.02 本編：読んでいる行（または寄り道）に合わせて、背景で同じ出来事を起こす
 const CH2_LINE_EVENTS = [
   ["猫じゃらし", "foxtail"], ["夕ご飯", "dinner"], ["自動販売機の白い灯り", "moth"], ["どのボタンを押そうか", "drink"],
-  ["ガードレールに寄りかかる", "tap"], ["小石を並べて", "pebbles"], ["一羽のカラス", "crow"],
+  ["ガードレールに寄りかかる", "tap"], ["小石を並べて", "pebbles"], ["一羽のカラス", "crow"], ["カーブミラー", "mirror"],
 ];
+// 本編だけの出来事（鑑賞モードの画面には映らない場所なので、鑑賞モードの出来事には入れない）
+const CH2_STORY_ONLY = {
+  mirror: { spot: 0, draw(ctx, t) {
+    // 道の右端のカーブミラーをのぞくと、丸い鏡の中に少しだけ幼い頃の自分が映った気がする
+    const a = Math.min(1, (t - 10) / 1.5, (25 - t) / 1.5);
+    ctx.fillStyle = `rgba(235, 227, 216, ${(a * 0.9).toFixed(2)})`;
+    ctx.fillRect(229, 97, 3, 2); ctx.fillRect(229, 96, 1, 1); ctx.fillRect(231, 96, 1, 1);
+    ctx.fillStyle = `rgba(138, 47, 67, ${(a * 0.9).toFixed(2)})`;
+    ctx.fillRect(229, 99, 3, 1);
+    const g = (t * 0.8) % 3;
+    if (g < 1) { ctx.fillStyle = "rgba(255, 255, 255, 0.85)"; ctx.fillRect(228 + Math.round(g * 4), 96, 1, 1); }
+    return {};
+  } },
+};
 const CH2_DETOUR_EVENTS = { 72: "tap", 124: "drink" };
 const ch2Story = { trig: null, key: null, tick: 0 };
 const ch2Lamp = { n: -1, tick: -9999 };
@@ -8792,6 +8806,11 @@ const BGM_WALK = {
           ctx.fillStyle = "#a9a56e";
           ctx.fillRect(86 + (ftSway > 0 ? 1 : 0), 122, 1, 2); ctx.fillRect(86 + ftSway, 121, 1, 1);
           ctx.fillRect(89 + (ftSway < 0 ? -1 : 0), 123, 1, 2);
+          // カーブミラー（道の右の端っこ。鑑賞モードの画面の外）
+          ctx.fillStyle = "#c8763f"; ctx.fillRect(230, 102, 1, 26);
+          ctx.fillStyle = "#d9853f"; ctx.fillRect(228, 95, 5, 7); ctx.fillRect(227, 96, 7, 5);
+          ctx.fillStyle = "#9fc3d6"; ctx.fillRect(228, 96, 5, 5);
+          ctx.fillStyle = "#7fa6bd"; ctx.fillRect(228, 99, 5, 2);
           // 街灯を3本立てる（x=30, 146, 206）。灯る瞬間に一度だけ瞬く。
           // 鑑賞モード：始まって6秒後から2.5秒おきに、左から「ぽつっ、ぽつっ、ぽつっ」と灯る。
           // 本編：はじめは左の1本だけ。町の夕方が進む（townLv）たびに、次の1本が灯る
@@ -8837,7 +8856,7 @@ const BGM_WALK = {
             }
             if (ch2Story.key) {
               const el = (tick - ch2Story.tick) / 60;
-              const e = BGM_WALK[2].events.find(x => x.key === ch2Story.key);
+              const e = BGM_WALK[2].events.find(x => x.key === ch2Story.key) || CH2_STORY_ONLY[ch2Story.key];
               if (e && el >= 0 && el < 15) e.draw(ctx, 10 + el, BGM_WALK[2].spots[e.spot].x, Math.round(foxX), true);
               else ch2Story.key = null;
             }
