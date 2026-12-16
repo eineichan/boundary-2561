@@ -6462,15 +6462,7 @@ const BGM_WALK = {
           }
         },
         2: (ctx, st) => {
-          const lamps = [[56, 62], [116, 60], [172, 62]];
-          lamps.forEach(([lx, ly], i) => {
-            if (st.stage >= i + 1) {
-              ctx.fillStyle = "rgba(255, 220, 140, 0.22)";
-              ctx.fillRect(lx - 8, ly - 2, 16, 14);
-              ctx.fillStyle = "rgba(255, 236, 170, 0.65)";
-              ctx.fillRect(lx - 2, ly, 4, 2);
-            }
-          });
+          // 街灯は背景（scene 10）に立っていて、そちらで時間とともに1本ずつ灯る
         },
         3: (ctx, st) => {
           const a = [0, 0.08, 0.16, 0.24, 0.32][st.stage];
@@ -8765,6 +8757,28 @@ const BGM_WALK = {
           ctx.fillStyle = "#a9a56e";
           ctx.fillRect(86 + (ftSway > 0 ? 1 : 0), 122, 1, 2); ctx.fillRect(86 + ftSway, 121, 1, 1);
           ctx.fillRect(89 + (ftSway < 0 ? -1 : 0), 123, 1, 2);
+          // 街灯を3本立てる（x=30, 146, 206）。通常モードは灯ったまま、鑑賞モードは時間とともに左から1本ずつ灯る
+          [30, 146, 206].forEach((lx, i) => {
+            const lit = !BGM.on || BGM.stage() >= i + 1;
+            ctx.fillStyle = "#2c2638";
+            ctx.fillRect(lx, 86, 2, 42);                    // 柱
+            ctx.fillRect(lx, 85, 7, 1); ctx.fillRect(lx + 1, 84, 5, 1);   // 腕
+            ctx.fillRect(lx + 3, 86, 5, 2);                 // 笠
+            ctx.fillStyle = lit ? "#ffe9b0" : "#5a5064";
+            ctx.fillRect(lx + 4, 88, 3, 1);                 // 灯り
+            if (lit) {
+              const cx = lx + 5.5;
+              // 光は下へ広がる淡い円すい。足元の道に明るいたまりができる
+              for (let k = 0; k < 10; k++) {
+                const w = 5 + k * 3;
+                ctx.fillStyle = `rgba(255, 214, 150, ${(0.085 - k * 0.006).toFixed(3)})`;
+                ctx.fillRect(Math.round(cx - w / 2), 89 + k * 4, w, 4);
+              }
+              ctx.fillStyle = "rgba(255, 214, 150, 0.10)";
+              ctx.fillRect(Math.round(cx - 15), 129, 30, 3);
+              ctx.fillRect(Math.round(cx - 10), 132, 20, 1);
+            }
+          });
           drawFox(150, 119, false);
           drawCharacter(Math.round(charX), 124);
         } else if (scene === 11) {
