@@ -8689,6 +8689,29 @@ const BGM_WALK = {
           // CH.02 Way home from school: guardrail (72), vending machine (124), waterway (168)
           const sky = ["#1e152c", "#4b2844", "#8e404e", "#d47957"];
           sky.forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(0, i * 32, 240, 33); });
+          // 道の奥の家並み（屋根のシルエットと、夕ご飯どきの窓の明かり）
+          [[-6, 38, 86], [34, 40, 78], [78, 28, 90], [104, 46, 82], [152, 34, 88], [184, 32, 79], [214, 30, 90]].forEach(([hx, hw, top], i) => {
+            ctx.fillStyle = "#2a1b33";
+            ctx.fillRect(hx + 4, top, hw - 8, 2); ctx.fillRect(hx + 1, top + 2, hw - 2, 2); ctx.fillRect(hx - 2, top + 4, hw + 4, 3);
+            ctx.fillStyle = "#34233d";
+            ctx.fillRect(hx, top + 7, hw, 110 - top);
+            if (i % 3 !== 2) {
+              ctx.fillStyle = (i % 2 === 0) ? "#f2c879" : "#e8b56a";
+              ctx.fillRect(hx + 6 + (i % 2) * 14, top + 11, 5, 4);
+              ctx.fillStyle = "#34233d"; ctx.fillRect(hx + 8 + (i % 2) * 14, top + 11, 1, 4);
+            }
+          });
+          // ブロック塀（上に笠木、ブロックの目地）
+          ctx.fillStyle = "#4a3b4f"; ctx.fillRect(0, 104, 240, 24);
+          ctx.fillStyle = "#62506a"; ctx.fillRect(0, 103, 240, 2);
+          ctx.fillStyle = "#3b2e41";
+          [110, 116, 122].forEach(jy => ctx.fillRect(0, jy, 240, 1));
+          for (let row = 0; row < 4; row++) {
+            for (let jx = (row % 2) * 7; jx < 240; jx += 14) ctx.fillRect(jx, 105 + row * 6, 1, 5);
+          }
+          // 自販機の白い明かりが、塀と道を四角く照らす
+          ctx.fillStyle = "rgba(207, 232, 255, 0.10)"; ctx.fillRect(104, 98, 42, 30);
+          ctx.fillStyle = "rgba(207, 232, 255, 0.10)"; ctx.fillRect(110, 102, 30, 26);
           ctx.fillStyle = "#191524";
           ctx.fillRect(62, 34, 4, 94); ctx.fillRect(172, 42, 4, 86);
           ctx.fillRect(54, 42, 20, 2); ctx.fillRect(166, 48, 16, 2);
@@ -8697,9 +8720,8 @@ const BGM_WALK = {
           ctx.fillStyle = "#2d3b54"; ctx.fillRect(116, 90, 18, 38);
           ctx.fillStyle = "#cfe8ff"; ctx.fillRect(118, 93, 14, 16);
           ctx.fillStyle = "#e87878"; ctx.fillRect(120, 112, 10, 4);
-          // Waterway fence & shimmer at x=168
-          ctx.fillStyle = "#3a4559"; ctx.fillRect(156, 110, 28, 2);
           ctx.fillStyle = "#14111d"; ctx.fillRect(0, 128, 240, 92);
+          ctx.fillStyle = "rgba(207, 232, 255, 0.10)"; ctx.fillRect(110, 128, 30, 4);
           // 道の手前を流れる用水路を少し見下ろす。蓋のない、道に沿ってずっと続くコンクリートの水路
           ctx.fillStyle = "#224d6e"; ctx.fillRect(0, 132, 240, 5);   // 水面
           ctx.fillStyle = "#183a56"; ctx.fillRect(0, 132, 240, 1);   // 道側のふちの影
