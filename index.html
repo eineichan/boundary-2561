@@ -4767,6 +4767,15 @@
   }
 ];
 
+// CH.02 の電線の高さ。電柱の腕木（x=64 と x=174）を通り、あいだでたるむ。lower=1 は下の線
+function ch2WireY(x, lower) {
+  const P = [[-46, 36], [64, 42], [174, 48], [284, 54]];
+  let i = 0;
+  while (i < P.length - 2 && x > P[i + 1][0]) i++;
+  const u = (x - P[i][0]) / (P[i + 1][0] - P[i][0]);
+  return Math.round(P[i][1] + (P[i + 1][1] - P[i][1]) * u + 3 * 4 * u * (1 - u)) + (lower ? 6 : 0);
+}
+
 const BGM_WALK = {
   1: {
     spots: [
@@ -4824,7 +4833,7 @@ const BGM_WALK = {
     ],
     foxReact: ["note", "sparkle", "dots"],
     finalSpot: 2, finalPose: "sit", foxFinal: "sit", // 電柱 x=172 の街灯の下
-    view: { y: 30 }, // 電柱の上から道まで
+    view: { y: 35 }, // 電柱の上から、道の手前の用水路のふちまで
     // 曲「放課後のガードレール」と本編・寄り道の文に合わせた出来事。立ち寄るたびに順番に起きる
     events: [
       { spot: 0, draw(ctx, t, meX, foxX) {
@@ -4881,9 +4890,9 @@ const BGM_WALK = {
       { spot: 2, draw(ctx, t, meX, foxX) {
         // カラスが一羽、電線に止まる。電線が五線譜みたいに、音符の粒が順にともる
         let cx, cy, fly = true;
-        if (t < 13) { const k = (t - 10) / 3; cx = 216 - k * 68; cy = 35 + k * 5 - Math.sin(k * Math.PI) * 4; }
-        else if (t < 22.5) { cx = 148; cy = 40; fly = false; }
-        else { const k = (t - 22.5) / 2.5; cx = 148 - k * 90; cy = 40 - k * 9; }
+        if (t < 13) { const k = (t - 10) / 3; cx = 216 - k * 68; cy = 40 + k * (ch2WireY(149, 0) - 43) - Math.sin(k * Math.PI) * 3; }
+        else if (t < 22.5) { cx = 148; cy = ch2WireY(149, 0) - 3; fly = false; }
+        else { const k = (t - 22.5) / 2.5; cx = 148 - k * 90; cy = ch2WireY(149, 0) - 3 - k * 6; }
         cx = Math.round(cx); cy = Math.round(cy);
         ctx.fillStyle = "#120e1a";
         ctx.fillRect(cx, cy, 4, 3); ctx.fillRect(cx - 1, cy + 1, 1, 1);
@@ -4894,7 +4903,7 @@ const BGM_WALK = {
             const k = t - 14 - i * 1.1;
             if (k < 0 || k > 3) continue;
             ctx.fillStyle = `rgba(255, 214, 150, ${(Math.min(1, k * 3, 3 - k) * 0.9).toFixed(2)})`;
-            const nx = 84 + i * 10, ny = (i % 2 === 0) ? 42 : 48;
+            const nx = 84 + i * 10, ny = ch2WireY(nx, i % 2) - 1;
             ctx.fillRect(nx, ny, 2, 2); ctx.fillRect(nx + 2, ny - 3, 1, 4);
           }
         }
@@ -4907,7 +4916,7 @@ const BGM_WALK = {
         for (let i = 0; i < 3; i++) {
           const ph = t * 0.8 + i * 1.37, seg = Math.floor(ph), k = Math.min(1, (ph - seg) * 4);
           const x0 = 156 + rnd(seg * 3 + i) * 28, x1 = 156 + rnd((seg + 1) * 3 + i) * 28;
-          const x = Math.round(x0 + (x1 - x0) * k), y = 133 + (i % 2);
+          const x = Math.round(x0 + (x1 - x0) * k), y = 137 + (i % 2);
           ctx.fillStyle = "#0b1c2c";
           ctx.fillRect(x, y, 2, 1);
           ctx.fillRect(x1 >= x0 ? x - 1 : x + 2, y, 1, 1);
@@ -8689,63 +8698,79 @@ const BGM_WALK = {
           // CH.02 Way home from school: guardrail (72), vending machine (124), waterway (168)
           const sky = ["#1e152c", "#4b2844", "#8e404e", "#d47957"];
           sky.forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(0, i * 32, 240, 33); });
-          // 道の奥の家並み（屋根のシルエットと、夕ご飯どきの窓の明かり）
-          [[-6, 38, 86], [34, 40, 78], [78, 28, 90], [104, 46, 82], [152, 34, 88], [184, 32, 79], [214, 30, 90]].forEach(([hx, hw, top], i) => {
+          // 坂の途中。左（x<108）は塀がなく、ガードレールの向こうに坂の下の町の屋根が見える
+          [[-4, 22, 112], [16, 24, 108], [38, 18, 114], [54, 26, 110], [78, 18, 113], [92, 18, 109]].forEach(([hx, hw, top], i) => {
+            ctx.fillStyle = "#3d2440";
+            ctx.fillRect(hx + 2, top, hw - 4, 2); ctx.fillRect(hx, top + 2, hw, 128 - top);
+            if (i % 2 === 0) { ctx.fillStyle = "#f2c879"; ctx.fillRect(hx + 6, top + 6, 2, 2); }
+          });
+          // 右（x>=108）は道の奥の家並み。家どうしを重ねて、すき間から空の縦線が見えないようにする
+          [[108, 44, 82], [148, 40, 88], [184, 36, 79], [216, 30, 90]].forEach(([hx, hw, top], i) => {
             ctx.fillStyle = "#2a1b33";
             ctx.fillRect(hx + 4, top, hw - 8, 2); ctx.fillRect(hx + 1, top + 2, hw - 2, 2); ctx.fillRect(hx - 2, top + 4, hw + 4, 3);
             ctx.fillStyle = "#34233d";
             ctx.fillRect(hx, top + 7, hw, 110 - top);
-            if (i % 3 !== 2) {
+            if (i !== 0) {
               ctx.fillStyle = (i % 2 === 0) ? "#f2c879" : "#e8b56a";
-              ctx.fillRect(hx + 6 + (i % 2) * 14, top + 11, 5, 4);
-              ctx.fillStyle = "#34233d"; ctx.fillRect(hx + 8 + (i % 2) * 14, top + 11, 1, 4);
+              ctx.fillRect(hx + 8 + (i % 2) * 12, top + 9, 5, 4);
+              ctx.fillStyle = "#34233d"; ctx.fillRect(hx + 10 + (i % 2) * 12, top + 9, 1, 4);
             }
           });
-          // ブロック塀（上に笠木、ブロックの目地）
-          ctx.fillStyle = "#4a3b4f"; ctx.fillRect(0, 104, 240, 24);
-          ctx.fillStyle = "#62506a"; ctx.fillRect(0, 103, 240, 2);
+          // ブロック塀（x=108 から右。上に笠木、ブロックの目地、左端に門柱）
+          ctx.fillStyle = "#4a3b4f"; ctx.fillRect(108, 104, 132, 24);
+          ctx.fillStyle = "#62506a"; ctx.fillRect(108, 103, 132, 2);
           ctx.fillStyle = "#3b2e41";
-          [110, 116, 122].forEach(jy => ctx.fillRect(0, jy, 240, 1));
+          [110, 116, 122].forEach(jy => ctx.fillRect(108, jy, 132, 1));
           for (let row = 0; row < 4; row++) {
-            for (let jx = (row % 2) * 7; jx < 240; jx += 14) ctx.fillRect(jx, 105 + row * 6, 1, 5);
+            for (let jx = 112 + (row % 2) * 7; jx < 240; jx += 14) ctx.fillRect(jx, 105 + row * 6, 1, 5);
           }
-          // 自販機の白い明かりが、塀と道を四角く照らす
-          ctx.fillStyle = "rgba(207, 232, 255, 0.10)"; ctx.fillRect(104, 98, 42, 30);
-          ctx.fillStyle = "rgba(207, 232, 255, 0.10)"; ctx.fillRect(110, 102, 30, 26);
+          ctx.fillStyle = "#62506a"; ctx.fillRect(106, 101, 4, 27);
+          ctx.fillStyle = "#3b2e41"; ctx.fillRect(109, 103, 1, 25);
+          // 電柱と電線。電線は腕木から腕木へたるみながらつながり、画面の外の電柱へ続く
           ctx.fillStyle = "#191524";
-          ctx.fillRect(62, 34, 4, 94); ctx.fillRect(172, 42, 4, 86);
-          ctx.fillRect(54, 42, 20, 2); ctx.fillRect(166, 48, 16, 2);
-          ctx.fillStyle = "#292038"; ctx.fillRect(66, 43, 106, 1); ctx.fillRect(66, 49, 106, 1);
+          ctx.fillRect(62, 34, 4, 94); ctx.fillRect(172, 40, 4, 88);
+          ctx.fillRect(54, 41, 20, 2); ctx.fillRect(164, 47, 20, 2);
+          ctx.fillRect(60, 47, 8, 1); ctx.fillRect(170, 53, 8, 1);
+          ctx.fillStyle = "#292038";
+          for (let wx = 0; wx < 240; wx++) {
+            ctx.fillRect(wx, ch2WireY(wx, 0), 1, 1);
+            ctx.fillRect(wx, ch2WireY(wx, 1), 1, 1);
+          }
           // Vending machine at x=124
           ctx.fillStyle = "#2d3b54"; ctx.fillRect(116, 90, 18, 38);
           ctx.fillStyle = "#cfe8ff"; ctx.fillRect(118, 93, 14, 16);
           ctx.fillStyle = "#e87878"; ctx.fillRect(120, 112, 10, 4);
+          // 道（y=128〜135）
           ctx.fillStyle = "#14111d"; ctx.fillRect(0, 128, 240, 92);
-          ctx.fillStyle = "rgba(207, 232, 255, 0.10)"; ctx.fillRect(110, 128, 30, 4);
-          // 道の手前を流れる用水路を少し見下ろす。蓋のない、道に沿ってずっと続くコンクリートの水路
-          ctx.fillStyle = "#224d6e"; ctx.fillRect(0, 132, 240, 3);   // 水面（細い水路）
-          ctx.fillStyle = "#183a56"; ctx.fillRect(0, 132, 240, 1);   // 道側のふちの影
+          // 自販機の白い明かりは、足元の道に台形に落ちる
+          for (let r = 0; r < 6; r++) {
+            ctx.fillStyle = `rgba(207, 232, 255, ${(0.16 - r * 0.022).toFixed(3)})`;
+            ctx.fillRect(116 - r * 2, 128 + r, 18 + r * 4, 1);
+          }
+          // 道の手前を流れる細い用水路を少し見下ろす。蓋のない、道に沿ってずっと続くコンクリートの水路
+          ctx.fillStyle = "#224d6e"; ctx.fillRect(0, 136, 240, 3);
+          ctx.fillStyle = "#183a56"; ctx.fillRect(0, 136, 240, 1);
           // 夕焼けの映りこみが、ゆっくり下流へ流れていく
           for (let i = 0; i < 7; i++) {
             ctx.fillStyle = (i % 2 === 0) ? "#d47957" : "#e9a06f";
             const rx = ((i * 37 + Math.floor(tick / 6)) % 260) - 10;
-            ctx.fillRect(rx, 133 + (i % 2), (i % 2 === 0) ? 5 : 3, 1);
+            ctx.fillRect(rx, 137 + (i % 2), (i % 2 === 0) ? 5 : 3, 1);
           }
           // 手前側のコンクリートのふち（上の面が明るく、ところどころに継ぎ目）
-          ctx.fillStyle = "#8d8796"; ctx.fillRect(0, 135, 240, 1);
-          ctx.fillStyle = "#5c5668"; ctx.fillRect(0, 136, 240, 3);
+          ctx.fillStyle = "#8d8796"; ctx.fillRect(0, 139, 240, 1);
+          ctx.fillStyle = "#5c5668"; ctx.fillRect(0, 140, 240, 3);
           ctx.fillStyle = "#3f3a4a";
-          for (let jx = 18; jx < 240; jx += 34) ctx.fillRect(jx, 135, 1, 4);
+          for (let jx = 18; jx < 240; jx += 34) ctx.fillRect(jx, 139, 1, 4);
           // 道側のふちには、草がところどころ水の上へはみ出している
           ctx.fillStyle = "#3f6b45";
           [30, 34, 58, 96, 100, 104, 142, 146, 198, 202, 206, 228].forEach((gx, i) => {
-            ctx.fillRect(gx, 130 - (i % 2), 1, 3 + (i % 2));
+            ctx.fillRect(gx, 134 - (i % 2), 1, 3 + (i % 2));
           });
           ctx.fillStyle = "#5d8a56";
-          [32, 98, 102, 144, 200, 204].forEach(gx => ctx.fillRect(gx, 130, 1, 2));
-          // Guardrail at x=72
-          ctx.fillStyle = "#dcd3c6"; ctx.fillRect(48, 114, 56, 4);
-          [56, 72, 92].forEach(gx => ctx.fillRect(gx, 114, 2, 14));
+          [32, 98, 102, 144, 200, 204].forEach(gx => ctx.fillRect(gx, 134, 1, 2));
+          // Guardrail at x=72：坂の下へ落ちる側（塀のない区間）を、画面の左端から門柱まで守る
+          ctx.fillStyle = "#dcd3c6"; ctx.fillRect(0, 114, 106, 4);
+          [8, 24, 40, 56, 72, 92].forEach(gx => ctx.fillRect(gx, 114, 2, 14));
           drawFox(150, 119, false);
           drawCharacter(Math.round(charX), 124);
         } else if (scene === 11) {
