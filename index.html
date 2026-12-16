@@ -4767,8 +4767,16 @@
   }
 ];
 
-// CH.02 の猫じゃらしが大きめに揺れる期限（鑑賞モードの出来事が毎フレーム更新する）
+// CH.02 の猫じゃらしが大きめに揺れる期限（出来事が毎フレーム更新する）
 let ch2FoxtailUntil = -1;
+// CH.02 本編：読んでいる行（または寄り道）に合わせて、背景で同じ出来事を起こす
+const CH2_LINE_EVENTS = [
+  ["猫じゃらし", "foxtail"], ["夕ご飯", "dinner"], ["自動販売機の白い灯り", "moth"], ["どのボタンを押そうか", "drink"],
+  ["ガードレールに寄りかかる", "tap"], ["小石を並べて", "pebbles"], ["一羽のカラス", "crow"], ["カーブミラー", "mirror"],
+];
+const CH2_DETOUR_EVENTS = { 72: "tap", 124: "drink" };
+const ch2Story = { trig: null, key: null, tick: 0 };
+const ch2Lamp = { n: -1, tick: -9999 };
 
 // CH.02 の電線の高さ。電柱の腕木（x=64 と x=174）を通り、あいだでたるむ。lower=1 は下の線
 function ch2WireY(x, lower) {
@@ -4839,7 +4847,7 @@ const BGM_WALK = {
     view: { y: 35 }, // 電柱の上から、道の手前の用水路のふちまで
     // 曲「放課後のガードレール」と本編・寄り道の文に合わせた出来事。立ち寄るたびに順番に起きる
     events: [
-      { spot: 0, draw(ctx, t, meX, foxX) {
+      { spot: 0, key: "tap", draw(ctx, t, meX, foxX) {
         // ガードレールを「カン、カン」と一定のリズムで叩く：叩いた支柱が光り、音符が浮かぶ
         const beat = (t - 10) / 0.75, n = Math.floor(beat), k = beat - n;
         const px = [56, 72, 92, 72][n % 4];
@@ -4849,7 +4857,7 @@ const BGM_WALK = {
         ctx.fillRect(px, ny + 3, 2, 2); ctx.fillRect(px + 2, ny - 1, 1, 5); ctx.fillRect(px + 3, ny - 1, 2, 1);
         return { meDir: px < meX ? -1 : 1, foxDir: px < foxX ? -1 : 1, foxDy: (n % 4 === 0 && k < 0.15) ? -1 : 0 };
       } },
-      { spot: 0, draw(ctx, t, meX, foxX) {
+      { spot: 0, key: "pebbles", draw(ctx, t, meX, foxX) {
         // ガードレールの上に小石をひとつずつ並べる（次に来るとなくなっている）
         const fade = Math.min(1, (25 - t) / 1.2);
         const cols = ["92, 84, 108", "126, 116, 140", "70, 64, 84", "108, 98, 124"];
@@ -4862,12 +4870,12 @@ const BGM_WALK = {
         }
         return { meDir: 1, foxDir: (meX + 14) < foxX ? -1 : 1 };
       } },
-      { spot: 0, draw(ctx, t, meX, foxX) {
+      { spot: 0, key: "foxtail", draw(ctx, t, meX, foxX) {
         // ガードレールの足元の猫じゃらし（背景にいつも生えている）が少し大きく揺れて、狐がそっと気にする
         ch2FoxtailUntil = tick + 2;
         return { meDir: 1, foxDir: 87 < foxX ? -1 : 1, foxDy: (t > 14 && t < 14.3) || (t > 19.5 && t < 19.8) ? -1 : 0 };
       } },
-      { spot: 1, draw(ctx, t, meX, foxX) {
+      { spot: 1, key: "moth", draw(ctx, t, meX, foxX) {
         // 小さな虫が自販機の明かりのまわりを回る。明るいガラスの上でも見えるよう暗い影で描く
         const bx = Math.round(125 + Math.cos(t * 3) * 9);
         const by = Math.round(99 + Math.sin(t * 4.2) * 6);
@@ -4877,8 +4885,9 @@ const BGM_WALK = {
         ctx.fillRect(bx, by + 1, 1, 1);
         return { foxPose: "lookUp", foxDir: bx < foxX ? -1 : 1 };
       } },
-      { spot: 1, over: true, draw(ctx, t, meX, foxX) {
-        // どのボタンにするか迷って、結局いつもの味。「ガコン」と落ちてきた缶を手に持つ（主人公の手前に描く）
+      { spot: 1, key: "drink", over: true, draw(ctx, t, meX, foxX, inStory) {
+        // どのボタンにするか迷って、結局いつもの味。「ガコン」と落ちてきた缶を手に持つ（主人公の手前に描く）。
+        // 本編（inStory）では主人公が自販機の前にいるとは限らないので、缶は取り出し口に落ちる
         const fade = Math.min(1, (25 - t) / 1.2);
         const choosing = t < 17.4;
         const sel = choosing ? (Math.floor((t - 10) / (0.5 + (t - 10) * 0.08)) % 2) : 0;
@@ -4890,16 +4899,38 @@ const BGM_WALK = {
         if (t >= 18.2) {
           const k = Math.min(1, (t - 18.2) / 0.3);
           const cy = Math.round(121 - k * 3);
-          ctx.fillStyle = `rgba(127, 208, 138, ${fade.toFixed(2)})`; ctx.fillRect(meX + 5, cy, 3, 4);
-          ctx.fillStyle = `rgba(233, 255, 240, ${fade.toFixed(2)})`; ctx.fillRect(meX + 5, cy, 3, 1);
+          const canX = inStory ? 123 : meX + 5, canY = inStory ? Math.round(109 + k * 3) : cy;
+          ctx.fillStyle = `rgba(127, 208, 138, ${fade.toFixed(2)})`; ctx.fillRect(canX, canY, 3, 4);
+          ctx.fillStyle = `rgba(233, 255, 240, ${fade.toFixed(2)})`; ctx.fillRect(canX, canY, 3, 1);
         }
         return { foxPose: "lookUp", foxDir: 124 < foxX ? -1 : 1, foxDy: (t >= 18.2 && t < 18.5) ? -2 : 0 };
       } },
-      { spot: 2, draw(ctx, t, meX, foxX) {
+      { spot: 1, key: "mirror", draw(ctx, t, meX, foxX) {
+        // カーブミラーをのぞくと、丸い鏡の中に少しだけ幼い頃の自分が映った気がする
+        const a = Math.min(1, (t - 10) / 1.5, (25 - t) / 1.5);
+        ctx.fillStyle = `rgba(235, 227, 216, ${(a * 0.9).toFixed(2)})`;
+        ctx.fillRect(100, 97, 3, 2); ctx.fillRect(100, 96, 1, 1); ctx.fillRect(102, 96, 1, 1);
+        ctx.fillStyle = `rgba(138, 47, 67, ${(a * 0.9).toFixed(2)})`;
+        ctx.fillRect(100, 99, 3, 1);
+        const g = (t * 0.8) % 3;
+        if (g < 1) { ctx.fillStyle = "rgba(255, 255, 255, 0.85)"; ctx.fillRect(99 + Math.round(g * 4), 96, 1, 1); }
+        return { foxPose: "lookUp", foxDir: 101 < foxX ? -1 : 1 };
+      } },
+      { spot: 2, key: "dinner", draw(ctx, t, meX, foxX) {
+        // どこかの家から夕ご飯の匂い。屋根の上に、湯気がほそく立ちのぼる
+        const a = Math.min(1, (t - 10) / 2, (25 - t) / 2);
+        for (let i = 0; i < 5; i++) {
+          const k = ((t * 0.35 + i * 0.2) % 1);
+          ctx.fillStyle = `rgba(240, 230, 222, ${(a * (1 - k) * 0.55).toFixed(2)})`;
+          ctx.fillRect(161 + Math.round(Math.sin(k * 5 + i) * 2), Math.round(86 - k * 14), 1 + (i % 2), 1);
+        }
+        return { foxPose: "lookUp", foxDir: 161 < foxX ? -1 : 1 };
+      } },
+      { spot: 2, key: "quiet", draw(ctx, t, meX, foxX) {
         // 何も起きない回。ただ用水路をのぞき込んで、水の流れを眺めているだけ
         return { meDir: 1, foxDir: 1 };
       } },
-      { spot: 2, draw(ctx, t, meX, foxX) {
+      { spot: 2, key: "crow", draw(ctx, t, meX, foxX) {
         // カラスが一羽、電線に止まる。電線が五線譜みたいに、音符の粒が順にともる
         let cx, cy, fly = true;
         if (t < 13) { const k = (t - 10) / 3; cx = 216 - k * 68; cy = 40 + k * (ch2WireY(149, 0) - 43) - Math.sin(k * Math.PI) * 3; }
@@ -8694,6 +8725,21 @@ const BGM_WALK = {
               ctx.fillStyle = "#34233d"; ctx.fillRect(hx + 10 + (i % 2) * 12, top + 9, 1, 4);
             }
           });
+          // 町の夕方の進み具合（0〜3）。空の色は変えず、明かりが少しずつ増える。
+          // 本編：読み進めた行で決まる（夕ご飯の匂い→1、自販機の灯り→2、坂の下に川が見えてくる→3）。鑑賞モード：時間の段階で決まる
+          let townLv;
+          if (BGM.on) {
+            townLv = Math.min(3, BGM.stage());
+          } else {
+            const st = WORLDS[worldIdx].story;
+            const at = (kw) => { const i = st.findIndex(l => l.t.indexOf(kw) >= 0); return i >= 0 && storyStep >= i; };
+            townLv = at("川面が夕焼け") ? 3 : at("自動販売機の白い灯り") ? 2 : at("夕ご飯") ? 1 : 0;
+          }
+          ctx.fillStyle = "#f2c879";
+          if (townLv >= 1) { ctx.fillRect(154, 97, 5, 4); ctx.fillRect(22, 115, 2, 2); }
+          if (townLv >= 2) { ctx.fillRect(200, 95, 4, 4); ctx.fillRect(46, 119, 2, 2); ctx.fillRect(84, 117, 2, 2); }
+          if (townLv >= 1) { ctx.fillStyle = "#34233d"; ctx.fillRect(156, 97, 1, 4); }
+          if (townLv >= 3) { ctx.fillStyle = "#f2c879"; ctx.fillRect(10, 118, 2, 2); ctx.fillRect(62, 121, 2, 2); ctx.fillRect(98, 115, 2, 2); }
           // ブロック塀（x=108 から右。上に笠木、ブロックの目地、左端に門柱）
           ctx.fillStyle = "#4a3b4f"; ctx.fillRect(108, 104, 132, 24);
           ctx.fillStyle = "#62506a"; ctx.fillRect(108, 103, 132, 2);
@@ -8757,11 +8803,19 @@ const BGM_WALK = {
           ctx.fillStyle = "#a9a56e";
           ctx.fillRect(86 + (ftSway > 0 ? 1 : 0), 122, 1, 2); ctx.fillRect(86 + ftSway, 121, 1, 1);
           ctx.fillRect(89 + (ftSway < 0 ? -1 : 0), 123, 1, 2);
-          // 街灯を3本立てる（x=30, 146, 206）。通常モードは灯ったまま。
-          // 鑑賞モードは始まって6秒後から2.5秒おきに、左から「ぽつっ、ぽつっ、ぽつっ」と灯る（灯る瞬間に一度だけ瞬く）
+          // カーブミラー（ガードレールの端、門柱の手前）
+          ctx.fillStyle = "#c8763f"; ctx.fillRect(101, 102, 1, 26);
+          ctx.fillStyle = "#d9853f"; ctx.fillRect(99, 95, 5, 7); ctx.fillRect(98, 96, 7, 5);
+          ctx.fillStyle = "#9fc3d6"; ctx.fillRect(99, 96, 5, 5);
+          ctx.fillStyle = "#7fa6bd"; ctx.fillRect(99, 99, 5, 2);
+          // 街灯を3本立てる（x=30, 146, 206）。灯る瞬間に一度だけ瞬く。
+          // 鑑賞モード：始まって6秒後から2.5秒おきに、左から「ぽつっ、ぽつっ、ぽつっ」と灯る。
+          // 本編：はじめは左の1本だけ。町の夕方が進む（townLv）たびに、次の1本が灯る
           const lampSec = BGM.on ? BGM.sec() : 1e9;
+          const lampN = Math.min(3, townLv + 1);
+          if (!BGM.on && lampN !== ch2Lamp.n) { if (ch2Lamp.n >= 0 && lampN > ch2Lamp.n) ch2Lamp.tick = tick; ch2Lamp.n = lampN; }
           [30, 146, 206].forEach((lx, i) => {
-            const lampDt = lampSec - (6 + i * 2.5);
+            const lampDt = BGM.on ? lampSec - (6 + i * 2.5) : (i < lampN ? (i === lampN - 1 ? (tick - ch2Lamp.tick) / 60 : 99) : -1);
             const lit = lampDt >= 0 && !(lampDt > 0.15 && lampDt < 0.3);
             ctx.fillStyle = "#2c2638";
             ctx.fillRect(lx, 86, 2, 42);                    // 柱
@@ -8782,6 +8836,28 @@ const BGM_WALK = {
               ctx.fillRect(Math.round(cx - 10), 132, 20, 1);
             }
           });
+          // 本編：読んでいる行や寄り道に合わせて、同じ出来事が背景で起きる（1つにつき15秒）
+          if (!BGM.on) {
+            const st = WORLDS[worldIdx].story;
+            let trig = null, key = null;
+            if (detourActive && activeDetourObj) {
+              trig = "d" + activeDetourObj.x; key = CH2_DETOUR_EVENTS[activeDetourObj.x] || null;
+            } else if (storyStep >= 0 && st[storyStep]) {
+              trig = "s" + storyStep;
+              const hit = CH2_LINE_EVENTS.find(([kw]) => st[storyStep].t.indexOf(kw) >= 0);
+              key = hit ? hit[1] : null;
+            }
+            if (trig !== ch2Story.trig) {
+              ch2Story.trig = trig;
+              if (key) { ch2Story.key = key; ch2Story.tick = tick; }
+            }
+            if (ch2Story.key) {
+              const el = (tick - ch2Story.tick) / 60;
+              const e = BGM_WALK[2].events.find(x => x.key === ch2Story.key);
+              if (e && el >= 0 && el < 15) e.draw(ctx, 10 + el, BGM_WALK[2].spots[e.spot].x, Math.round(foxX), true);
+              else ch2Story.key = null;
+            }
+          }
           drawFox(150, 119, false);
           drawCharacter(Math.round(charX), 124);
         } else if (scene === 11) {
