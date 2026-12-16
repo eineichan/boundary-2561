@@ -4777,7 +4777,7 @@ const CH2_LINE_EVENTS = [
 // 本編だけの出来事（鑑賞モードの画面には映らない場所なので、鑑賞モードの出来事には入れない）
 const CH2_STORY_ONLY = {
   mirror: { spot: 0, draw(ctx, t) {
-    // 右端の曲がり角のカーブミラーをのぞくと、丸い鏡の中に少しだけ幼い頃の自分が映った気がする
+    // 丁字路の正面のカーブミラーをのぞくと、丸い鏡の中に少しだけ幼い頃の自分が映った気がする
     const a = Math.min(1, (t - 10) / 1.5, (25 - t) / 1.5);
     ctx.fillStyle = `rgba(235, 227, 216, ${(a * 0.9).toFixed(2)})`;
     ctx.fillRect(225, 97, 3, 2); ctx.fillRect(225, 96, 1, 1); ctx.fillRect(227, 96, 1, 1);
@@ -8717,7 +8717,7 @@ const BGM_WALK = {
             if (i % 2 === 0) { ctx.fillStyle = "#f2c879"; ctx.fillRect(hx + 6, top + 6, 2, 2); }
           });
           // 右（x>=108）は道の奥の家並み。家どうしを重ねて、すき間から空の縦線が見えないようにする
-          [[108, 44, 82], [148, 40, 88], [184, 38, 79]].forEach(([hx, hw, top], i) => {
+          [[108, 44, 82], [148, 40, 88], [184, 36, 79], [216, 30, 90]].forEach(([hx, hw, top], i) => {
             ctx.fillStyle = "#2a1b33";
             ctx.fillRect(hx + 4, top, hw - 8, 2); ctx.fillRect(hx + 1, top + 2, hw - 2, 2); ctx.fillRect(hx - 2, top + 4, hw + 4, 3);
             ctx.fillStyle = "#34233d";
@@ -8744,20 +8744,13 @@ const BGM_WALK = {
           if (townLv >= 1) { ctx.fillStyle = "#34233d"; ctx.fillRect(156, 97, 1, 4); }
           if (townLv >= 3) { ctx.fillStyle = "#f2c879"; ctx.fillRect(10, 118, 2, 2); ctx.fillRect(62, 121, 2, 2); ctx.fillRect(98, 115, 2, 2); }
           // ブロック塀（x=108 から右。上に笠木、ブロックの目地、左端に門柱）
-          // 右端（x=222〜）は曲がり角。塀が切れて、細い路地が奥へ続いている（カーブミラーはこの角に立つ）
-          ctx.fillStyle = "#3d2440"; ctx.fillRect(228, 106, 12, 2); ctx.fillRect(226, 108, 14, 14);
-          ctx.fillStyle = "#f2c879"; ctx.fillRect(232, 112, 2, 2);
-          ctx.fillStyle = "#221c2c"; ctx.fillRect(222, 122, 18, 6);
-          ctx.fillStyle = "#2c2638"; ctx.fillRect(222, 122, 18, 1);
-          ctx.fillStyle = "#4a3b4f"; ctx.fillRect(108, 104, 112, 24);
-          ctx.fillStyle = "#62506a"; ctx.fillRect(108, 103, 112, 2);
+          ctx.fillStyle = "#4a3b4f"; ctx.fillRect(108, 104, 132, 24);
+          ctx.fillStyle = "#62506a"; ctx.fillRect(108, 103, 132, 2);
           ctx.fillStyle = "#3b2e41";
-          [110, 116, 122].forEach(jy => ctx.fillRect(108, jy, 112, 1));
+          [110, 116, 122].forEach(jy => ctx.fillRect(108, jy, 132, 1));
           for (let row = 0; row < 4; row++) {
-            for (let jx = 112 + (row % 2) * 7; jx < 218; jx += 14) ctx.fillRect(jx, 105 + row * 6, 1, 5);
+            for (let jx = 112 + (row % 2) * 7; jx < 240; jx += 14) ctx.fillRect(jx, 105 + row * 6, 1, 5);
           }
-          ctx.fillStyle = "#62506a"; ctx.fillRect(218, 101, 4, 27);
-          ctx.fillStyle = "#3b2e41"; ctx.fillRect(218, 103, 1, 25);
           ctx.fillStyle = "#62506a"; ctx.fillRect(106, 101, 4, 27);
           ctx.fillStyle = "#3b2e41"; ctx.fillRect(109, 103, 1, 25);
           // 電柱と電線。電線は腕木から腕木へたるみながらつながり、画面の外の電柱へ続く
@@ -8795,9 +8788,15 @@ const BGM_WALK = {
           ctx.fillStyle = "#5c5668"; ctx.fillRect(0, 140, 240, 3);
           ctx.fillStyle = "#3f3a4a";
           for (let jx = 18; jx < 240; jx += 34) ctx.fillRect(jx, 139, 1, 4);
+          // 右端は丁字路。手前（用水路側）から細い道が合流していて、水路の上に短いコンクリートの橋がかかっている。
+          // カーブミラーは、その道の正面にあたる塀の前に立つ（鑑賞モードの画面の外）
+          ctx.fillStyle = "#14111d"; ctx.fillRect(218, 136, 20, 7);
+          ctx.fillStyle = "#8d8796"; ctx.fillRect(217, 135, 1, 8); ctx.fillRect(238, 135, 1, 8);
+          ctx.fillStyle = "#5c5668"; ctx.fillRect(217, 136, 1, 7); ctx.fillRect(238, 136, 1, 7);
+          ctx.fillStyle = "rgba(220, 214, 226, 0.55)"; ctx.fillRect(220, 146, 16, 1);
           // 道側のふちには、草がところどころ水の上へはみ出している
           ctx.fillStyle = "#3f6b45";
-          [30, 34, 58, 96, 100, 104, 142, 146, 198, 202, 206, 228].forEach((gx, i) => {
+          [30, 34, 58, 96, 100, 104, 142, 146, 198, 202, 206].forEach((gx, i) => {
             ctx.fillRect(gx, 134 - (i % 2), 1, 3 + (i % 2));
           });
           ctx.fillStyle = "#5d8a56";
@@ -8813,7 +8812,7 @@ const BGM_WALK = {
           ctx.fillStyle = "#a9a56e";
           ctx.fillRect(86 + (ftSway > 0 ? 1 : 0), 122, 1, 2); ctx.fillRect(86 + ftSway, 121, 1, 1);
           ctx.fillRect(89 + (ftSway < 0 ? -1 : 0), 123, 1, 2);
-          // カーブミラー（右端の曲がり角に立つ。鑑賞モードの画面の外）
+          // カーブミラー（右端の丁字路の正面、塀の前に立つ。鑑賞モードの画面の外）
           ctx.fillStyle = "#c8763f"; ctx.fillRect(226, 102, 1, 26);
           ctx.fillStyle = "#d9853f"; ctx.fillRect(224, 95, 5, 7); ctx.fillRect(223, 96, 7, 5);
           ctx.fillStyle = "#9fc3d6"; ctx.fillRect(224, 96, 5, 5);
