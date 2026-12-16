@@ -459,6 +459,17 @@
     body.bgm-mode .handheld { display: none !important; }
     #bgmView { position: fixed; inset: 0; width: 100vw; height: 100vh; object-fit: contain; background: #000; display: none; }
     body.bgm-mode #bgmView { display: block; }
+    .analytics-notice-link { border: 0; background: transparent; color: #b8b0cc; font: inherit; font-size: 11px; padding: 4px 8px; text-decoration: underline; cursor: pointer; }
+    .analytics-view-link { display: none; }
+    body.bgm-mode .analytics-view-link { display: block; position: fixed; right: max(6px, env(safe-area-inset-right)); bottom: max(4px, env(safe-area-inset-bottom)); z-index: 10; color: #c0b8c4; background: rgba(0,0,0,.50); border-radius: 5px; }
+    body.bgm-mode[data-analytics-capture] .analytics-view-link { display: none; }
+    #analyticsNotice { width: min(90vw, 360px); max-height: 84dvh; overflow: auto; color: #ece4d8; background: #211e2b; border: 1px solid #62536a; border-radius: 14px; padding: 16px; font-size: 13px; line-height: 1.6; z-index: 200; }
+    #analyticsNotice::backdrop { background: rgba(8,7,13,.76); }
+    #analyticsNotice h2 { font-size: 16px; margin: 0 0 10px; color: #e6b87d; }
+    #analyticsNotice p { margin: 0 0 12px; }
+    #analyticsNotice a { color: #e6b87d; }
+    .analytics-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .analytics-actions button { border: 1px solid #71657b; border-radius: 7px; background: #322a3d; color: #ece4d8; padding: 10px; font: inherit; cursor: pointer; }
   </style>
 </head>
 <body>
@@ -491,12 +502,14 @@
             操作：◀▶ あるく ／「！」の近くで A 寄り道 ／ A すすむ ／ B おんがく ／ オート 自動再生<br>
             寄り道を3つ見ると忘れものが現れます（✧ 現れた ／ ✦ 見つけた）
           </div>
+          <button type="button" class="analytics-notice-link" data-analytics-notice>アクセス解析</button>
           <div class="chapter-list" id="chapterList"></div>
         </div>
 
         <div class="power-overlay" id="powerOverlay">
           <div class="power-title">夜更けの忘れもの</div>
           <div class="power-sub" id="powerSub">YOFUKE POCKET<br>タップして電源を入れる · 子どもの頃の記憶を巡る旅<br><span style="opacity:0.78; font-size:10px;">◀▶ あるく · A すすむ / ！寄り道 · B おんがく</span></div>
+          <button type="button" class="analytics-notice-link" data-analytics-notice>アクセス解析</button>
           <div id="resumeChoices" style="display:none; gap:10px; margin-top:10px;">
             <button id="btnResume" type="button" style="background:rgba(230,184,125,0.22); border:1px solid rgba(230,184,125,0.65); color:#ffe6c2; padding:8px 14px; border-radius:8px; font-size:12px; cursor:pointer;">つづきから</button>
             <button id="btnRestart" type="button" style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.25); color:#c8c0d8; padding:8px 14px; border-radius:8px; font-size:12px; cursor:pointer;">はじめから</button>
@@ -552,7 +565,163 @@
     </div>
   </div>
 
+  <button type="button" class="analytics-notice-link analytics-view-link" data-analytics-notice>アクセス解析</button>
+  <dialog id="analyticsNotice" aria-labelledby="analyticsTitle">
+    <h2 id="analyticsTitle">アクセス解析について</h2>
+    <p>作品改善のため、Umami Cloud（外部サービス）で閲覧・ゲーム開始・各章の到達と完了・鑑賞モード・画面の表示時間・流入元などを集計します。ブラウザや端末に関する技術情報も解析に使われます。</p>
+    <p>氏名・ゲーム内の台詞・セーブ内容・URLの検索パラメータは送信しません。計測用Cookieは使用しません。<a href="https://umami.is/privacy" target="_blank" rel="noopener noreferrer">Umamiのプライバシーポリシー</a></p>
+    <p id="analyticsStatus" role="status"></p>
+    <div class="analytics-actions">
+      <button type="button" id="analyticsChange">計測を停止する</button>
+      <button type="button" id="analyticsClose">閉じる</button>
+    </div>
+  </dialog>
+
   <audio id="bgm" loop playsinline preload="auto"></audio>
+
+  <script>
+(() => {
+  const key = "yofuke_analytics_optout";
+  const query = new URL(location.href);
+  let off = query.searchParams.get("analytics") === "off";
+  try { off = off || localStorage.getItem(key) === "1"; } catch (_) {}
+  if (query.searchParams.get("analytics") === "on") off = false;
+  const blocked = !!navigator.globalPrivacyControl || navigator.doNotTrack === "1" || window.doNotTrack === "1" || query.searchParams.has("test") || query.searchParams.get("capture") === "1";
+  if (query.searchParams.get("capture") === "1") document.body.setAttribute("data-analytics-capture","");
+  window.yofukeAnalyticsDisabled = () => off || blocked;
+  const modal = document.getElementById("analyticsNotice");
+  const status = document.getElementById("analyticsStatus");
+  const change = document.getElementById("analyticsChange");
+  const render = () => {
+    status.textContent = blocked ? "このブラウザでは計測しません。" : off ? "計測：停止中" : "計測：有効";
+    change.textContent = off ? "有効にする（再読み込み）" : "計測を停止する";
+    change.hidden = blocked;
+  };
+  document.querySelectorAll("[data-analytics-notice]").forEach(button => button.addEventListener("click", event => {
+    event.stopPropagation(); render();
+    if (typeof modal.showModal === "function") { if (!modal.open) modal.showModal(); }
+    else { modal.setAttribute("open",""); }
+  }));
+  modal.addEventListener("keydown", event => event.stopPropagation());
+  document.getElementById("analyticsClose").addEventListener("click", () => {
+    if (typeof modal.close === "function") modal.close();
+    else modal.removeAttribute("open");
+  });
+  change.addEventListener("click", () => {
+    if (blocked) return;
+    if (off) {
+      query.searchParams.set("analytics","on");
+      location.replace(query.href);
+    } else {
+      off = true;
+      try { localStorage.setItem(key,"1"); } catch (_) {}
+      window.YofukeAnalytics?.stop?.();
+      // Persist the off setting in this URL too, in case storage is unavailable.
+      query.searchParams.set("analytics","off");
+      try { history.replaceState(null,"",query.href); } catch (_) {}
+      render();
+    }
+  });
+})();
+  </script>
+
+  <script>
+(() => {
+  "use strict";
+  // Set the public Website ID from the owner's Umami Cloud installation snippet.
+  const WEBSITE_ID = "e68c22d1-73d8-488d-ad68-610caef9f833";
+  const noop = () => {};
+  window.YofukeAnalytics = {start:noop, chapter:noop, complete:noop, end:noop, view:noop, stop:noop};
+  try {
+    const url = new URL(location.href);
+    if (url.hostname !== "eineichan.github.io" || !/^\/boundary-2561\/(?:index\.html)?$/.test(url.pathname)) return;
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(WEBSITE_ID)) return;
+    if (url.searchParams.get("analytics") === "off") {
+      try { localStorage.setItem("yofuke_analytics_optout", "1"); } catch (_) {}
+      return;
+    }
+    if (url.searchParams.get("analytics") === "on") {
+      try { localStorage.removeItem("yofuke_analytics_optout"); } catch (_) {}
+    }
+    try { if (localStorage.getItem("yofuke_analytics_optout") === "1") return; } catch (_) {}
+    if (navigator.globalPrivacyControl || navigator.doNotTrack === "1" || window.doNotTrack === "1") return;
+    if (url.searchParams.has("test") || window.yofukeAnalyticsDisabled?.()) return;
+
+    const once = new Set(), queue = [];
+    let ready = false, stopped = false, timer = null, mode = "", last = null, remainder = 0;
+    const safeRef = (value) => {
+      try { const r = new URL(value); return /^https?:$/.test(r.protocol) ? r.origin : ""; } catch (_) { return ""; }
+    };
+    window.yofukeAnalyticsBeforeSend = (_type, payload) => {
+      // Do not transmit arbitrary query strings, fragments, full referring URLs,
+      // custom page titles, text from the game, or save data.
+      if (stopped || window.yofukeAnalyticsDisabled?.()) return false;
+      const p = {...payload};
+      p.url = "/boundary-2561/";
+      p.referrer = safeRef(p.referrer);
+      p.title = "YOFUKE POCKET";
+      return p;
+    };
+    const send = (name, data) => {
+      if (stopped || window.yofukeAnalyticsDisabled?.()) return;
+      if (!ready) { if (queue.length < 80) queue.push([name, data]); return; }
+      try { Promise.resolve(window.umami.track(name, data)).catch(noop); } catch (_) {}
+    };
+    const event = (name) => { if (!once.has(name)) { once.add(name); send(name); } };
+    const chapterName = (n) => Number.isInteger(n) && n >= 1 && n <= 22 ? String(n).padStart(2, "0") : "";
+    const src = url.searchParams.get("utm_source") || "";
+    const ref = safeRef(document.referrer);
+    const isYouTube = /^(youtube|youtu\.be)$/i.test(src) || /^https?:\/\/(?:[\w-]+\.)?(?:youtube\.com|youtu\.be)$/i.test(ref);
+    if (isYouTube) event("source_youtube");
+    function flushTime(stop = false) {
+      if (!mode || stopped) return;
+      const now = performance.now();
+      if (last !== null) remainder += Math.max(0, Math.min(120000, now - last));
+      last = stop || document.visibilityState !== "visible" ? null : now;
+      const whole = Math.floor(remainder / 1000);
+      if (whole >= (stop ? 1 : 60)) { send(mode + "_foreground_time", {seconds: whole}); remainder -= whole * 1000; }
+    }
+    function begin(newMode) {
+      if (mode) return;
+      mode = newMode;
+      last = document.visibilityState === "visible" ? performance.now() : null;
+      timer = setInterval(() => flushTime(), 60000);
+      document.addEventListener("visibilitychange", () => flushTime(document.visibilityState !== "visible"));
+      window.addEventListener("pagehide", () => flushTime(true));
+      window.addEventListener("pageshow", () => { if (last === null && document.visibilityState === "visible") last = performance.now(); });
+    }
+    window.YofukeAnalytics = {
+      start(resume) { event("game_start"); if (resume) event("game_resume"); begin("game"); },
+      chapter(n) { const c = chapterName(n); if (mode === "game" && c) event("chapter_" + c + "_reached"); },
+      complete(n) { const c = chapterName(n); if (mode === "game" && c) event("chapter_" + c + "_complete"); },
+      end() { if (mode === "game") event("game_end"); },
+      stop() { stopped = true; queue.length = 0; if (timer !== null) clearInterval(timer); },
+      view(n) { const c = n === "onsen" ? "onsen" : chapterName(n); if (c) { event("view_start"); event("view_" + c); begin("view"); } }
+    };
+
+    const script = document.createElement("script");
+    script.src = "https://cloud.umami.is/script.js";
+    script.async = true;
+    script.setAttribute("data-website-id", WEBSITE_ID);
+    script.setAttribute("data-auto-track", "false");
+    script.setAttribute("data-performance", "false");
+    script.setAttribute("data-errors", "false");
+    script.setAttribute("data-domains", "eineichan.github.io");
+    script.setAttribute("data-exclude-search", "true");
+    script.setAttribute("data-exclude-hash", "true");
+    script.setAttribute("data-do-not-track", "true");
+    script.setAttribute("data-before-send", "yofukeAnalyticsBeforeSend");
+    script.onload = () => {
+      if (stopped || window.yofukeAnalyticsDisabled?.() || typeof window.umami?.track !== "function") return;
+      ready = true;
+      try { Promise.resolve(window.umami.track()).catch(noop); } catch (_) {}
+      for (const [name, data] of queue.splice(0)) send(name, data);
+    };
+    script.onerror = () => { queue.length = 0; };
+    document.head.appendChild(script);
+  } catch (_) { /* Analytics must never prevent the game from loading. */ }
+})();
+  </script>
 
   <script>
     (() => {
@@ -4801,6 +4970,120 @@ function ch2WireY(x, lower) {
   return Math.round(P[i][1] + (P[i + 1][1] - P[i][1]) * u + 3 * 4 * u * (1 - u)) + (lower ? 6 : 0);
 }
 
+// CH.03 — one train, one source for its lights and the river.
+// Body and reflection sample the same position, regardless of display frame rate.
+const CH3_RAIL = (() => {
+  const startX = -36, endX = 240, speed = 28;
+  const passSec = (endX - startX) / speed, fadeSec = 1.6;
+  const periodSec = 43.1;
+  const now = () => performance.now() / 1000;
+  let startedAt = null, storySeen = false;
+  function active(at = now()) {
+    return startedAt !== null && at >= startedAt && at < startedAt + passSec + fadeSec;
+  }
+  function start(offset = 0, at = now()) {
+    if (active(at)) return false; // finish the existing passage, never stack trains
+    startedAt = at - offset;
+    return true;
+  }
+  return {
+    passSec, fadeSec, periodSec,
+    reset() { startedAt = null; storySeen = false; },
+    story(step) {
+      if (storySeen) return;
+      // 03-21 is the distant sound. 03-22 and 23 are the passage.
+      // A resumed save on 03-23 begins slightly inside the bridge.
+      if (step === 21 || step === 22) {
+        storySeen = true;
+        start(step === 22 ? 2.5 : 0);
+      } else if (step >= 23) {
+        // Loading after the passage must not replay it.
+        storySeen = true;
+      }
+    },
+    detour() { start(); },
+    sample(sec = now(), isBgm = false) {
+      const elapsed = isBgm ? ((sec % periodSec) + periodSec) % periodSec
+        : startedAt === null ? Infinity : sec - startedAt;
+      const tx = Math.round(startX + elapsed * speed);
+      return { elapsed, tx, visible: elapsed >= 0 && elapsed < passSec,
+        residual: elapsed >= passSec && elapsed < passSec + fadeSec };
+    },
+    drawBody(ctx, sample) {
+      if (!sample.visible) return;
+      const x = sample.tx;
+      ctx.fillStyle = "#1d1828"; ctx.fillRect(x, 76, 36, 6);
+      ctx.fillStyle = "#ffe6a8";
+      for (let w = 0; w < 5; w++) ctx.fillRect(x + 3 + w * 7, 78, 4, 2);
+    },
+    drawReflection(ctx, sample, sec) {
+      if (!sample.visible && !sample.residual) return;
+      ctx.save();
+      ctx.beginPath(); ctx.rect(0, 120, 240, 100); ctx.clip();
+      // Direct reflection: only windows actually within the scene emit light.
+      // Near the waterline the strips are almost directly under each window;
+      // farther down the ripples break and gently displace the gold.
+      if (sample.visible) {
+        for (let w = 0; w < 5; w++) {
+          const wx = sample.tx + 3 + w * 7;
+          if (wx + 4 <= 0 || wx >= 240) continue;
+          for (let j = 0; j < 8; j++) {
+            const depth = j / 7, phase = sec * 4.2 + w * 1.37 + j * 1.9;
+            const sway = Math.round(Math.sin(phase) * (0.55 + depth * 1.6));
+            const size = Math.max(1, Math.round(5 - depth * 2.2 + Math.cos(phase) * 1.2));
+            const a = (0.96 - depth * 0.60) * (0.82 + 0.18 * Math.cos(phase + 0.8));
+            if (j > 1 && Math.sin(phase * .77) < -.65) continue;
+            ctx.fillStyle = `rgba(255, 216, 146, ${a.toFixed(3)})`;
+            ctx.fillRect(wx + sway + Math.floor((4-size)/2), 124 + j * 3, size, 1);
+          }
+        }
+      }
+      // Very dim surface afterglow at the last observed window locations.
+      // It is a short-lived stylized wake, never a second moving light source.
+      if (sample.residual) {
+        const e = (sample.elapsed - passSec) / fadeSec;
+        const a = .42 * Math.pow(1-e, 2);
+        for (let j=0; j<6; j++) {
+          const xx = 238 - j * 4 + Math.round(Math.sin(sec * 5 + j) * 2);
+          ctx.fillStyle = `rgba(255, 192, 113, ${(a * (1 - j/7)).toFixed(3)})`;
+          ctx.fillRect(xx - 3, 125 + j * 3, 3, 1);
+        }
+      }
+      ctx.restore();
+    },
+    snapshot() { return { startedAt, storySeen }; }
+  };
+})();
+
+
+const CH3_FLOW_WATER = (() => {
+const rect=(c,color,x,y,w,h)=>{c.fillStyle=color;c.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h));};
+const noise=n=>{let x=Math.sin(n*74.73+12.31)*43758.5453;return x-Math.floor(x);};
+// Same three colours as v0.1. The river itself moves downstream continuously,
+// rather than appearing as evenly spaced dashes or a different coloured surface.
+function flowingWater(c,s) {
+ rect(c,'#120f1c',0,120,240,100);
+ rect(c,'#221a30',0,120,240,4);
+ // Staggered horizontal wavelets: the nearer ones move a little faster and
+ // are longer. Their widths breathe gradually, with soft broken ends.
+ for(let i=0;i<38;i++){
+  const y=i<22?125+Math.floor(noise(i+194)*28):154+Math.floor(noise(i+759)*64);
+  const z=(y-124)/96;
+  const speed=3.3+z*7+noise(i+425)*1.8;
+  const phase=s*(.65+noise(i+582)*.42)+noise(i+102)*Math.PI*2;
+  const raw=noise(i+512)*264+s*speed+Math.sin(phase)*1.3;
+  const x=((raw%264)+264)%264-12;
+  const length=Math.round(7+z*6+noise(i+57)*5+2.0*Math.sin(phase));
+  const opacity=(.82+.16*Math.sin(phase*.45+noise(i+342)*5))*(.95+.05*z);
+  const a=Math.max(.55,opacity);
+  const core=Math.max(2,length-3);
+  rect(c,'rgba(184,92,88,'+(a*.42).toFixed(3)+')',x,y,Math.max(2,length),1);
+  rect(c,'rgba(184,92,88,'+a.toFixed(3)+')',x+1,y,core,1);
+  if(i%5===0)rect(c,'rgba(184,92,88,'+(a*.52).toFixed(3)+')',x+length+2,y,2,1);
+ }
+}
+return flowingWater;
+})();
 const BGM_WALK = {
   1: {
     spots: [
@@ -4961,7 +5244,7 @@ const BGM_WALK = {
   3: { // 夕焼けの河川敷（scene 0）主人公 y=116、FY=111。川は y=120 から、波紋は y=132 より下
     spots: [
       { x: 76,  pose: "crouch", react: "q" },       // 石（72〜83、y=115〜120）
-      { x: 130, pose: "lookUp", react: "sparkle" }, // 鉄橋（y=82〜86）。電車が通ると x=((tick*0.85)%2200)-40
+      { x: 130, pose: "lookUp", react: "sparkle" }, // 鉄橋（y=82〜86）。車窓と反射は CH3_RAIL が同期
       { x: 172, pose: "crouch", react: "heart" },   // 四つ葉（164〜182、y=114〜120）
     ],
     foxReact: ["dots", "sparkle", "heart"],
@@ -5011,21 +5294,13 @@ const BGM_WALK = {
         return { meDir: lead < meX ? -1 : 1, foxDir: lead < foxX ? -1 : 1 };
       } },
       { spot: 1, draw(ctx, t, meX, foxX) {
-        // 川面にのびる夕日の光の帯がゆらゆら揺れる。電車が渡っていれば、窓の明かりも金色の線になって映る
+        // 川面にのびる夕日の光の帯。電車の反射は背景側の CH3_RAIL だけが描画する。
         const a = Math.min(1, (t - 10) / 2, (25 - t) / 2);
         for (let i = 0; i < 8; i++) {
           const w = 10 - i + Math.round(Math.sin(t * 1.6 + i * 1.3) * 2);
           const ox = Math.round(Math.sin(t * 1.1 + i * 0.9) * 2);
           ctx.fillStyle = `rgba(244, 203, 128, ${(a * (0.6 - i * 0.05)).toFixed(2)})`;
           ctx.fillRect(100 - (w >> 1) + ox, 124 + i * 3, w, 1);
-        }
-        const tx = Math.round(((tick * 0.85) % 2200) - 40);
-        if (tx < 245) {
-          ctx.fillStyle = `rgba(255, 230, 168, ${(a * 0.6).toFixed(2)})`;
-          for (let w = 0; w < 5; w++) {
-            ctx.fillRect(tx + 3 + w * 7 + Math.round(Math.sin(t * 2 + w)), 126, 4, 1);
-            ctx.fillRect(tx + 4 + w * 7, 129, 2, 1);
-          }
         }
         return { foxDir: 100 < foxX ? -1 : 1 };
       } },
@@ -6545,11 +6820,7 @@ const BGM_WALK = {
               ctx.fillRect(sx, sy, 1, 1);
             }
           }
-          if (st.stage >= 1 && st.tick % 420 < 90) {
-            const tx = Math.round(24 + (st.tick % 420) * 2.5);
-            ctx.fillStyle = "rgba(255, 226, 150, 0.55)";
-            ctx.fillRect(tx, 83, 18, 2);
-          }
+          // 車体とは別に走っていた光は廃止。CH3_RAIL が窓と水面を描く。
         },
         4: (ctx, st) => {
           const a = [0, 0.08, 0.16, 0.24, 0.30][st.stage];
@@ -7252,6 +7523,8 @@ const BGM_WALK = {
         endingChoices.style.display = "none";
         dialogHint.style.display = "";
         worldIdx = (idx + WORLDS.length) % WORLDS.length;
+        if (powered && !BGM.on) window.YofukeAnalytics?.chapter(worldIdx + 1);
+        if (worldIdx === 2) CH3_RAIL.reset();
         if (worldIdx === 1) {
           ch2Entered = performance.now();
           ch2Story.trig = ch2Story.key = null;
@@ -7341,6 +7614,7 @@ const BGM_WALK = {
       function showLine() {
         const lines = WORLDS[worldIdx].story;
         const line = lines[storyStep];
+        if (worldIdx === 2) CH3_RAIL.story(storyStep);
         storyPaused = false;
         endingShown = false;
         updateFoxMood(line);
@@ -7375,6 +7649,7 @@ const BGM_WALK = {
         const d = activeDetourObj;
         if (!d) return;
         const line = d.lines[detourStep];
+        if (worldIdx === 2 && d.x === 130 && detourStep === 0) CH3_RAIL.detour();
         dialogSpeaker.textContent = line.s + " · " + d.label;
         currentDialogFullText = line.t || "";
         renderDialogText(line.t);
@@ -7425,6 +7700,7 @@ const BGM_WALK = {
 
       const endingChoices = document.getElementById("endingChoices");
       function showEndingScreen() {
+        window.YofukeAnalytics?.end();
         epilogueActive = false;
         endingMorningStay = true;
         endingShown = true;
@@ -7538,6 +7814,7 @@ const BGM_WALK = {
           showLine();
           saveProgress();
         } else {
+          window.YofukeAnalytics?.complete(worldIdx + 1);
           if (worldIdx >= WORLDS.length - 1) {
             startTransition("mist", -1);
           } else {
@@ -7554,6 +7831,7 @@ const BGM_WALK = {
           return;
         }
         powered = true;
+        if (!BGM.on) window.YofukeAnalytics?.start(false);
         ledDot.classList.add("on");
         powerOverlay.classList.add("hidden");
         startPrologue();
@@ -7561,6 +7839,7 @@ const BGM_WALK = {
 
       function startFromSave(useSave) {
         powered = true;
+        if (!BGM.on) window.YofukeAnalytics?.start(Boolean(useSave && pendingSave));
         ledDot.classList.add("on");
         powerOverlay.classList.add("hidden");
         if (useSave && pendingSave) {
@@ -8198,27 +8477,19 @@ const BGM_WALK = {
           const sky = ["#181226", "#2c1b36", "#582c42", "#9e494f", "#d78159"];
           sky.forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(0, i * 24, 240, 25); });
           ctx.fillStyle = "#f4cb80"; ctx.fillRect(92, 68, 16, 16);
+          const lifeSec = performance.now()/1000;
           // Full-span distant silhouette railway viaduct (x=0..240)
           ctx.fillStyle = "#2b1929";
           ctx.fillRect(0, 82, 240, 3);
           ctx.fillRect(0, 86, 240, 1);
           [22, 66, 110, 154, 198].forEach(px => ctx.fillRect(px, 85, 4, 35));
-          // Moving evening train on bridge (passes gently once every ~40 seconds)
-          const tx = ((tick * 0.85) % 2200) - 40;
-          if (tx < 245) {
-            ctx.fillStyle = "#1d1828"; ctx.fillRect(tx, 76, 36, 6);
-            ctx.fillStyle = "#ffe6a8";
-            for (let w = 0; w < 5; w++) ctx.fillRect(tx + 3 + w * 7, 78, 4, 2);
-          }
+          // Main story: one-shot cue. BGM: independent ~43 s time-based passage.
+          const railSec = BGM.on ? BGM.sec() : performance.now() / 1000;
+          const railSample = CH3_RAIL.sample(railSec, BGM.on);
+          CH3_RAIL.drawBody(ctx, railSample);
           // River & reflections
-          ctx.fillStyle = "#120f1c"; ctx.fillRect(0, 120, 240, 100);
-          ctx.fillStyle = "#221a30"; ctx.fillRect(0, 120, 240, 4);
-          ctx.fillStyle = "#b85c58";
-          for (let i = 0; i < 16; i++) {
-            const rx = ((i * 29 + tick * 0.4) % 250) - 10;
-            const ry = 132 + (i % 5) * 10;
-            ctx.fillRect(rx, ry, 10, 1);
-          }
+          CH3_FLOW_WATER(ctx,lifeSec);
+          CH3_RAIL.drawReflection(ctx, railSample, railSec);
           // Skimming stones pile at x=76
           ctx.fillStyle = "#6c6478"; ctx.fillRect(72, 117, 6, 3); ctx.fillRect(79, 118, 4, 2);
           ctx.fillStyle = "#8e859c"; ctx.fillRect(74, 115, 4, 2);
@@ -9897,6 +10168,7 @@ const BGM_WALK = {
         }
       }
 
+      if (BGM.on) window.YofukeAnalytics?.view(BGM.isOnsen ? "onsen" : BGM.ch);
       if (BGM.on && !BGM.isOnsen) setWorld(BGM.ch - 1, false);
       if (BGM.on && BGM.isOnsen) loadTrack(17, false);   // 温泉の既定曲（縁側の夜）。再生は既存どおりユーザー操作から
       render();
