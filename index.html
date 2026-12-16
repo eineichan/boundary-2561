@@ -8724,7 +8724,7 @@ const BGM_WALK = {
           // Vending machine at x=124
           ctx.fillStyle = "#2d3b54"; ctx.fillRect(116, 90, 18, 38);
           ctx.fillStyle = "#cfe8ff"; ctx.fillRect(118, 93, 14, 16);
-          ctx.fillStyle = "#1e2839"; ctx.fillRect(120, 112, 10, 4);   // 取り出し口（暗い口）
+          ctx.fillStyle = "#e87878"; ctx.fillRect(120, 112, 10, 4);
           // 道（y=128〜135）
           ctx.fillStyle = "#14111d"; ctx.fillRect(0, 128, 240, 92);
           // 自販機の白い明かりは、足元の道に台形に落ちる
@@ -8735,9 +8735,9 @@ const BGM_WALK = {
           // 道の手前を流れる細い用水路を少し見下ろす。蓋のない、道に沿ってずっと続くコンクリートの水路
           ctx.fillStyle = "#224d6e"; ctx.fillRect(0, 136, 240, 3);
           ctx.fillStyle = "#183a56"; ctx.fillRect(0, 136, 240, 1);
-          // 夕焼けの映りこみが、ゆっくり下流へ流れていく
+          // 水の流れ：水面より少しだけ明るい青の筋が、ゆっくり下流へ流れていく
+          ctx.fillStyle = "#2f6288";
           for (let i = 0; i < 7; i++) {
-            ctx.fillStyle = (i % 2 === 0) ? "#d47957" : "#e9a06f";
             const rx = ((i * 37 + Math.floor(tick / 6)) % 260) - 10;
             ctx.fillRect(rx, 137 + (i % 2), (i % 2 === 0) ? 5 : 3, 1);
           }
