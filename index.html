@@ -1243,14 +1243,6 @@
         "label": "鉄橋の電車を待つ",
         "lines": [
           {
-            "s": "寄り道",
-            "t": "【遠くの鉄橋】少し離れた場所にかかる赤い鉄橋を、窓に明かりを灯した電車がガタンゴトンと渡っていく。"
-          },
-          {
-            "s": "寄り道",
-            "t": "夕焼けの中を走る電車のシルエットは、どこか遠い別の世界へ連れて行ってくれそうに見えた。"
-          },
-          {
             "s": "私",
             "t": "「あの電車に乗ってる人たちも、みんな家に帰るところなのかな」"
           },
@@ -1517,19 +1509,19 @@
       },
       {
         "s": "白い狐",
-        "t": "「ねえ、靴、飛ばしたことある？」"
+        "t": "「ねえ、ブランコで靴、飛ばしたことある？」"
       },
       {
         "s": "私",
-        "t": "「ある。片っぽだけ、植え込みの向こうまで」"
+        "t": "「あるよ。片っぽだけ、植え込みの向こうまで」"
       },
       {
         "s": "私",
-        "t": "取りに行くのに、ずいぶん長いこと、けんけんした。"
+        "t": "あのときは、靴のところまで、ずっとけんけんだった。"
       },
       {
         "s": "私",
-        "t": "思い出したら、足の指にぎゅっと力が入った。"
+        "t": "今度は、つま先にぎゅっと力を入れた。"
       },
       {
         "s": "私",
@@ -5924,7 +5916,7 @@ const BGM_WALK = {
             while (curT < stageEnd) {
               const rem = stageEnd - curT;
               const candidates = [0, 1, 2].filter(i => i !== curSpot);
-              const nextIdx = candidates[Math.floor(rng() * candidates.length)];
+              const nextIdx = ch<=3&&stayCount<2 ? [2,1][stayCount] : candidates[Math.floor(rng() * candidates.length)];
               const walkDur = Math.abs(spots[nextIdx].x - spots[curSpot].x) / WALK_PX_PER_SEC;
               const minStay = STAY_BY_STAGE[st][0];
               if (rem < walkDur + minStay + EDGE_REST) {
@@ -6778,17 +6770,7 @@ const BGM_WALK = {
       })();
 
       const BGM_EXTRAS = {
-        1: (ctx, st) => {
-          const a = [0, 0.12, 0.24, 0.36, 0.48][st.stage];
-          if (a > 0) {
-            ctx.fillStyle = `rgba(62, 34, 98, ${a})`;
-            ctx.fillRect(92, 28, 44, 60);
-          }
-          if (st.stage >= 4 && st.tick % 90 < 72) {
-            ctx.fillStyle = "#fff4d2";
-            ctx.fillRect(118, 38, 1, 1);
-          }
-        },
+        1: () => {}, // Window light is shared with story mode.
         2: (ctx, st) => {
           // 街灯は背景（scene 10）に立っていて、そちらで時間とともに1本ずつ灯る
         },
@@ -7375,7 +7357,8 @@ const BGM_WALK = {
           const baseMs = (curTxt === "…………。")
             ? 12000
             : Math.max(3800, Math.min(13000, 3000 + curTxt.length * 130));
-          const waitMs = Math.round(baseMs * AUTO_SPEEDS[autoSpeedIdx].mul);
+          const pause=worldIdx===3&&!detourActive&&!prologueActive&&!epilogueActive?({8:4100,9:4500,10:2200}[storyStep]||0):0;
+          const waitMs=Math.max(pause,Math.round(baseMs * AUTO_SPEEDS[autoSpeedIdx].mul));
           autoTimer = setTimeout(() => {
             if (autoPlayMode && powered && dialogBox.classList.contains("visible") && !endingShown) {
               advanceStory();
@@ -8229,7 +8212,7 @@ const BGM_WALK = {
           ctx.fillRect(cx + 1, cy - 7 + bob, 1, 2);
         } else {
           const ex = cDir > 0 ? 1 : -2;
-          const ey = pose === "lookUp" ? cy - 8 + bob : cy - 7 + bob;
+          const ey = pose === "lookUp" || (isSit && bgmWalkState?.windowGaze) ? cy - 8 + bob : cy - 7 + bob;
           ctx.fillRect(cx + ex, ey, 2, 2);
         }
         // ほっぺのほんのりピンク（見上げ・座り・しゃがみのとき）
@@ -8275,13 +8258,13 @@ const BGM_WALK = {
 let linked=false, feet=0, cue=null;
 const syncLines=[null,6,19,20,5,6,0,11,15,17,13,24,13,4,5,10,1,8,25,12,6,18,1];
 const namedCues={
-  1:{4:[2],6:[1,0,'sit'],23:[1,0],25:[0],29:[2],30:[1,0]},
-  2:{8:[2],11:[0,'foxtail'],17:[2,'dinner'],19:[1,'moth'],20:[1,'drink'],23:[0,'tap'],24:[0,'pebbles'],25:[2,'crow'],28:[0,'mirror'],30:[2,'quiet']},
-  3:{4:[1,2],9:[0],12:[0,1],14:[0,null,'sit','curl'],15:[2,5],16:[2,4],20:[1],26:[1,3]},
+  1:{4:[2],6:[1,0,"sit"],23:[1,0,"sit"],24:[0],25:[0],29:[2],30:[1,0,"sit"],36:[0],37:[0],38:[2,null,"stand"]},
+  2:{2:[0],8:[2],11:[0,'foxtail'],17:[2,'dinner'],19:[1,'moth'],20:[1,'drink'],23:[0,'tap'],24:[0,'pebbles'],25:[2,'crow'],28:[0,'mirror'],30:[2,'quiet']},
+  3:{4:[1,2],9:[0],10:[0],11:[0],12:[0,1,"stand"],14:[0,null,'sit','curl'],15:[2,5],16:[2,4],20:[1],26:[1,3]},
   13:{4:[0],23:[1,null,'stand']},
   21:{18:[0,0]}
 };
-function clearCue(){cue=null;linked=false;feet=0;PARK.reset()}
+function clearCue(){cue=null;linked=false;feet=0;PARK.reset();Classroom.reset();Outing.reset()}
 function setCue(ch,i,det){
  if(ch===4||BGM.on)return;
  const spec=BGM_WALK[ch],events=spec.events||[spec.event].filter(Boolean);
@@ -8292,7 +8275,7 @@ function setCue(ch,i,det){
   let e=ch===2?['tap','drink','quiet'][j]:ch===3?[0,2,4][j]:events.findIndex(o=>o.spot===j);
   if(ch===21)e=null;
   if(ch===3&&j===0&&i===0)e=null;
-  if(i!==0&&!(ch===3&&j===0&&i===1))return;
+  if(i!==0&&!(ch===3&&j===0&&i===1)&&!(ch===1&&i===1&&j!==1))return;
   plan=[j,e]
  }else{
   if(i===0||cue?.det)cue=null;
@@ -8325,6 +8308,302 @@ function storyFrame(){
    bgmEventObj={over:ev.over,draw:(c,_,mx,fx)=>ev.draw(c,10+time,mx,fx)};
  }
 }
+
+// Chapter 1. Coordinates are in the original canvas. A cue selects an action,
+// never a new background. All times below are seconds after arrival.
+// Shared story and viewing actions for the road and riverside.
+const Outing=(()=>{
+ let trip=null,overlay=null,lift=0,train=null;
+ const clip=x=>Math.min(1,Math.max(0,x)),R=Math.round;
+ const spots={2:[[72,'tap','pebbles','hop','foxtail'],[124,'drink','moth'],[168,'quiet','crow','dinner']],3:[[76,'skip','miss'],[130,'wave','train'],[172,'clover','grass']]};
+ function tap(x,y){
+   if(y<12){trip=train=null;return}
+   const j=x<99?0:x<149?1:2, a=spots[BGM.ch][j],id=trip?.j===j?trip.id%(a.length-1)+1:1;
+   const goal=a[0],other=goal+(goal>=160?-18:19),now=BGM.sec();
+   const d=Math.max(.02,Math.abs(goal-charX)/32,Math.abs(other-foxX)/37);
+   trip={j,id,goal,other,now,d,x:charX,f:foxX,key:a[id]};
+   if(BGM.ch===3&&j===1)train=now+d;
+ }
+ function pixel(c,x,y,w=1,h=1){ctx.fillStyle=c;ctx.fillRect(R(x),R(y),w,h)}
+ function before(ch){
+   overlay=null;lift=0;
+   if(ch!==2&&ch!==3)return;
+   let key='',t=0;
+   const ev=BGM_WALK[ch].events;
+   if(BGM.on&&trip){
+    const m=trip,age=BGM.sec()-m.now,k=clip(age/m.d);
+    charX=R(m.x+(m.goal-m.x)*k);foxX=R(m.f+(m.other-m.f)*k);
+    charDir=m.goal>=m.x?1:-1;foxDir=k<1?(m.other>=m.f?1:-1):(foxX>charX?-1:1);
+    t=Math.max(0,age-m.d);foxWalking=k<1;
+    bgmWalkState={walking:k<1,pose:'stand',spotIdx:m.j,arrivedFor:t};
+    bgmFoxState={walking:k<1,pose:'sit',arrivedFor:8};
+    bgmEventObj=null;if(k<1){walkTick=R(age*36);return}
+    key=m.key
+   }else if(BGM.on){
+    const a=bgmWalkState;if(!a||a.walking||a.isFinal)return;
+    const v=spots[ch][a.spotIdx],cycle=Math.floor(a.arrivedFor/45);
+    t=a.arrivedFor%45;
+    if(t>=18){
+     bgmEventObj=null;
+     if(ch===3&&a.spotIdx===0&&t<33&&a.arrivedFor+a.stayRemaining>=33){
+       bgmEventObj={draw:(c,_,x,f)=>ev[1].draw(c,t-8,x,f)}
+     }
+     return
+    }
+    key=v[1+((a.visit||0)+cycle)%(v.length-1)];
+    if(ch===3&&a.spotIdx===0)key=cycle%2?'miss':'skip';
+    if(ch===2&&a.spotIdx===0&&cycle===0)key='tap';
+    if(ch===2&&a.spotIdx===0&&t>=4){key='pebbles';t-=4;if(t>=5){key='hop';t-=5;if(t>=2.1){key='foxtail';t-=2.1}}}
+    if(ch===2&&a.spotIdx===1){key=t<7?'drink':'moth';if(t>=7)t-=7}
+    if(ch===2&&a.spotIdx===2&&cycle===0)key='quiet';
+    if(ch===3&&a.spotIdx===2)key=cycle%2?'grass':'clover';
+    if(ch===3&&a.spotIdx===1)key='wave';
+    bgmEventObj=null;
+   }else{
+    if(!linked||!cue||bgmWalkState?.walking)return;
+    t=bgmWalkState.arrivedFor;
+    if(ch===2)key=detourActive?['tap','drink','quiet'][cue.j]:({2:'hop',8:'quiet',11:'foxtail',19:'moth',20:'drink',23:'lean',24:'pebbles',30:'quiet'})[cue.line];
+    else key=detourActive?[cue.line===0?'pick':'ready','train','clover'][cue.j]:({4:'wave',9:'pick',10:'missReady',11:'roll',15:'grass',16:'clover'})[cue.line];
+   }
+   if(!key||BGM.on&&!BGM.me)return;
+   if(bgmFoxState)bgmFoxState.arrivedFor=12;
+   const a=bgmWalkState,x=R(charX),u=clip;
+   a.react=null;a.sitting=false;a.seat=null;a.pose='stand';charDir=1;
+   bgmEventObj=null;bgmEventRes=null;bgmEventPreDrawn=true;
+   if(ch===2){
+    if(key==='hop'){
+     const k=Math.min(t/0.72,2);
+     lift=-R(3*Math.sin(Math.PI*(k%1)));
+     if(k<2){a.walking=true;walkTick=R(t*14)}
+    }
+    if(key==='tap'){
+     const age=t%.86;
+     if(t<1.72&&age<.32)overlay=()=>pixel('#ebe3d8',x+4,111+2*Math.sin(age/.32*Math.PI),2,2)
+    }
+    if(key==='pebbles'){
+     for(let i=0;i<3;i++){
+      const dt=t-[.62,1.53,2.84][i];
+      if(dt>=0)pixel(['#786775','#9a8b89','#766e79'][i],x+6+4*i,112,2,2)
+     }
+    }
+    if(key==='drink'){
+     a.pose='lookUp';charDir=-1;
+     if(t>=2.35&&t<2.86){
+      pixel('#243149',119,106,5,3);
+      pixel('#a54b5c',119,107,5,2);
+     }else if(t>=2.86&&t<3.55)pixel('#825565',119,106,5,2)
+    }
+    if(key==='quiet'){
+     a.pose='crouch';
+     const p=(t-1.65)/.65;
+     if(p>=0&&p<1)pixel('#594458',163+16*p,133-Math.sin(Math.PI*p),2)
+    }
+    if(['moth','foxtail','crow','dinner'].includes(key)&&t<15)bgmEventRes=ev.find(e=>e.key===key).draw(ctx,10+t,x,foxX)||{};
+    return
+   }
+   if(ch===3){
+    if(['pick','roll','skip','ready','miss','missReady'].includes(key)){
+     const pick=key==='pick',roll=key==='roll';
+     if(pick){a.pose='crouch';return}
+     if(roll)return;
+     const miss=key==='miss'||key==='missReady';
+     const age=t-(BGM.on?1.55:.92);
+     bgmEventRes={foxDir:1,meDir:1};
+     if(age<0)return;
+     // Start at water contact.
+     let px=x+34,py=133,at=-.34;
+     const path=miss?[[x+35,134,.34,0]]:[[x+34,133,.34,0],[x+56,134,.57,6],[x+71,135,.43,3]];
+     for(const [nx,ny,d,h] of path){
+      const f=(age-at)/d;
+      if(f>=0&&f<1)pixel('#eee0c1',px+(nx-px)*f,py+(ny-py)*f-4*h*f*(1-f),2,1);
+      const dt=age-at-d,duration=miss?2.9:2.25;
+      if(dt>=0&&dt<duration){
+       const r=R(2+Math.sqrt(dt/duration)*(miss?10:7)),col='rgba(248,168,112,'+(.78*(1-dt/duration))+')';
+       pixel(col,nx-r,ny-1,2*r);pixel(col,nx-r+1,ny+1,2*r-2);
+       if(miss&&dt<.3)pixel('#ecc188',nx+1,ny-1-3*Math.sin(dt/.3*Math.PI),1,2)
+      }
+      at+=d;px=nx;py=ny
+     }
+     return
+    }
+    if(key==='grass'||key==='clover'){
+     a.pose='crouch';
+     if(t>.85&&t<2.15)pixel('#59855c',178+Math.sin(6*t),115,2,2);
+     return
+    }
+    if(key==='wave'){
+     a.pose='lookUp';bgmFoxState.pose='lookUp';
+     if(t>.8&&t<2.65)overlay=()=>{pixel('#8a2f43',x+4,110,2,4);pixel('#ebe3d8',x+4+Math.sin((t-.8)*6),109,2,2)};
+     return
+    }
+   }
+   if(key==='train'){a.pose='lookUp';bgmFoxState.pose='lookUp'}
+ }
+ function draw(y){
+   drawCharacter(R(charX),y+lift);
+   if(overlay)overlay()
+ }
+ return {before,draw,tap,reset(){trip=train=overlay=null;lift=0},rail(s){return train===null?s:Math.max(0,s-train)}}
+})();
+
+const Classroom=(()=>{
+ const spots=[64,116,166], route=['trace','window','chalk','find','window'];
+ const positions={trace:0,find:0,rest:0,pocket:0,window:1,board:2,chalk:2};
+ let manual=null,carry=false,curtain=-100,glance=-100,sceneKey='',arrival=0;
+ const clip=t=>Math.max(0,Math.min(1,t)),ease=t=>clip(t)**2*(3-2*clip(t));
+ function reset(){manual=null;carry=false;curtain=glance=-100;sceneKey='';arrival=0}
+ function select(action){
+   const now=BGM.sec(),dest=positions[action],target=spots[dest];
+   const origin=charX,pet=foxX,other=target+19;
+   manual={action,dest,origin,pet,target,other,now,d:Math.max(.02,Math.abs(target-origin)/25,Math.abs(pet-other)/29)};
+ }
+ function move(s){
+  if(!manual)return;
+  const m=manual,t=s-m.now,k=clip(t/m.d),walking=k<1;
+  const lerp=(a,b,f)=>Math.round(a+(b-a)*f);
+  charX=lerp(m.origin,m.target,k);foxX=lerp(m.pet,m.other,clip((k-.09)/.91));
+  charDir=m.target>=m.origin?1:-1;foxDir=walking?(m.other>=m.pet?1:-1):-1;
+  foxWalking=walking;bgmWalkState={walking,spotIdx:m.dest,pose:'stand',arrivedFor:Math.max(0,t-m.d)};
+  bgmFoxState={walking,pose:'sit',arrivedFor:12};
+  if(walking)walkTick=Math.floor(t*36);
+ }
+ function tap(x,y){
+   if(y<12){manual=null;return}
+   select(x<91?'trace':x<144?'window':'chalk');
+ }
+ function actionFor(j){
+  if(BGM.on){
+   if(manual)return manual.action;
+   if(j===0)return bgmWalkState.visit%2?'find':'trace';
+   return j===1?'window':'chalk';
+  }
+  if(detourActive)return [detourStep===1?'trace':'observe','window',detourStep===1?'chalk':'board'][j];
+  if(j===1)return 'window';
+  if(j===2)return 'board';
+  if(storyStep===37)return 'pocket';
+  if(storyStep===36)return 'rest';
+  if(storyStep===24)return 'observe';return storyStep>=24&&storyStep<29?'find':'trace'
+ }
+ function frame(){
+  const s=BGM.on?BGM.sec():performance.now()/1000;
+  if(BGM.on)move(s);
+  const a=bgmWalkState, walking=!a||a.walking, j=a?.spotIdx;
+  let action=walking?'':actionFor(j);
+  let local=a?.arrivedFor||0;
+  if(BGM.on&&!walking){
+   if(j===0){
+    const steps=[[0,'trace'],[5,'find'],[9,'rest'],[11,'pocket'],[13,'observe']];
+    const [start,name]=steps.filter(v=>local>=v[0]).pop();
+    action=name;local-=start
+   }
+   if(j===2){action=local<2?'board':'chalk';if(local>=2)local-=2}
+  }
+  const key=action+':'+(BGM.on?'view':detourActive?'side':'story');
+  if(action&&(!sceneKey||sceneKey!==key||a.arrivedFor<arrival)){
+   if(action==='window'){curtain=s;glance=s}
+  }
+  sceneKey=key;arrival=a?.arrivedFor||0;
+  const t=local, x=Math.round(charX),round=Math.round;
+  const box=(c,x,y,w=1,h=1)=>{ctx.fillStyle=c;ctx.fillRect(round(x),round(y),w,h)};
+  const light='#edbf79', skin='#ebe3d8', wood='#5c4236',lip='#95604a',shade='#372333';
+  const E=(lo,hi)=>ease((t-lo)/(hi-lo));
+  function arm(x1,y1,x2,y2){
+   const n=Math.max(1,Math.abs(x2-x1),Math.abs(y2-y1));
+   for(let i=0;i<n;i++)box('#a13e4c',x1+(x2-x1)*i/n,y1+(y2-y1)*i/n,2,2);
+   box(skin,x2,y2,2,2)
+  }
+  bgmEventObj=bgmEventRes=null;bgmEventPreDrawn=true;
+  box('#1d1424',0,0,240,220);box('#2b2033',46,18,148,110);box('#140f1a',0,128,240,92);
+  const win=['#4b2844','#8e404e','#d47957','#f2b86d'];
+  win.forEach((c,i)=>box(c,92,28+i*15,44,15));
+  const dusk=BGM.on?BGM.stage()/4:clip((storyStep-22)/13);
+  if(dusk>0)box('rgba(56,31,90,'+(.48*dusk)+')',92,28,44,60);
+  const since=s-glance;
+  if(BGM.on&&since>=0&&since<11&&glance>=0){
+    BGM_WALK[1].event.draw(ctx,10+15*since/11,x,foxX);
+  }
+  if(dusk>.77&&Math.sin(s*1.1)>-.8)box('#fff4d2',123,39);
+  box('#2b2030',113,28,2,60);box('#2b2030',92,58,44,2);
+  box('#60404a',89,88,49,2);
+  const air=s-curtain, slow=(s+5)%24;
+  const gust=v=>v<0||v>5?0:Math.sin(v*Math.PI/5)**2;
+  const wind=Math.max(gust(air),.55*gust(slow));
+  for(let k=0;k<15;k++){
+   const lift=round(8*wind*(k/14)**2);
+   box('#e8d8c8',88+lift,28+4*k,5+(k>10?1:0),4);
+   if(k>5)box('#cfaea4',88+lift,28+4*k,1,4)
+  }
+  for(let k=0;k<11;k++)box('rgba(242,158,93,.065)',92-2*k,90+3*k,44,3);
+  // Only a few chalk marks and a faint umbrella, no legible lettering at this scale.
+  box('#1a332a',144,66,46,40);box('#594039',142,106,50,3);
+  box('#a2a798',150,76,17,1);box('#788c7e',150,81,11,1);
+  box('#6d8171',177,90,1,11);
+  for(let k=0;k<5;k++){box('#889384',177-k,91+k);box('#889384',177+k,91+k)}
+  box('#889384',173,95,9);
+  const touch=action==='chalk',press=touch?E(.6,1.1)-E(1.58,2.18):0;
+  box('#ebb978',166,104,4,2);box('#d28889',172+(touch?round(2*E(1.08,1.5)):0),104,3,2);
+  if(touch&&t>1.1&&t<3.25){
+   for(let k=0;k<4;k++){const p=(t-1.1-.16*k)/1.45;if(p>=0&&p<1)box('rgba(255,218,174,'+(1-p)+')',171+k+Math.sin(p*4),108+p*10)}
+  }
+  // Window seat and desk. The sitter settles onto the chair, not onto the desktop.
+  box(wood,108,108,2,20);box('#794a3d',108,116,15,2);box(wood,120,118,2,10);
+  box(wood,126,112,2,16);box(wood,142,112,2,16);box(lip,124,110,22,2);box(wood,125,112,20,3);
+  box(wood,54,113,2,15);box(wood,74,113,2,15);
+  box(wood,54,113,22,7);box('#312335',56,115,18,4);box(lip,53,111,24,2);
+  box('#f2ece1',57,109,7,2);
+  const seated=action==='window',sit=seated?E(.12,.56):0;
+  let bob=0;
+  if(action){
+   a.windowGaze=seated&&t>1.2;a.sitting=false;a.seat=null;a.react=null;
+   a.pose=seated&&t>.12?'sit':action==='board'||touch?'lookUp':'stand';
+   if(seated)bob=-7*sit+(t>.54&&t<.7?1:0);
+   if(touch)bob=-2*press;
+   if(action==='rest')bob=E(.08,.3)-E(.38,.65);
+   if(action==='find')bob=2*(E(.1,.45)-E(1.3,1.85));
+   charDir=seated?-1:1;
+   foxDir=foxX>x?-1:1;
+   if(bgmFoxState){
+    bgmFoxState.pose=seated&&t>15?'curl':seated||touch||action==='board'?'lookUp':'sit';
+    bgmFoxState.arrivedFor=12;
+   }
+  }
+  drawFox(foxX,119,false);
+  drawCharacter(x,121+round(bob));
+  if(BGM.on&&!BGM.me)return;
+  if(touch&&t<2.4)arm(x+2,119+round(bob),x+4+round(2*press),120-round(14*press));
+  if(action==='trace'||action==='rest'){
+   if(action==='trace'){
+    // Hold each pose on the pixel grid, with a short rest at each point.
+    const poses=[[.15,4,118],[.44,5,115],[.77,6,112],
+     [1.07,7,114],[1.30,8,116],[1.59,6,115],[1.78,4,113],
+     [2.05,6,113],[2.27,9,113],[2.55,6,115],[2.76,4,116],
+     [2.99,5,114],[3.17,6,112],[3.55,5,115],[3.83,4,118]];
+    if(t<4.1)for(let i=poses.length-1;i>=0;i--){
+      const [at,dx,y]=poses[i];
+      if(t>=at){arm(x+2,119,x+dx,y);break}
+    }
+   }else{
+    const k=E(.15,.77)*(1-E(3.45,4.1));
+    if(k>0)arm(x+2,119,x+4+round(3*k),120-round(7*k))
+   }
+  }
+  if(action==='find'){
+   const reach=E(.23,.93),lift=E(1.25,2.04),put=E(2.4,3.05);
+   const hand=round(69+3*reach-3*lift),hy=round(121-5*reach-2*lift+4*put);
+   arm(x+2,119+round(bob),hand,hy);
+   if(t>1.12){
+    box('#dc9e55',hand+1,hy-1-5*put,5,1);box('#e9c89e',hand,hy-1-5*put);
+    box('#f6edcf',hand,hy-2,3,2);box('#8da2ab',hand+2,hy-2,1,2);
+    if(!BGM.on)carry=true
+   }
+  }
+  if(action==='pocket'&&t<1.6){
+   let k=E(.3,1.28);arm(x+3,119,x+5-3*k,116+6*k);
+   if(k<1)box('#f6edcf',x+5-3*k,115+6*k,3,2);else carry=false
+  }
+ }
+ return {reset,frame,tap,select}
+})();
 
 const PARK=(()=>{
 // Coordinates in the 192 × 108 viewing window. All moving geometry snaps to the same grid.
@@ -8396,7 +8675,8 @@ function step(dt){
  }
 }
 function draw(){
- const t=elapsed,p=phase;feet=0;tick=Math.floor(t*60);walkTick=Math.floor(t*36);
+ const t=elapsed,p=phase;
+ const retrieve=act===0&&!trip&&(BGM.on?BGM.me&&BGM.fox:detourActive||storyStep>=8&&storyStep<=10);feet=0;tick=Math.floor(t*60);walkTick=Math.floor(t*36);
  let x=starts[act],y=91,fx=arrivals[act],fy=89,pose='stand',fp='sit',dir=1,walking=false,fw=false,dx=0,sy=84,fd=0;
  if(trip){
   let k=p/trip.d;dir=trip.x>x?-1:1;
@@ -8406,6 +8686,10 @@ function draw(){
  }else if(isSwing(act)){
   const seat=ease(p/.55)*ease((dur[act]-p)/.55),a=2*Math.PI*(p-.5)/2.35;
   let angle=.265*Math.sin(a)*ease((p-.45)/1.6)*ease((dur[act]-.45-p)/1.8);
+  if(retrieve&&p>=3.42){
+    const z=p-3.42;
+    angle=z<1.7?.265*Math.cos(2.68*z)*Math.pow(1-z/1.7,2):z<5.95?0:.08*Math.sin((z-5.95)*3)*ease((10.5-p)/.55)
+  }
   dx=round(Math.sin(angle)*36);sy=48+round(36*Math.cos(angle));x+=dx;y=mix(91,sy-2,seat)-Math.sin(Math.PI*seat)*2;
   if(seat>.12)pose='sit'; if(dx>=7)feet=1;fp=dx>6?'lookUp':'sit';fd=-1;
  }else if(act===1){
@@ -8422,14 +8706,70 @@ function draw(){
   let r=ease(p/.46),q=ease((p-.57)/.54);y=91-4*r-2*Math.sin(Math.PI*r);fy=89-9*q-4*Math.sin(Math.PI*q);
   pose=p>.08?'sit':'stand';fp=p>2.7?'curl':'sit';fd=-1
  }
- park(t);swing(dx,sy);
+ if(mode==='exit'){
+  const k=ease(p/.62);y=mix(87,91,k);fy=mix(80,89,k);pose=p>.34?'stand':'sit';fp='sit';
+  x=91+round(15*ease((p-.65)/1.65));fx=103+round(16*ease((p-.82)/1.6));walking=p>.65&&p<2.3;fw=p>.82&&p<2.42
+ }
+// A second shoe flight in the present, while the narration remembers the first.
+const fetching=retrieve;
+const shoeTime=fetching?phase-3.42:-10;
+const stepped=(a,b,k,n)=>round(mix(a,b,Math.floor(clip(k)*n)/n));
+let shoe=null,bare=false;
+if(fetching&&shoeTime>=0){
+ const z=shoeTime;
+ bare=z<5.57;
+ if(z<1.08){
+  const q=Math.floor(z/1.08*12)/12;
+  shoe=[55+63*q,82+13*q-4*27*q*(1-q),q>.23&&q<.63];
+ }else if(z<2.95)shoe=[118,z<1.19?94:96,false];
+ if(z>=.22&&z<2.95)fd=1;
+ if(z<1.15)fp='lookUp';
+ if(z>=1.58&&z<2.77){
+  fx=stepped(64,113,(z-1.58)/1.19,15);fw=true;
+ }else if(z>=2.77&&z<3.23){
+  fx=113;fy=z<3.09?90:89;fd=z<3.12?1:-1;
+ }else if(z>=3.23&&z<4.77){
+  fx=stepped(113,51,(z-3.23)/1.54,19);fw=true;fd=-1;
+ }else if(z>=4.77&&z<5.62){
+  fx=51;fp=z>5.06?'lookUp':'sit';fd=-1;
+ }else if(z>=5.62&&z<6.22){
+  fx=stepped(51,64,(z-5.62)/.6,6);fw=true;fd=1
+ }
+ if(z>=2.95&&z<4.92)shoe=[fx+(fd===1?5:-6),fy+5-(fw&&tick%12<6?1:0),false];
+ if(z>=4.92&&z<5.57)shoe=[45,96,false];
+ if(z>=5.12&&z<5.94){
+  const down=z<5.35?4:z<5.70?9:4;
+  y+=down;pose=down===9?'stand':'sit';feet=0
+ }
+}
+
+ park(t);swing(dx,sy);if(mode==='right'&&!detourActive&&storyStep===12&&p>9.65&&p<10.44){
+   const k=(p-9.65)/.79;box('#c88e6a',x-3-4*k,96+2*k);box('#cf9165',x+1-3*k,97)
+ }
+ 
  charDir=dir;charX=round(x);foxDir=fd||(fx>x?-1:1);foxX=round(fx);foxWalking=fw;
  bgmWalkState={pose,walking,arrivedFor:12};bgmFoxState={pose:fp,walking:fw,arrivedFor:12};
  drawFox(foxX,round(fy),false);drawCharacter(charX,round(y));
+ if(bare){
+  const footY=round(y)+(pose==='stand'?5:feet?2:4-(tick%48>=24?1:0));
+  box('#e6d6c4',charX+(feet?4:1),footY,2,1)
+ }
+ if(shoe){
+  const [sx,sy0,flip]=shoe;
+  box('#201a2a',sx-2,sy0-1,5,2);
+  box('#482335',sx-2,sy0+(flip?1:-2),3,1);
+  box('#eed1a8',sx-2,sy0+(flip?-1:0),5,1)
+ }
+ if(mode==='right'&&!detourActive&&storyStep===3&&!trip){
+  box('#a33d50',charX+3,89,4,2);box('#ebe3d8',charX+7,89,2,1)
+ }
+ if(mode==='exit'||(trip&&trip.from===2)){
+  for(let i=0;i<3;i++){let k=(p-.44-i*.14)/.5;if(k>0&&k<1)box('#b87e61',charX-3+i*2,95+3*k)}
+ }
 }
-let prev=-1,mode='',manual=false,lastDrawX=0,lastDrawFox=0;
+let lastBeat=null;let prev=-1,mode='',manual=false,lastDrawX=0,lastDrawFox=0;
 function reset(){
- mode='';prev=-1;act=0;phase=elapsed=0;trip=null;auto=true;next=-1;lastSeat=0;manual=false;lastDrawX=lastDrawFox=0;
+ lastBeat=null;mode='';prev=-1;act=0;phase=elapsed=0;trip=null;auto=true;next=-1;lastSeat=0;manual=false;lastDrawX=lastDrawFox=0;
 }
 function target(){
  if(detourActive){
@@ -8437,7 +8777,7 @@ function target(){
   if(activeDetourObj.x===65)return [mode==='left'||(!mode&&charX<=52)?'left':'right',mode==='left'||(!mode&&charX<=52)?3:0,0,10.5];
   return activeDetourObj.x===115?['bench',2,0,12]:['slide',1,0,6.7]
  }
- if(storyPaused||storyStep<3||storyStep>=30)return null;
+ if(storyPaused||storyStep<3)return null; if(storyStep===30)return ['exit',2,0,3];
  const i=storyStep;
  if(i<=12)return ['right',0,i<5?0:i<12?.1:10.5,i<5?0:i===12?10.5:9];
  if(i<=18)return ['slide',1,i===13?0:i<16?3.15:4.42,i===13?3.15:i<16?4.41:6.7];
@@ -8477,11 +8817,17 @@ function frame(){
     mode=label;act=dest;phase=0;
     trip={x,f,from,d:Math.max(.25,Math.abs(x-starts[act])/46,Math.abs(f-arrivals[act])/60)};
    }
-   if(trip){phase+=dt;if(phase>=trip.d){phase=0;trip=null}}
+   if(label==='exit')trip=null; if(trip){phase+=dt;if(phase>=trip.d){phase=0;trip=null;lastBeat=null}}
    if(!trip){
-    if(label==='right'&&!detourActive&&storyStep===12){phase=Math.min(10.5,Math.max(phase,9)+dt)}
+    if(label==='right'&&!detourActive&&storyStep>=8&&storyStep<=10){
+     const bounds=storyStep===8?[1.95,4.92]:storyStep===9?[4.92,8.5]:[8.5,9.95];
+     if(lastBeat!==storyStep)phase=storyStep===8?bounds[0]:Math.min(bounds[0],Math.max(phase,storyStep===9?3.42:7.92));
+     phase=Math.min(bounds[1],phase+dt);
+    }
+    else if(label==='right'&&!detourActive&&storyStep===12){phase=Math.min(10.5,Math.max(phase,8.72)+dt)}
     else if(!detourActive&&label==='right'&&storyStep>=5&&phase>=9)phase-=4.7;
     else phase=Math.max(lo,Math.min(hi,phase+dt));
+    lastBeat=detourActive?null:storyStep;
    }
  }
  linked=true;
@@ -8492,7 +8838,16 @@ function frame(){
 }
 function tap(x,yTap=90){
  if(!BGM.on||BGM.ch!==4)return;
- if(x>=65&&x<121&&yTap<60){reset();return}manual=true;request(x<29?3:x<65?0:x>121?1:2)
+ if(yTap<12){reset();return}
+ 
+ if(x>=65&&x<121&&yTap<60){reset();return}const dest=x<29?3:x<65?0:x>121?1:2;
+ manual=true;auto=false;
+ if(!trip&&act===dest&&isSwing(act)){phase=.5;next=-1;return}
+ if(!trip&&act===1&&phase>.4&&phase<6.15){request(dest);return}
+ const from=act;act=dest;next=-1;phase=0;
+ if(isSwing(dest))lastSeat=dest;
+ trip={x:lastDrawX,f:lastDrawFox,from,d:Math.max(.35,Math.abs(lastDrawX-starts[dest])/27,Math.abs(lastDrawFox-arrivals[dest])/31)}
+ 
 }
 return {reset,frame,tap};
 })();
@@ -8706,7 +9061,7 @@ return {reset,frame,tap};
           ctx.fillRect(0, 86, 240, 1);
           [22, 66, 110, 154, 198].forEach(px => ctx.fillRect(px, 85, 4, 35));
           // Main story: one-shot cue. BGM: independent ~43 s time-based passage.
-          const railSec = BGM.on ? BGM.sec() : performance.now() / 1000;
+          const railSec = BGM.on ? Outing.rail(BGM.sec()) : performance.now() / 1000;
           const railSample = CH3_RAIL.sample(railSec, BGM.on);
           CH3_RAIL.drawBody(ctx, railSample);
           // River & reflections
@@ -8718,8 +9073,8 @@ return {reset,frame,tap};
           // Clover patch at x=172
           ctx.fillStyle = "#284d38"; ctx.fillRect(164, 117, 18, 3);
           ctx.fillStyle = "#4fa86c"; ctx.fillRect(167, 115, 3, 2); ctx.fillRect(172, 114, 3, 3); ctx.fillRect(177, 116, 3, 2);
-          drawFox(138, 111, true);
-          drawCharacter(Math.round(charX), 116);
+          Outing.before(3);drawFox(138, 111, true);
+          Outing.draw(116);
         } else if (scene === 1) {
           // CH.10 Midnight Aquarium: big tank (76), jellyfish tank (134), wooden bench (168)
           // 1. Dark exhibition hall walls & ceiling
@@ -9349,7 +9704,11 @@ return {reset,frame,tap};
           // Vending machine at x=124
           ctx.fillStyle = "#2d3b54"; ctx.fillRect(116, 90, 18, 38);
           ctx.fillStyle = "#cfe8ff"; ctx.fillRect(118, 93, 14, 16);
-          ctx.fillStyle = "#e87878"; ctx.fillRect(120, 112, 10, 4);
+          {
+             ctx.fillStyle='#25334a';ctx.fillRect(118,106,14,10);
+             ctx.fillStyle='#ae5862';ctx.fillRect(119,107,5,2);ctx.fillRect(126,107,5,2);
+             ctx.fillStyle='#fc9b86';ctx.fillRect(119,106,5,2);ctx.fillRect(126,106,5,2);
+          }
           // 道（y=128〜135）
           ctx.fillStyle = "#14111d"; ctx.fillRect(0, 128, 240, 92);
           // 自販機の白い明かりは、足元の道に台形に落ちる
@@ -9428,8 +9787,7 @@ return {reset,frame,tap};
             }
           });
           // 本編の演出は共通の描画処理から呼び出す。
-          drawFox(150, 119, false);
-          drawCharacter(Math.round(charX), 124);
+          Outing.before(2);drawFox(150,119,false);Outing.draw(124);
         } else if (scene === 11) {
           // CH.14 Temple & summer festival: lit empty festival stalls, string lanterns, slow goldfish tank
           ctx.fillStyle = "#0b0816"; ctx.fillRect(0, 0, 240, 220);
@@ -9504,23 +9862,7 @@ return {reset,frame,tap};
           ctx.fillStyle = phase < 0.85 ? col : "#1c2440"; ctx.fillRect(70, 142, 18, 2); ctx.fillRect(74, 150, 12, 2);
           drawFox(146, 119, false); drawCharacter(Math.round(charX), 124);
         } else if (scene === 13) {
-          // CH.01 After-school classroom: my desk (64), sunset window (116), blackboard (166)
-          ctx.fillStyle = "#1d1424"; ctx.fillRect(0, 0, 240, 220);
-          ctx.fillStyle = "#2b2033"; ctx.fillRect(46, 18, 148, 110);
-          // Sunset window (x=88..134)
-          ["#4b2844", "#8e404e", "#d47957", "#f2b86d"].forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(92, 28 + i * 15, 44, 15); });
-          ctx.fillStyle = "#2b2030"; ctx.fillRect(113, 28, 2, 60); ctx.fillRect(92, 58, 44, 2);
-          ctx.fillStyle = "#e8d8c8"; ctx.fillRect(88, 28, 5, 62);
-          // Blackboard + chalk ledge at x=166
-          ctx.fillStyle = "#1a332a"; ctx.fillRect(144, 38, 46, 36);
-          ctx.fillStyle = "#4d392e"; ctx.fillRect(142, 74, 50, 3);
-          ctx.fillStyle = "#f2ece1"; ctx.fillRect(150, 72, 5, 2); ctx.fillRect(158, 72, 4, 2);
-          ctx.fillStyle = "#dcd3c6"; ctx.fillRect(152, 48, 20, 2); ctx.fillRect(152, 56, 14, 2);
-          // Floor & desks (my desk at x=64)
-          ctx.fillStyle = "#140f1a"; ctx.fillRect(0, 128, 240, 92);
-          ctx.fillStyle = "#5c4236"; ctx.fillRect(54, 108, 22, 20); ctx.fillRect(108, 108, 22, 20); ctx.fillRect(154, 108, 22, 20);
-          ctx.fillStyle = "#f2ece1"; ctx.fillRect(59, 105, 8, 3);
-          drawFox(152, 119, false); drawCharacter(Math.round(charX), 124);
+          Classroom.frame();
         } else if (scene === 14) {
           // CH.07 School pool: foot bath (74), course rope (124), lifeguard stand (168)
           ctx.fillStyle = "#162038"; ctx.fillRect(0, 0, 240, 220);
@@ -10078,7 +10420,7 @@ return {reset,frame,tap};
         const ambProg = BGM.on
           ? BGM.progress()
           : (storyStep >= 0 && curW && curW.story && curW.story.length > 1 ? storyStep / (curW.story.length - 1) : -1);
-        if (ambProg >= 0 && scene!==6) {
+        if (ambProg >= 0 && scene!==6 && scene!==13) {
           const prog = ambProg;
           const sc = curW.scene;
           const isOutdoor = ![1, 9, 13, 18].includes(sc);
@@ -10318,10 +10660,10 @@ return {reset,frame,tap};
       }
 
       if (BGM.on) window.YofukeAnalytics?.view(BGM.isOnsen ? "onsen" : BGM.ch);
-      if(BGM.on&&BGM.ch===4)BGM.viewCanvas.addEventListener("click",e=>{
+      if(BGM.on&&!BGM.isOnsen&&[1,2,3,4].includes(BGM.ch))BGM.viewCanvas.addEventListener("click",e=>{
         const r=BGM.viewCanvas.getBoundingClientRect(),scale=Math.min(r.width/192,r.height/108);
         const x=(e.clientX-r.left-r.width/2)/scale+96,y=(e.clientY-r.top-r.height/2)/scale+54;
-        if(x>=0&&x<192&&y>=0&&y<108)PARK.tap(x,y);
+        if(x>=0&&x<192&&y>=0&&y<108)BGM.ch===1?Classroom.tap(x+24,y):BGM.ch===4?PARK.tap(x,y):Outing.tap(x+24,y);
       });
       if (BGM.on && !BGM.isOnsen) setWorld(BGM.ch - 1, false);
       if (BGM.on && BGM.isOnsen) loadTrack(17, false);   // 温泉の既定曲（縁側の夜）。再生は既存どおりユーザー操作から
